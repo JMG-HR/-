@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بوابة الموارد البشرية</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="logo-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/config.js"></script>
+<script src="js/brand.js"></script>
+<script>
+  (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
+</script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar" id="topbar"></div>
+
+    <section class="hero">
+      <div class="hero-row">
+        <div class="reveal">
+          <h1 data-i18n="nav_attendance">الحضور والمرتبات</h1>
+          <p data-i18n="att_sub">دوّر على موظف بالاسم أو الكود وشوف حضوره ومرتبه.</p>
+        </div>
+        <div class="hero-actions reveal">
+          <button class="btn btn-line" id="uploadBtn" type="button"></button>
+          <button class="btn btn-white" id="payBtn" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="content">
+      <section class="card reveal search-card">
+        <div class="search-row">
+          <div class="field sugg">
+            <label for="q" data-i18n="f_search_emp">دوّر بالاسم أو الكود</label>
+            <input class="input" id="q" type="search" autocomplete="off" data-i18n-ph="ph_search_emp" placeholder="اكتب اسم الموظف أو كوده…" role="combobox" aria-expanded="false" aria-controls="sugg">
+            <div class="sugg-list" id="sugg" role="listbox" hidden></div>
+          </div>
+          <div class="field">
+            <label for="month" data-i18n="f_month">الشهر</label>
+            <input class="input" id="month" type="month">
+          </div>
+        </div>
+      </section>
+
+      <section class="card reveal" id="empCard">
+        <div class="empty" id="pick" data-i18n="att_pick">اختار موظف من البحث عشان يظهر حضوره ومرتبه.</div>
+        <div id="empView" hidden>
+          <div class="card-h"><div><h3 id="empName"></h3><div class="sub" id="empMeta"></div></div></div>
+          <div class="sum-grid" id="sum"></div>
+          <p class="note pend" id="noData" hidden data-i18n="no_data_note"></p>
+          <div class="tbl-wrap">
+            <table class="tbl tbl-card">
+              <thead><tr>
+                <th data-i18n="th_date">التاريخ</th><th data-i18n="th_day">اليوم</th><th data-i18n="th_in">أول بصمة</th><th data-i18n="th_out">آخر بصمة</th><th data-i18n="th_punches">كل البصمات</th>
+                <th data-i18n="th_late">التأخير (دقيقة)</th><th data-i18n="th_status">الحالة</th><th data-i18n="th_ot">أوفر تايم (دقيقة)</th><th data-i18n="th_ded_days">الخصم (أيام)</th><th data-i18n="th_ded_amt">الخصم (ج.م)</th>
+              </tr></thead>
+              <tbody id="dayBody"></tbody>
+            </table>
+          </div>
+          <div class="card-h" style="margin-top:22px"><h3 data-i18n="msn_title">المأموريات</h3></div>
+          <div class="tbl-wrap">
+            <table class="tbl tbl-card">
+              <thead><tr><th data-i18n="th_date">التاريخ</th><th data-i18n="col_area">المنطقة / المشروع</th><th data-i18n="col_amount">المبلغ</th><th data-i18n="col_notes">ملاحظات</th><th data-i18n="col_link">رابط الموقع</th></tr></thead>
+              <tbody id="msnBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <div class="split even">
+        <section class="card reveal">
+          <div class="card-h"><div><h3 data-i18n="rules_title">قواعد التأخير والخصم</h3><div class="sub" data-i18n="rules_hint"></div></div></div>
+          <div id="tiers"></div>
+          <button class="btn btn-soft btn-xs" id="addTier" type="button"></button>
+          <div class="form" style="margin-top:16px">
+            <div class="field"><label for="basis" data-i18n="f_day_basis">سعر اليوم = المرتب ÷</label>
+              <select class="input" id="basis"><option value="30" data-i18n="basis_30">30 يوم</option><option value="working" data-i18n="basis_working">أيام العمل الفعلية في الشهر</option></select></div>
+            <div class="field"><label for="cycleDay" data-i18n="f_cycle_start">الشهر عندنا بيبدأ يوم</label><input class="input" id="cycleDay" type="number" min="1" max="28" step="1"><span class="hint" data-i18n="cycle_hint"></span></div>
+            <div class="card-h" style="margin:8px 0 0"><div><h3 data-i18n="abs_title">قواعد الغياب والإجازات</h3></div></div>
+            <div class="row2">
+              <div class="field"><label for="absDays" data-i18n="f_absent_days">غياب من غير سبب ولا إذن</label><input class="input" id="absDays" type="number" min="0" max="10" step="0.25"></div>
+              <div class="field"><label for="beyondDays" data-i18n="f_beyond_days">بعد نفاذ الرصيد</label><input class="input" id="beyondDays" type="number" min="0" max="10" step="0.25"></div>
+            </div>
+            <label class="check"><input type="checkbox" id="allowBeyond"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_allow_beyond">اسمح بطلب إجازة بعد نفاذ الرصيد (بتتخصم)</span></label>
+            <label class="check"><input type="checkbox" id="dedLeave"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_deduct_leave_all">اخصم الإجازة المعتمدة حتى لو جوه الرصيد</span></label>
+            <label class="check"><input type="checkbox" id="reqLoc"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_req_location">اطلب موقع الموظف وقت المأمورية (دبوس ثابت)</span></label>
+            <div class="card-h" style="margin:8px 0 0"><div><h3 data-i18n="adv_rules_title">قواعد السلف والمأموريات</h3><div class="sub" data-i18n="adv_rules_hint"></div></div></div>
+            <div class="row2">
+              <div class="field"><label for="advPct" data-i18n="f_adv_pct">أقصى نسبة من المرتب (%)</label><input class="input" id="advPct" type="number" min="0" max="100" step="1"></div>
+              <div class="field"><label for="advMax" data-i18n="f_adv_max">أقصى مبلغ ثابت (ج.م)</label><input class="input" id="advMax" type="number" min="0" step="1"></div>
+            </div>
+            <div class="row2">
+              <div class="field"><label for="advPer" data-i18n="f_adv_per_month">أقصى عدد طلبات سلفة في الشهر</label><input class="input" id="advPer" type="number" min="1" max="10" step="1"></div>
+              <div class="field"><label for="advInst" data-i18n="f_adv_inst">عدد الأقساط الشهرية</label><input class="input" id="advInst" type="number" min="1" max="24" step="1"></div>
+            </div>
+            <div class="card-h" style="margin:8px 0 0"><div><h3 data-i18n="ot_title">قواعد الأوفر تايم</h3><div class="sub" data-i18n="ot_hint"></div></div></div>
+            <div class="grid3">
+              <div class="field"><label for="otMin" data-i18n="f_ot_min">أقل مدة (دقيقة)</label><input class="input" id="otMin" type="number" min="0" max="600" step="5"></div>
+              <div class="field"><label for="otNormal" data-i18n="f_ot_mult_normal">أيام الشغل</label><input class="input" id="otNormal" type="number" min="0" max="5" step="0.05"></div>
+              <div class="field"><label for="otOff" data-i18n="f_ot_mult_off">يوم الراحة</label><input class="input" id="otOff" type="number" min="0" max="5" step="0.05"></div>
+            </div>
+            <div class="field"><label for="otHol" data-i18n="f_ot_mult_hol">الإجازات الرسمية</label><input class="input" id="otHol" type="number" min="0" max="5" step="0.05"></div>
+            <label class="check"><input type="checkbox" id="otInclude"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_ot_include">ضيف الأوفر تايم على المرتب</span></label>
+            <label class="check"><input type="checkbox" id="otOffset"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_ot_offset">اخصم التأخيرات من الأوفر تايم</span></label>
+            <span class="hint" data-i18n="ot_law_note"></span>
+            <button class="btn btn-gold btn-block" id="saveRules" type="button" data-i18n="btn_save_rules">ااحفظ القواعد</button>
+          </div>
+        </section>
+
+        <section class="card reveal">
+          <div class="card-h"><div><h3 data-i18n="shifts_title">الشيفتات (مواعيد العمل)</h3><div class="sub" data-i18n="shifts_hint"></div></div></div>
+          <div id="shifts"></div>
+          <button class="btn btn-gold btn-block" id="addShift" type="button" style="margin-top:8px"></button>
+        </section>
+      </div>
+      <section class="card reveal">
+        <div class="card-h"><div><h3 data-i18n="hol_title">الإجازات الرسمية</h3><div class="sub" data-i18n="hol_hint"></div></div>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="input" id="holYear" type="number" min="2020" max="2100" style="width:110px;height:42px" aria-label="year"><button class="btn btn-soft btn-xs" id="genHol" type="button"></button></div></div>
+        <p class="hint" data-i18n="hol_approx"></p>
+        <div id="holList"></div>
+        <form class="add-row" id="holForm"><input class="input" id="holDate" type="date" style="max-width:190px" required><input class="input" id="holName" maxlength="60" data-i18n-ph="f_hol_name" placeholder="اسم الإجازة" required><button class="btn btn-gold" type="submit" data-i18n="btn_add_holiday">ضيف إجازة</button></form>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="js/vendor/xlsx.full.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/payroll.js"></script>
+<script src="js/attview.js"></script>
+<script src="js/attendance.js"></script>
+</body>
+</html>

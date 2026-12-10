@@ -1,0 +1,603 @@
+/* JMG HR Portal — hr.js */
+(function () {
+'use strict';
+const A = App;
+const { $, $$, esc, t, call, icon, toast, errMsg, setBusy, fmtNum } = A;
+const nm = A.nm, PR = window.Payroll;
+
+let me, data = null;
+const selected = new Set();                         // employees ticked for a bulk action
+const uf = { q: '', dept: '', role: '' };            // users filter
+const rf = { emp: '', dept: '', status: '' };        // requests filter
+
+const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
+const deptOpts = (sel, label) => opt('', label, !sel) + data.departments.map(d => opt(d, d, d === sel)).join('');
+// Only managers who run the chosen department (their own department or one added to "departments they manage")
+function managersFor(dept, exclude, keep) {
+  return data.managers.filter(m => m.id !== exclude && (!dept || m.department === dept || (m.approvalDepts || []).indexOf(dept) > -1 || m.id === keep));
+}
+const mgrOpts = (sel, dept, exclude) => opt('', t('none_opt'), !sel) + managersFor(dept, exclude, sel).map(m => opt(m.id, nm(m), m.id === sel)).join('');
+const titleOpts = sel => opt('', t('no_title'), !sel) + data.titles.map(x => opt(x, x, x === sel)).join('');
+const shiftOpts = sel => opt('', t('no_shift'), !sel) + data.shifts.map(s => opt(s.id, `${s.name} (${s.start} - ${s.end})`, s.id === sel)).join('');
+// rebuild the two manager lists for a department, keeping the current choice only if it is still allowed
+function fillManagers(root, p1, p2, dept, exclude) {
+  const s1 = $(p1, root), s2 = $(p2, root), v1 = s1.value, v2 = s2.value;
+  const allowed = managersFor(dept, exclude, '').map(m => m.id);
+  s1.innerHTML = mgrOpts(allowed.indexOf(v1) > -1 ? v1 : '', dept, exclude);
+  s2.innerHTML = mgrOpts(allowed.indexOf(v2) > -1 ? v2 : '', dept, exclude);
+  return !dept || allowed.length > 0;
+}
+const roleOpts = (sel, withAll) => (withAll ? opt('', t('flt_all_roles'), !sel) : '') + ['Employee', 'Manager', 'HR'].map(r => opt(r, t('role_' + r), r === sel)).join('');
+const apprChecks = sel => data.departments.map(d => `<label class="check chk-sm"><input type="checkbox" value="${esc(d)}"${sel.indexOf(d) > -1 ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(d)}</span></label>`).join('');
+const checkBox = (id, label, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(label)}</span></label>`;
+function keepSel(el, html) { const v = el.value; el.innerHTML = html; if (Array.from(el.options).some(o => o.value === v)) el.value = v; }
+
+/* ---------- render ---------- */
+function renderStats() {
+  const u = data.users;
+  A.countUp($('#hTotal'), u.length);
+  A.countUp($('#hActive'), u.filter(x => x.status === 'Active').length);
+  A.countUp($('#hFrozen'), u.filter(x => x.status === 'Frozen').length);
+  A.countUp($('#hPend'), data.requests.filter(r => r.status === 'Pending').length);
+}
+
+function renderSelects() {
+  const checked = $$('#aAppr input:checked').map(i => i.value);
+  $('#dlDepts').innerHTML = data.departments.map(d => `<option value="${esc(d)}">`).join('');
+  $('#dlTitles').innerHTML = data.titles.map(d => `<option value="${esc(d)}">`).join('');
+  keepSel($('#aShift'), shiftOpts(''));
+  const okMgr = fillManagers(document, '#aMgr', '#aMgr2', $('#aDept').value, '');
+  $('#aMgrHint').hidden = okMgr; $('#aMgrHint').textContent = t('mgr_dept_none');
+  $('#aAppr').innerHTML = apprChecks(checked);
+  keepSel($('#uDept'), deptOpts('', t('flt_all_depts')));
+  keepSel($('#uRole'), roleOpts('', true));
+  keepSel($('#rDept'), deptOpts('', t('flt_all_depts')));
+  keepSel($('#rEmp'), opt('', t('flt_all_emps'), true) + data.users.slice().sort((a, b) => nm(a).localeCompare(nm(b))).map(u => opt(u.id, nm(u))).join(''));
+  keepSel($('#rStat'), opt('', t('flt_all_status'), true) + ['Pending', 'Approved', 'Rejected', 'Cancelled'].map(s => opt(s, t('st_' + s))).join(''));
+  uf.dept = $('#uDept').value; uf.role = $('#uRole').value; rf.emp = $('#rEmp').value; rf.dept = $('#rDept').value; rf.status = $('#rStat').value;
+}
+
+function renderDepts() {
+  const feats = data.deptFeatures || {};
+  $('#deptList').innerHTML = data.departments.map(d => `<span class="chip">${esc(d)}${(feats[d] || []).indexOf('finance') > -1 ? `<span class="finlabel">${esc(t('dept_fin'))}</span>` : ''}<button type="button" class="fin${(feats[d] || []).indexOf('finance') > -1 ? ' on' : ''}" data-dfin="${esc(d)}" title="${esc(t('btn_dept_fin'))}" aria-label="${esc(t('btn_dept_fin'))}">${icon('wallet', 14)}</button><button type="button" data-dren="${esc(d)}" title="${esc(t('rename_dept_title'))}" aria-label="${esc(t('rename_dept_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-ddel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`).join('');
+}
+
+function renderTitles() {
+  $('#titleList').innerHTML = data.titles.map(d => `<span class="chip">${esc(d)}<button type="button" data-tren="${esc(d)}" title="${esc(t('rename_title_title'))}" aria-label="${esc(t('rename_title_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-tdel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`).join('');
+}
+let mailLog = null;
+function renderMailLog() {
+  if (!mailLog) return;
+  $('#mlQuota').textContent = mailLog.quota != null ? t('quota_left', { n: mailLog.quota }) : '';
+  $('#mlBody').innerHTML = mailLog.rows.length ? mailLog.rows.map((r, i) => {
+    const when = new Date(r.sentAt || r.createdAt).toLocaleString(A.locale(), { dateStyle: 'short', timeStyle: 'short' });
+    return `<tr style="--i:${Math.min(i, 12)}"><td class="num">${esc(when)}</td><td style="direction:ltr;text-align:start">${esc(r.to)}</td><td>${esc(r.subject)}${r.error ? `<div class="mnote">${esc(r.error)}</div>` : ''}</td><td><span class="badge ml${esc(String(r.status).toLowerCase())}">${esc(t('ml_' + r.status))}</span></td></tr>`;
+  }).join('') : `<tr><td colspan="4"><div class="empty">${esc(t('no_mail_log'))}</div></td></tr>`;
+}
+async function loadMailLog() { try { mailLog = await call('hrMailLog'); renderMailLog(); } catch (e) { /* not critical */ } }
+
+const mgrName = id => { const x = data.users.find(u => u.id === id); return x ? nm(x) : ''; };
+function renderUsers() {
+  const q = uf.q.trim().toLowerCase();
+  const rows = data.users.filter(u => (!uf.dept || u.department === uf.dept) && (!uf.role || u.role === uf.role) && (!q || [u.name, u.nameAr, u.nameEn, u.id].some(x => String(x || '').toLowerCase().indexOf(q) > -1)));
+  $('#uBody').innerHTML = rows.length ? rows.map((u, i) => {
+    const self = u.id === me.id, frozen = u.status === 'Frozen';
+    const acts = `<div class="acts">
+      <button class="btn btn-soft btn-xs" data-edit="${esc(u.id)}">${icon('edit', 14)}${esc(t('btn_edit_emp'))}</button>
+      <button class="btn btn-soft btn-xs" data-bal="${esc(u.id)}" title="${esc(t('btn_edit_bal'))}" aria-label="${esc(t('btn_edit_bal'))}">${icon('wallet', 14)}</button>
+      ${self ? '' : `<button class="btn ${frozen ? 'btn-ok' : 'btn-soft'} btn-xs" data-freeze="${esc(u.id)}">${icon(frozen ? 'play' : 'snow', 14)}${esc(t(frozen ? 'btn_unfreeze' : 'btn_freeze'))}</button>`}
+      ${self ? '' : `<button class="btn btn-bad btn-xs" data-del="${esc(u.id)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button>`}
+      <button class="btn btn-soft btn-xs" data-pw="${esc(u.id)}" title="${esc(t('btn_reset_pw'))}" aria-label="${esc(t('btn_reset_pw'))}">${icon('key', 14)}</button>
+    </div>`;
+    const appr = u.approvalDepts && u.approvalDepts.length ? `<span class="sm">${esc(t('appr_label', { list: u.approvalDepts.join(', ') }))}</span>` : '';
+    const mailState = !u.email ? ['moff', 'mail_none'] : u.emailOptIn ? ['mon', 'mail_on'] : ['moff', 'mail_off'];
+    return `<tr style="--i:${Math.min(i, 12)}">
+      <td><input type="checkbox" class="rowchk" data-sel="${esc(u.id)}"${self ? ' disabled' : ''}${selected.has(u.id) ? ' checked' : ''} aria-label="${esc(nm(u))}"></td>
+      <td><span class="nm">${esc(nm(u))}</span><span class="sm">${esc(u.jobTitle || t('role_' + u.role))} - ${esc(u.id)}</span>${appr}</td>
+      <td>${esc(u.department || '-')}</td>
+      <td>${esc(mgrName(u.manager) || '-')}${u.manager2 ? `<span class="sm">+ ${esc(mgrName(u.manager2))}</span>` : ''}</td>
+      <td>${esc(t('left_of', { r: fmtNum(u.leaveRemaining), t: fmtNum(u.annualBalance) }))}</td>
+      <td>${A.badge(u.status)}<div style="margin-top:6px"><span class="badge ${mailState[0]}">${esc(t(mailState[1]))}</span></div></td>
+      <td>${acts}</td></tr>`;
+  }).join('') : `<tr><td colspan="7"><div class="empty">${esc(data.users.length ? t('flt_none') : t('empty_users'))}</div></td></tr>`;
+  const vis = new Set(rows.map(u => u.id)); Array.from(selected).forEach(id => { if (!vis.has(id)) selected.delete(id); });   // only what you can see stays selected
+  renderBulk(rows);
+}
+function renderBulk(rows) {
+  const bar = $('#bulkBar'), n = selected.size, selectable = (rows || []).filter(u => u.id !== me.id);
+  $('#selAll').checked = n > 0 && n === selectable.length; $('#selAll').indeterminate = n > 0 && n < selectable.length;
+  bar.hidden = n === 0;
+  if (!n) return;
+  bar.innerHTML = `<b>${esc(t('bulk_selected', { n }))}</b><button class="btn btn-soft btn-xs" data-bulk="freeze">${icon('snow', 14)}${esc(t('btn_bulk_freeze'))}</button><button class="btn btn-ok btn-xs" data-bulk="unfreeze">${icon('play', 14)}${esc(t('btn_bulk_unfreeze'))}</button><button class="btn btn-bad btn-xs" data-bulk="delete">${icon('trash', 14)}${esc(t('btn_bulk_delete'))}</button><button class="btn btn-soft btn-xs" data-bulk="clear">${icon('x', 14)}${esc(t('btn_clear_sel'))}</button>`;
+}
+async function bulkAction(action) {
+  if (action === 'clear') { selected.clear(); renderUsers(); return; }
+  const ids = Array.from(selected), n = ids.length;
+  if (!(await A.confirmDialog(t(action === 'delete' ? 'confirm_bulk_delete' : action === 'freeze' ? 'confirm_bulk_freeze' : 'confirm_bulk_unfreeze', { n }), { danger: action === 'delete' }))) return;
+  if (action === 'delete') data.users = data.users.filter(u => !selected.has(u.id));                              // instant
+  else data.users.forEach(u => { if (selected.has(u.id)) u.status = action === 'freeze' ? 'Frozen' : 'Active'; });
+  selected.clear(); renderUsers(); renderStats();
+  try { const d = await call('hrBulk', { ids, action }); applyOv(d); toast(t('toast_bulk', { n: d.done })); } catch (ex) { toast(errMsg(ex), 'err'); load(); }
+}
+
+function renderRequests() {
+  const rows = data.requests.filter(r => (!rf.emp || r.userId === rf.emp) && (!rf.dept || r.department === rf.dept) && (!rf.status || r.status === rf.status)).slice(0, 150);
+  $('#rBody').innerHTML = rows.length ? rows.map((r, i) => {
+    const act = r.status === 'Pending'
+      ? `<div class="acts"><button class="btn btn-ok btn-xs" data-ok="${esc(r.reqId)}">${icon('check', 14)}${esc(t('btn_approve'))}</button><button class="btn btn-bad btn-xs" data-no="${esc(r.reqId)}">${icon('x', 14)}${esc(t('btn_reject'))}</button></div>`
+      : A.lockedCell();
+    const note = r.status === 'Rejected' && r.note ? `<div class="mnote">${esc(t('mgr_note', { note: r.note }))}</div>` : '';
+    return `<tr style="--i:${Math.min(i, 12)}"><td><span class="nm">${esc(nm(r, 'userName'))}</span><span class="sm">${esc(r.reqId)}${r.department ? ' - ' + esc(r.department) : ''}</span></td><td>${A.typeCell(r.type)}</td><td class="dt">${A.describe(r)}${note}</td><td>${A.badge(r.status)}</td><td>${act}</td></tr>`;
+  }).join('') : `<tr><td colspan="5"><div class="empty">${esc(t('flt_none'))}</div></td></tr>`;
+}
+
+function renderAll() {
+  if (!data) return;
+  renderStats(); renderSelects(); renderDepts(); renderTitles(); renderUsers(); renderRequests(); renderMailLog();
+  $('#exportBtn').innerHTML = icon('download', 18) + esc(t('btn_export'));
+  $('#importBtn').innerHTML = icon('plus', 18) + esc(t('btn_import_emps'));
+  $('#aApprWrap').hidden = $('#aRole').value !== 'Manager';
+}
+
+async function load() {
+  const key = 'hr_' + me.id, cached = A.cache.get(key);
+  if (cached && cached.departments && cached.titles && cached.shifts) { data = cached; renderAll(); }
+  try { data = await call('hrOverview'); A.cache.set(key, data); renderAll(); } catch (e) { toast(errMsg(e), 'err'); }
+  loadMailLog();
+}
+
+// HR write actions return the fresh overview, so the page updates from the same response (no second request)
+function applyOv(d) {
+  if (d && d.overview) { data = d.overview; A.cache.set('hr_' + me.id, data); renderAll(); } else load();
+}
+
+/* ---------- employees ---------- */
+const findUser = id => data.users.find(u => u.id === id);
+
+function showCreds(title, id, password) {
+  A.modal({
+    title,
+    body: `<p>${esc(t('emp_created_body'))}</p><div class="cred">${id ? `<div><span>${esc(t('cred_id'))}</span><code>${esc(id)}</code></div>` : ''}<div><span>${esc(t('cred_pass'))}</span><code>${esc(password)}</code></div></div>`,
+    actions: [
+      { label: t('btn_copy'), cls: 'btn-soft', close: false, onClick: async () => { try { await navigator.clipboard.writeText(password); toast(t('copied')); } catch (e) { /* clipboard blocked */ } return false; } },
+      { label: t('btn_close'), cls: 'btn-gold' }
+    ]
+  });
+}
+
+function editEmp(u) {
+  const body = `<div class="form">
+    <div class="field"><label for="eName">${esc(t('f_name'))}</label><input class="input" id="eName" maxlength="80" value="${esc(u.name)}"></div>
+    <div class="row2">
+      <div class="field"><label for="eNameAr">${esc(t('f_name_ar'))}</label><input class="input" id="eNameAr" maxlength="80" value="${esc(u.nameAr || '')}"></div>
+      <div class="field"><label for="eNameEn">${esc(t('f_name_en'))}</label><input class="input" id="eNameEn" maxlength="80" dir="ltr" value="${esc(u.nameEn || '')}"></div>
+    </div>
+    <span class="hint">${esc(t('name_auto_hint'))}</span>
+    <div class="row2">
+      <div class="field"><label for="eTitle">${esc(t('f_jobtitle'))}</label><input class="input" id="eTitle" list="dlTitles" maxlength="40" autocomplete="off" value="${esc(u.jobTitle || '')}"></div>
+      <div class="field"><label for="eCode">${esc(t('f_code_edit'))}</label><input class="input" id="eCode" dir="ltr" maxlength="20" value="${esc(u.id)}" autocomplete="off"></div>
+    </div>
+    <span class="hint">${esc(t('code_hint'))}</span>
+    <div class="field"><label for="eEmail">${esc(t('f_email'))}</label><input class="input" id="eEmail" type="email" dir="ltr" value="${esc(u.email)}"></div>
+    ${checkBox('eOpt', t('f_email_optin'), u.emailOptIn)}
+    <div class="row2">
+      <div class="field"><label for="eSalary">${esc(t('f_salary'))}</label><input class="input" id="eSalary" type="number" min="0" step="0.01" value="${esc(u.salary || 0)}"></div>
+      <div class="field"><label for="eBal">${esc(t('f_balance'))}</label><input class="input" id="eBal" type="number" min="0" max="365" step="0.5" value="${esc(u.annualBalance)}"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="eDept">${esc(t('f_dept'))}</label><input class="input" id="eDept" list="dlDepts" maxlength="40" autocomplete="off" value="${esc(u.department || '')}"></div>
+      <div class="field"><label for="eShift">${esc(t('f_shift'))}</label><select class="input" id="eShift">${shiftOpts(u.shiftId)}</select></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label for="eMgr">${esc(t('f_manager'))}</label><select class="input" id="eMgr">${mgrOpts(u.manager, u.department, u.id)}</select></div>
+      <div class="field"><label for="eMgr2">${esc(t('f_manager2'))}</label><select class="input" id="eMgr2">${mgrOpts(u.manager2, u.department, u.id)}</select></div>
+    </div>
+    <span class="hint" id="eMgrHint" hidden>${esc(t('mgr_dept_none'))}</span>
+    <div class="field"><label for="eRole">${esc(t('f_role'))}</label><select class="input" id="eRole"${u.id === me.id ? ' disabled' : ''}>${roleOpts(u.role, false)}</select></div>
+    ${u.id === me.id ? '' : checkBox('eFrozen', t('f_frozen'), u.status === 'Frozen')}
+    ${u.id === me.id ? '' : checkBox('eAudit', t('f_audit_access'), !!u.auditAccess)}
+    ${u.id === me.id ? '' : `<span class="hint">${esc(t('audit_access_hint'))}</span>`}
+    <div class="field" id="eApprWrap"${u.role === 'Manager' ? '' : ' hidden'}>
+      <label>${esc(t('f_approval_depts'))}</label>
+      <div class="chk-grid" id="eAppr">${apprChecks(u.approvalDepts || [])}</div>
+      <span class="hint">${esc(t('approval_hint'))}</span>
+    </div></div>`;
+  const m = A.modal({
+    title: t('edit_emp_title', { name: nm(u) }), body,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
+        const p = {
+          id: u.id, newCode: $('#eCode', ov).value.trim(), name: $('#eName', ov).value.trim(), nameAr: $('#eNameAr', ov).value.trim(), nameEn: $('#eNameEn', ov).value.trim(), jobTitle: $('#eTitle', ov).value.trim(), email: $('#eEmail', ov).value.trim(), emailOptIn: $('#eOpt', ov).checked,
+          salary: Number($('#eSalary', ov).value) || 0, annualBalance: Number($('#eBal', ov).value), department: $('#eDept', ov).value.trim(), shiftId: $('#eShift', ov).value, status: $('#eFrozen', ov) && $('#eFrozen', ov).checked ? 'Frozen' : 'Active',
+          manager: $('#eMgr', ov).value, manager2: $('#eMgr2', ov).value, role: $('#eRole', ov).value, approvalDepts: $$('#eAppr input:checked', ov).map(i => i.value),
+          auditAccess: $('#eAudit', ov) ? $('#eAudit', ov).checked : u.auditAccess
+        };
+        if (!p.name) { toast(t('err_MISSING'), 'err'); return false; }
+        try { applyOv(await call('hrUpdateUser', p)); toast(t('toast_emp_saved')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+      } }
+    ]
+  });
+  $('#eRole', m.el).addEventListener('change', e => { $('#eApprWrap', m.el).hidden = e.target.value !== 'Manager'; });
+  const onDept = e => {                                            // only the managers who run the chosen department
+    const ok = fillManagers(m.el, '#eMgr', '#eMgr2', e.target.value.trim(), u.id);
+    $('#eMgrHint', m.el).hidden = ok;
+  };
+  $('#eDept', m.el).addEventListener('input', onDept); $('#eDept', m.el).addEventListener('change', onDept);
+  $('#eName', m.el).addEventListener('input', () => { $('#eNameAr', m.el).value = ''; $('#eNameEn', m.el).value = ''; });   // renaming => translate again
+}
+
+async function onUserClick(e) {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.dataset.edit || b.dataset.bal || b.dataset.freeze || b.dataset.del || b.dataset.pw;
+  const u = id && findUser(id); if (!u) return;
+
+  if (b.dataset.edit) editEmp(u);
+  else if (b.dataset.bal) {
+    A.modal({
+      title: t('edit_bal_title', { name: nm(u) }),
+      body: `<div class="field"><label for="nBal">${esc(t('f_new_balance'))}</label><input class="input" id="nBal" type="number" min="0" max="365" step="0.5" value="${esc(u.annualBalance)}"></div>`,
+      actions: [
+        { label: t('btn_no'), cls: 'btn-soft' },
+        { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
+          try { applyOv(await call('hrUpdateBalance', { id: u.id, annualBalance: Number($('#nBal', ov).value) })); toast(t('toast_saved')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+        } }
+      ]
+    });
+  } else if (b.dataset.freeze) {
+    const frozen = u.status === 'Frozen';
+    if (!(await A.confirmDialog(t(frozen ? 'confirm_unfreeze' : 'confirm_freeze', { name: nm(u) })))) return;
+    u.status = frozen ? 'Active' : 'Frozen'; renderUsers(); renderStats();
+    try { applyOv(await call('hrSetStatus', { id: u.id, status: frozen ? 'Active' : 'Frozen' })); toast(t(frozen ? 'toast_unfrozen' : 'toast_frozen')); } catch (ex) { toast(errMsg(ex), 'err'); load(); }
+  } else if (b.dataset.del) {
+    if (!(await A.confirmDialog(t('confirm_delete', { name: nm(u) }), { danger: true }))) return;
+    data.users = data.users.filter(x => x.id !== u.id); renderUsers(); renderStats();
+    try { applyOv(await call('hrDeleteUser', { id: u.id })); toast(t('toast_deleted')); } catch (ex) { toast(errMsg(ex), 'err'); load(); }
+  } else if (b.dataset.pw) {
+    try { const d = await call('hrResetPassword', { id: u.id }); showCreds(t('reset_done_title'), u.id, d.password); } catch (ex) { toast(errMsg(ex), 'err'); }
+  }
+}
+
+function initAddForm() {
+  $('#aRole').addEventListener('change', () => { $('#aApprWrap').hidden = $('#aRole').value !== 'Manager'; });
+  const onADept = () => {
+    const typed = $('#aDept').value.trim(); $('#aDeptFinWrap').hidden = !typed || data.departments.some(d => d.toLowerCase() === typed.toLowerCase());
+    const ok = fillManagers(document, '#aMgr', '#aMgr2', $('#aDept').value.trim(), '');
+    $('#aMgrHint').hidden = ok; $('#aMgrHint').textContent = t('mgr_dept_none');
+  };
+  $('#aDept').addEventListener('input', onADept); $('#aDept').addEventListener('change', onADept);
+  $('#addForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const err = $('#aErr'), btn = $('#aBtn'); err.textContent = '';
+    const p = {
+      name: $('#aName').value.trim(), jobTitle: $('#aTitle').value.trim(), code: $('#aCode').value.trim(), email: $('#aEmail').value.trim(), emailOptIn: $('#aOptIn').checked,
+      salary: Number($('#aSalary').value) || 0, annualBalance: Number($('#aBal').value), shiftId: $('#aShift').value,
+      department: $('#aDept').value.trim(), deptFinance: !$('#aDeptFinWrap').hidden && $('#aDeptFin').checked, manager: $('#aMgr').value, manager2: $('#aMgr2').value, role: $('#aRole').value,
+      approvalDepts: $$('#aAppr input:checked').map(i => i.value), password: $('#aPass').value
+    };
+    if (!p.name) { err.textContent = t('err_MISSING'); return; }
+    setBusy(btn, true);
+    try {
+      const d = await call('hrAddUser', p);
+      $('#addForm').reset(); $('#aBal').value = 21; $('#aSalary').value = 0; $('#aDeptFinWrap').hidden = true; $('#aOptIn').checked = true; $('#aApprWrap').hidden = true;
+      applyOv(d);
+      showCreds(t('emp_created_title'), d.id, d.password);
+    } catch (ex) { err.textContent = errMsg(ex); }
+    setBusy(btn, false);
+  });
+}
+
+/* ---------- departments ---------- */
+function initDepts() {
+  $('#deptForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('#dName').value.trim(); if (!name) return;
+    try { applyOv(await call('hrAddDept', { name })); $('#dName').value = ''; toast(t('toast_dept_added')); } catch (ex) { toast(errMsg(ex), 'err'); }
+  });
+  $('#deptList').addEventListener('click', async e => {
+    const fin = e.target.closest('[data-dfin]'), r = e.target.closest('[data-dren]'), d = e.target.closest('[data-ddel]');
+    if (fin) {
+      const name = fin.dataset.dfin, cur = ((data.deptFeatures || {})[name] || []).indexOf('finance') > -1;
+      try { applyOv(await call('hrSetDeptFeatures', { name, features: cur ? [] : ['finance'] })); toast(t('toast_dept_feat')); } catch (ex) { toast(errMsg(ex), 'err'); }
+    } else if (r) {
+      const old = r.dataset.dren;
+      A.modal({
+        title: t('rename_dept_title'),
+        body: `<div class="field"><label for="rnName">${esc(t('f_dept_name'))}</label><input class="input" id="rnName" maxlength="40" value="${esc(old)}"></div>`,
+        actions: [
+          { label: t('btn_no'), cls: 'btn-soft' },
+          { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
+            const name = $('#rnName', ov).value.trim(); if (!name) return false;
+            try { applyOv(await call('hrRenameDept', { old, name })); toast(t('toast_dept_renamed')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+          } }
+        ]
+      });
+    } else if (d) {
+      const name = d.dataset.ddel;
+      if (!(await A.confirmDialog(t('confirm_del_dept', { name }), { danger: true }))) return;
+      data.departments = data.departments.filter(x => x !== name); renderAll();                       // instant
+      try { applyOv(await call('hrDeleteDept', { name })); toast(t('toast_dept_deleted')); } catch (ex) { toast(errMsg(ex), 'err'); load(); }
+    }
+  });
+}
+
+/* ---------- job titles ---------- */
+function initTitles() {
+  $('#titleForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const name = $('#tName').value.trim(); if (!name) return;
+    try { applyOv(await call('hrAddTitle', { name })); $('#tName').value = ''; toast(t('toast_title_added')); } catch (ex) { toast(errMsg(ex), 'err'); }
+  });
+  $('#titleList').addEventListener('click', async e => {
+    const r = e.target.closest('[data-tren]'), d = e.target.closest('[data-tdel]');
+    if (r) {
+      const old = r.dataset.tren;
+      A.modal({
+        title: t('rename_title_title'),
+        body: `<div class="field"><label for="rtName">${esc(t('f_jobtitle'))}</label><input class="input" id="rtName" maxlength="40" value="${esc(old)}"></div>`,
+        actions: [
+          { label: t('btn_no'), cls: 'btn-soft' },
+          { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
+            const name = $('#rtName', ov).value.trim(); if (!name) return false;
+            try { applyOv(await call('hrRenameTitle', { old, name })); toast(t('toast_title_renamed')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+          } }
+        ]
+      });
+    } else if (d) {
+      const name = d.dataset.tdel;
+      if (!(await A.confirmDialog(t('confirm_del_title', { name }), { danger: true }))) return;
+      data.titles = data.titles.filter(x => x !== name); renderAll();
+      try { applyOv(await call('hrDeleteTitle', { name })); toast(t('toast_title_deleted')); } catch (ex) { toast(errMsg(ex), 'err'); load(); }
+    }
+  });
+}
+
+/* ---------- requests ---------- */
+async function decideReq(reqId, decision, note) {
+  const r = data.requests.find(x => x.reqId === reqId); if (!r) return;
+  const prev = { status: r.status, note: r.note };
+  r.status = decision; r.note = note || ''; renderRequests(); renderStats();      // instant feedback
+  try { await call('decide', { reqId, decision, note }); toast(t(decision === 'Approved' ? 'toast_approved' : 'toast_rejected')); A.bg('flushOutbox'); A.loadNotifs(); load(); }
+  catch (ex) { r.status = prev.status; r.note = prev.note; renderRequests(); renderStats(); toast(errMsg(ex), 'err'); return false; }
+}
+function onReqClick(e) {
+  const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]');
+  if (ok) decideReq(ok.dataset.ok, 'Approved');
+  else if (no) {
+    A.modal({
+      title: t('reject_title'),
+      body: `<p>${esc(t('reject_hint'))}</p><div class="field"><textarea class="input" id="rejNote" maxlength="300" placeholder="${esc(t('reject_ph'))}" aria-label="${esc(t('reject_ph'))}"></textarea></div>`,
+      actions: [
+        { label: t('btn_no'), cls: 'btn-soft' },
+        { label: t('btn_confirm_reject'), cls: 'btn-bad', onClick: ov => decideReq(no.dataset.no, 'Rejected', $('#rejNote', ov).value.trim()) }
+      ]
+    });
+  }
+}
+
+/* ---------- Excel export (SheetJS): filter by employee / department / period, one sheet per month ---------- */
+const HDR = {
+  ar: {
+    users: ['الكود', 'الاسم', 'الإيميل', 'نوع الحساب', 'القسم', 'المدير', 'الرصيد السنوي', 'اللي استخدمه', 'الباقي', 'الحالة'],
+    reqs: ['رقم الطلب', 'الموظف', 'القسم', 'النوع', 'من تاريخ', 'إلى تاريخ', 'من ساعة', 'إلى ساعة', 'جهة المأمورية', 'سلفة / بدل', 'الحالة', 'المدة', 'ملاحظة المدير', 'تاريخ التقديم', 'المبلغ', 'ملاحظات الموظف', 'رابط الموقع'],
+    perms: ['كود الموظف', 'الاسم', 'الشهر', 'الساعات المستهلكة', 'الساعات المتبقية'],
+    att: ['التاريخ', 'كود الموظف', 'الموظف', 'القسم', 'النوع', 'التفاصيل']
+  },
+  en: {
+    users: ['ID', 'Name', 'Email', 'Role', 'Department', 'Manager', 'Annual balance', 'Used', 'Remaining', 'Status'],
+    reqs: ['Request #', 'Employee', 'Department', 'Type', 'Start date', 'End date', 'Start time', 'End time', 'Mission destination', 'Needs expenses', 'Status', 'Duration', 'Manager note', 'Submitted', 'Amount', 'Employee notes', 'Location link'],
+    perms: ['User ID', 'Name', 'Month', 'Used hours', 'Remaining hours'],
+    att: ['Date', 'User ID', 'Employee', 'Department', 'Type', 'Details']
+  }
+};
+const ym = s => String(s).slice(0, 7);
+const inRange = (r, from, to) => (!to || r.startDate <= to) && (!from || (r.endDate || r.startDate) >= from);
+
+function attendanceRows(reqs, from, to) {
+  const out = [];
+  reqs.filter(r => r.status === 'Approved').forEach(r => {
+    const base = [r.userId, nm(r, 'userName'), r.department || '', t('t_' + r.type)];
+    if (r.type === 'Leave') {
+      const a = A.parseD(r.startDate), b = A.parseD(r.endDate);
+      for (const x = new Date(a); x <= b; x.setDate(x.getDate() + 1)) {
+        const day = A.isoDate(x);
+        if (A.CFG.WEEKEND.indexOf(x.getDay()) > -1 || (from && day < from) || (to && day > to)) continue;
+        out.push([day, ...base, `1 ${t('u_days')}`]);
+      }
+    } else {
+      if ((from && r.startDate < from) || (to && r.startDate > to)) return;
+      out.push([r.startDate, ...base, r.type === 'Permission' ? `${r.startTime} - ${r.endTime} (${fmtNum(r.duration)} ${t('u_hours')})` : r.mission + (r.needsExpenses ? ` (${t('exp_yes')})` : '')]);
+    }
+  });
+  return out.sort((x, y) => (x[0] < y[0] ? -1 : x[0] > y[0] ? 1 : 0));
+}
+function groupByMonth(rows, getMonth) {
+  const g = {};
+  rows.forEach(r => { const m = getMonth(r); (g[m] = g[m] || []).push(r); });
+  return Object.keys(g).sort().map(m => [m, g[m]]);
+}
+function sheetFrom(headers, rows, widths) {
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  ws['!cols'] = widths.map(w => ({ wch: w }));
+  return ws;
+}
+
+function openExport() {
+  const emps = data.users.slice().sort((a, b) => nm(a).localeCompare(nm(b)));
+  const m = A.modal({
+    title: t('export_title'),
+    body: `<div class="form">
+      <div class="field"><label for="exEmp">${esc(t('f_ex_emp'))}</label><select class="input" id="exEmp">${opt('', t('flt_all_emps'), true)}${emps.map(u => opt(u.id, `${nm(u)} (${u.id})`)).join('')}</select></div>
+      <div class="field"><label for="exDept">${esc(t('f_ex_dept'))}</label><select class="input" id="exDept">${deptOpts('', t('flt_all_depts'))}</select></div>
+      <div class="field"><label>${esc(t('f_ex_period'))}</label>
+        <div class="tabs" id="exMode"><button type="button" class="on" data-m="all">${esc(t('ex_all'))}</button><button type="button" data-m="range">${esc(t('ex_range'))}</button></div></div>
+      <div class="row2" id="exRange" hidden>
+        <div class="field"><label for="exFrom">${esc(t('f_from'))}</label><input class="input" type="date" id="exFrom"></div>
+        <div class="field"><label for="exTo">${esc(t('f_to'))}</label><input class="input" type="date" id="exTo"></div>
+      </div>
+      ${checkBox('exSplit', t('ex_split'), true)}
+    </div>`,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      { label: t('btn_download'), cls: 'btn-gold', onClick: ov => exportExcel(ov) }
+    ]
+  });
+  $$('#exMode button', m.el).forEach(b => b.addEventListener('click', () => {
+    $$('#exMode button', m.el).forEach(x => x.classList.toggle('on', x === b));
+    $('#exRange', m.el).hidden = b.dataset.m !== 'range';
+  }));
+}
+
+async function exportExcel(ov) {
+  if (typeof XLSX === 'undefined') { toast(t('err_NETWORK'), 'err'); return false; }
+  const emp = $('#exEmp', ov).value, dept = $('#exDept', ov).value, split = $('#exSplit', ov).checked;
+  const range = $('#exMode .on', ov).dataset.m === 'range';
+  const from = range ? $('#exFrom', ov).value : '', to = range ? $('#exTo', ov).value : '';
+  if (from && to && from > to) { toast(t('err_BAD_RANGE'), 'err'); return false; }
+  let d;
+  try { d = await call('hrExport'); } catch (e) { toast(errMsg(e), 'err'); return false; }
+
+  const users = d.users.filter(u => (!emp || u.id === emp) && (!dept || u.department === dept));
+  const ids = new Set(users.map(u => u.id));
+  const reqs = d.requests.filter(r => ids.has(r.userId) && inRange(r, from, to)).sort((a, b) => (a.startDate < b.startDate ? -1 : a.startDate > b.startDate ? 1 : 0));
+  if (!users.length && !reqs.length) { toast(t('ex_empty'), 'err'); return false; }
+
+  const H = HDR[A.State.lang], yes = A.State.lang === 'ar' ? 'نعم' : 'Yes', no = A.State.lang === 'ar' ? 'لا' : 'No';
+  const reqRow = r => [r.reqId, nm(r, 'userName'), r.department || '', t('t_' + r.type), r.startDate, r.endDate, r.startTime, r.endTime, r.mission, r.type === 'Mission' ? (r.needsExpenses ? yes : no) : '', t('st_' + r.status), r.duration, r.note, String(r.createdAt || '').slice(0, 16).replace('T', ' '), r.amount || '', r.notes || '', r.mapUrl || ''];
+  const reqW = [10, 22, 14, 12, 12, 12, 9, 9, 22, 12, 14, 8, 28, 18, 10, 28, 44], attW = [12, 12, 24, 14, 12, 44];
+
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: A.State.lang === 'ar' }] };
+  XLSX.utils.book_append_sheet(wb, sheetFrom(H.users, users.map(u => [u.id, nm(u), u.email, t('role_' + u.role), u.department, u.manager, u.annualBalance, u.leaveUsed, u.leaveRemaining, t('st_' + u.status)]), [10, 24, 28, 14, 16, 22, 14, 10, 10, 12]), t('sheet_users'));
+
+  const agg = {};
+  reqs.filter(r => r.type === 'Permission' && r.status === 'Approved').forEach(r => { const k = ym(r.startDate) + '|' + r.userId; agg[k] = (agg[k] || 0) + r.duration; });
+  const permRows = Object.keys(agg).sort().map(k => { const [m, uid] = k.split('|'), u = d.users.find(x => x.id === uid), used = A.r2(agg[k]); return [uid, u ? nm(u) : uid, m, used, A.r2(Math.max(0, A.CFG.PERMISSION_HOURS - used))]; });
+  XLSX.utils.book_append_sheet(wb, sheetFrom(H.perms, permRows, [12, 24, 10, 18, 18]), t('sheet_perms'));
+
+  const att = attendanceRows(reqs, from, to);
+  if (split) {
+    groupByMonth(reqs, r => ym(r.startDate)).forEach(([m, rows]) => XLSX.utils.book_append_sheet(wb, sheetFrom(H.reqs, rows.map(reqRow), reqW), `${t('sheet_reqs')} ${m}`));
+    groupByMonth(att, r => ym(r[0])).forEach(([m, rows]) => XLSX.utils.book_append_sheet(wb, sheetFrom(H.att, rows, attW), `${t('sheet_att')} ${m}`));
+  } else {
+    XLSX.utils.book_append_sheet(wb, sheetFrom(H.reqs, reqs.map(reqRow), reqW), t('sheet_reqs'));
+    XLSX.utils.book_append_sheet(wb, sheetFrom(H.att, att, attW), t('sheet_att'));
+  }
+  const who = emp || (dept ? dept.replace(/[^\w]+/g, '_') : 'All');
+  XLSX.writeFile(wb, `${A.Brand.slug()}-HR-${who}-${from || to ? (from || 'start') + '_' + (to || 'now') : 'AllData'}.xlsx`);
+  toast(t('export_done'));
+}
+
+/* ---------- import employees from Excel / CSV (the downloadable form or the fingerprint file) ---------- */
+function downloadTemplate() {
+  if (typeof XLSX === 'undefined') { toast(t('err_NETWORK'), 'err'); return; }
+  const ar = A.State.lang === 'ar';
+  const H = [t('col_code'), t('col_name'), t('col_title'), t('col_dept'), t('imp_col_email'), t('col_salary'), t('imp_col_balance'), t('imp_col_shift'), t('imp_col_manager'), t('imp_col_role')];
+  const sh = data && data.shifts[0] ? data.shifts[0].name : '';
+  const mgrName = ar ? 'أحمد حسن' : 'Ahmed Hassan';                       // code column left empty on purpose: 0001, 0002... are generated
+  const rows = [['', mgrName, ar ? 'محاسب' : 'Accountant', ar ? 'المالية' : 'Finance', 'ahmed@company.com', 9000, 21, sh, '', ar ? 'مدير' : 'Manager'],
+                ['', ar ? 'سارة علي' : 'Sara Ali', ar ? 'مسؤول مبيعات' : 'Sales Executive', ar ? 'المبيعات' : 'Sales', '', 7000, 21, sh, mgrName, ar ? 'موظف' : 'Employee']];
+  const ws = XLSX.utils.aoa_to_sheet([H, ...rows]); ws['!cols'] = [10, 24, 20, 16, 26, 10, 14, 16, 22, 26].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: ar }] };
+  XLSX.utils.book_append_sheet(wb, ws, t('imp_sheet'));
+  XLSX.writeFile(wb, A.Brand.slug() + '-employees-form.xlsx');
+}
+
+function openImport() {
+  if (typeof XLSX === 'undefined' || !PR) { toast(t('err_NETWORK'), 'err'); return; }
+  let book = null, aoa = null, hdrRow = 0, rows = [];
+  const FIELDS = [['code', 'f_col_code'], ['name', 'f_col_name_req'], ['jobTitle', 'f_col_title'], ['department', 'f_col_dept'], ['email', 'f_col_email'], ['salary', 'f_col_salary'],
+                  ['annualBalance', 'f_col_balance'], ['shift', 'f_col_shift'], ['manager', 'f_col_manager'], ['accountRole', 'f_col_role']];
+  const m = A.modal({
+    title: t('imp_title'),
+    body: `<p>${esc(t('imp_hint'))}</p>
+      <button class="btn btn-soft btn-xs" id="tplBtn" type="button">${icon('download', 14)}${esc(t('btn_dl_template'))}</button>
+      <div class="field" style="margin-top:14px"><label for="imFile">${esc(t('f_file'))}</label><input class="input" id="imFile" type="file" accept=".xlsx,.xls,.csv" style="height:auto;padding:10px"></div>
+      <div id="imSheetWrap" class="field" hidden><label for="imSheet">${esc(t('up_sheet'))}</label><select class="input" id="imSheet"></select></div>
+      <div id="imMap" hidden></div>
+      <div class="field" id="imModeWrap" hidden><label for="imMode">${esc(t('f_imp_mode'))}</label><select class="input" id="imMode"><option value="skip">${esc(t('imp_skip'))}</option><option value="update">${esc(t('imp_update'))}</option></select></div>
+      <div id="imInfo" class="note"></div><div class="pre" id="imPre" hidden></div><div class="progress" id="imProg" hidden><i></i></div>`,
+    actions: [{ label: t('btn_no'), cls: 'btn-soft' }, { label: t('btn_import'), cls: 'btn-gold', onClick: ov => doImport(ov) }]
+  });
+  m.el.querySelector('.modal').classList.add('wide');
+  const ov = m.el;
+  $('#tplBtn', ov).addEventListener('click', downloadTemplate);
+
+  function readSheet(name) {
+    aoa = XLSX.utils.sheet_to_json(book.Sheets[name], { header: 1, raw: true, defval: '' });
+    hdrRow = PR.findHeaderRow(aoa);
+    const headers = (aoa[hdrRow] || []).map(String), det = PR.detectUserColumns(headers);
+    $('#imMap', ov).innerHTML = `<div class="map-grid">${FIELDS.map(([f, lab]) => `<div class="field"><label for="im_${f}">${esc(t(lab))}</label><select class="input" id="im_${f}">${opt(-1, t('up_none'), det[f] < 0)}${headers.map((h, i) => opt(i, String(h || `#${i + 1}`), i === det[f])).join('')}</select></div>`).join('')}</div>`;
+    $('#imMap', ov).hidden = false; $('#imModeWrap', ov).hidden = false;
+    $$('#imMap select', ov).forEach(el => el.addEventListener('change', recalc));
+    recalc();
+  }
+  function currentMap() { const mp = {}; FIELDS.forEach(([f]) => { mp[f] = Number($('#im_' + f, ov).value); }); return mp; }
+  function recalc() {
+    const mp = currentMap(), pre = $('#imPre', ov);
+    if (mp.name < 0 && mp.code < 0) { rows = []; $('#imInfo', ov).textContent = t('err_imp_cols'); pre.hidden = true; return; }
+    rows = PR.buildUserRows(aoa, hdrRow, mp);
+    $('#imInfo', ov).textContent = t('imp_rows_found', { n: rows.length, t: Math.max(0, aoa.length - hdrRow - 1) });
+    pre.hidden = !rows.length;
+    pre.innerHTML = `<table><thead><tr><th>${esc(t('col_code'))}</th><th>${esc(t('col_name'))}</th><th>${esc(t('col_title'))}</th><th>${esc(t('col_dept'))}</th><th>${esc(t('col_salary'))}</th></tr></thead><tbody>${rows.slice(0, 6).map(r => `<tr><td>${esc(r.code)}</td><td>${esc(r.name)}</td><td>${esc(r.jobTitle)}</td><td>${esc(r.department)}</td><td>${esc(r.salary)}</td></tr>`).join('')}</tbody></table>`;
+  }
+  $('#imFile', ov).addEventListener('change', async e => {
+    const f = e.target.files[0]; if (!f) return;
+    try {
+      book = XLSX.read(await f.arrayBuffer(), { type: 'array' });
+      const names = book.SheetNames;
+      $('#imSheet', ov).innerHTML = names.map((n, i) => opt(n, n, i === 0)).join('');
+      $('#imSheetWrap', ov).hidden = names.length < 2;
+      $('#imSheet', ov).onchange = ev => readSheet(ev.target.value);
+      readSheet(names[0]);
+    } catch (ex) { $('#imInfo', ov).textContent = t('err_up_file'); }
+  });
+
+  async function doImport(box) {
+    if (!rows.length) { toast(t('err_imp_cols'), 'err'); return false; }
+    const prog = $('#imProg', box), bar = $('i', prog), mode = $('#imMode', box).value; prog.hidden = false;
+    const reserved = rows.map(r => r.code).filter(Boolean);                  // codes typed in the file are never given to somebody else
+    const tot = { created: [], updated: 0, skipped: 0, warnings: [], newDepts: [], newTitles: [] };
+    try {
+      for (let i = 0; i < rows.length; i += 40) {
+        const d = await call('hrImportUsers', { rows: rows.slice(i, i + 40), mode, noOverview: true, reserved });
+        tot.created = tot.created.concat(d.created); tot.updated += d.updated; tot.skipped += d.skipped;
+        tot.warnings = tot.warnings.concat(d.warnings); tot.newDepts = tot.newDepts.concat(d.newDepts); tot.newTitles = tot.newTitles.concat(d.newTitles);
+        bar.style.width = Math.min(100, Math.round((i + 40) / rows.length * 100)) + '%';
+      }
+    } catch (ex) { toast(errMsg(ex), 'err'); prog.hidden = true; if (tot.created.length) { A.showImportResult(tot); load(); } return false; }
+    A.showImportResult(tot);
+    load();
+  }
+}
+
+/* ---------- boot ---------- */
+A.boot({
+  page: 'hr',
+  roles: ['HR'],
+  onReady(u) {
+    me = u;
+    initAddForm(); initDepts(); initTitles();
+    $('#exportBtn').addEventListener('click', () => { if (data) openExport(); });
+    $('#importBtn').addEventListener('click', () => { if (data) openImport(); });
+    $('#uBody').addEventListener('click', onUserClick);
+    $('#uBody').addEventListener('change', e => { const c = e.target.closest('[data-sel]'); if (!c) return; if (c.checked) selected.add(c.dataset.sel); else selected.delete(c.dataset.sel); renderUsers(); });
+    $('#selAll').addEventListener('change', e => {
+      const q = uf.q.trim().toLowerCase(), rows = data.users.filter(u => u.id !== me.id && (!uf.dept || u.department === uf.dept) && (!uf.role || u.role === uf.role) && (!q || [u.name, u.nameAr, u.nameEn, u.id].some(x => String(x || '').toLowerCase().indexOf(q) > -1)));
+      selected.clear(); if (e.target.checked) rows.forEach(u => selected.add(u.id)); renderUsers();
+    });
+    $('#bulkBar').addEventListener('click', e => { const b = e.target.closest('[data-bulk]'); if (b) bulkAction(b.dataset.bulk); });
+    $('#rBody').addEventListener('click', onReqClick);
+    $('#uQ').addEventListener('input', e => { uf.q = e.target.value; renderUsers(); });
+    $('#uDept').addEventListener('change', e => { uf.dept = e.target.value; renderUsers(); });
+    $('#uRole').addEventListener('change', e => { uf.role = e.target.value; renderUsers(); });
+    $('#rEmp').addEventListener('change', e => { rf.emp = e.target.value; renderRequests(); });
+    $('#rDept').addEventListener('change', e => { rf.dept = e.target.value; renderRequests(); });
+    $('#rStat').addEventListener('change', e => { rf.status = e.target.value; renderRequests(); });
+    A.onLang(renderAll);
+    A.watch(load);
+    load();
+  }
+});
+})();

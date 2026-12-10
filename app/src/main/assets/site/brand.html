@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>بوابة الموارد البشرية</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="logo-icon.png">
+<link rel="stylesheet" href="css/style.css">
+<script src="js/config.js"></script>
+<script src="js/brand.js"></script>
+<script>
+  (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
+</script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar" id="topbar"></div>
+
+    <section class="hero">
+      <div class="hero-row">
+        <div class="reveal">
+          <h1 data-i18n="nav_brand">هوية الشركة</h1>
+          <p data-i18n="brand_sub">غيّر اسم الشركة واللوجو والألوان، والموقع كله بيتغيّر. الصفحة دي لحساب المالك بس.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="content">
+      <div class="dirty-bar" id="dirtyBar" role="status" hidden></div>
+
+      <div class="split even">
+        <section class="card reveal">
+          <div class="card-h"><h3 data-i18n="brand_company">بيانات الشركة</h3></div>
+          <div class="form">
+            <div class="field"><label for="bName" data-i18n="f_company_name">اسم الشركة</label><input class="input" id="bName" maxlength="60" autocomplete="off"></div>
+            <div class="field"><label for="bNameAr" data-i18n="f_company_name_ar">اسم الشركة بالعربي (اختياري)</label><input class="input" id="bNameAr" maxlength="60" autocomplete="off"></div>
+            <div class="field"><label for="bTag" data-i18n="f_tagline">الجملة اللي تحت الاسم (اختياري)</label><input class="input" id="bTag" maxlength="120" autocomplete="off"></div>
+            <div class="field"><label for="bLogoUrl" data-i18n="f_logo_url">رابط اللوجو للإيميلات (اختياري)</label><input class="input" id="bLogoUrl" dir="ltr" maxlength="300" placeholder="https://..." autocomplete="off"><span class="hint" data-i18n="logo_url_hint"></span></div>
+          </div>
+        </section>
+
+        <section class="card reveal">
+          <div class="card-h"><h3 data-i18n="brand_logo">اللوجو</h3></div>
+          <div class="logo-preview" id="logoPrev"></div>
+          <div class="acts" style="margin:14px 0 8px">
+            <button class="btn btn-soft btn-xs" id="logoBtn" type="button"></button>
+            <button class="btn btn-bad btn-xs" id="logoDel" type="button"></button>
+            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
+          </div>
+          <span class="hint" data-i18n="logo_hint"></span>
+          <div class="err-line" id="logoErr" role="alert"></div>
+        </section>
+      </div>
+
+      <section class="card reveal">
+        <div class="card-h"><h3 data-i18n="brand_colors">الألوان</h3></div>
+        <div class="field"><label data-i18n="brand_presets">ألوان جاهزة</label><div class="swatches" id="presets"></div></div>
+        <div class="grid3" style="margin-top:14px">
+          <div class="field"><label for="cPrimary" data-i18n="f_primary">اللون الأساسي</label><div class="colorpick"><input type="color" id="cPrimary"><input class="input" id="tPrimary" dir="ltr" maxlength="7"></div></div>
+          <div class="field"><label for="cBase" data-i18n="f_base">لون الخلفية الغامق</label><div class="colorpick"><input type="color" id="cBase"><input class="input" id="tBase" dir="ltr" maxlength="7"></div></div>
+          <div class="field"></div>
+        </div>
+        <div class="card-h" style="margin:18px 0 8px"><div><h3 data-i18n="f_hero">ألوان الجريدينت (اختياري)</h3></div></div>
+        <div class="grid3">
+          <div class="field"><label for="cFrom" data-i18n="f_hero_from">بداية الجريدينت</label><div class="colorpick"><input type="color" id="cFrom"><label class="mini"><input type="checkbox" id="aFrom" checked><span data-i18n="auto_color">تلقائي</span></label></div></div>
+          <div class="field"><label for="cMid" data-i18n="f_hero_mid">منتصفه</label><div class="colorpick"><input type="color" id="cMid"><label class="mini"><input type="checkbox" id="aMid" checked><span data-i18n="auto_color">تلقائي</span></label></div></div>
+          <div class="field"><label for="cTo" data-i18n="f_hero_to">نهايته</label><div class="colorpick"><input type="color" id="cTo"><label class="mini"><input type="checkbox" id="aTo" checked><span data-i18n="auto_color">تلقائي</span></label></div></div>
+        </div>
+        <div class="card-h" style="margin:18px 0 8px"><h3 data-i18n="brand_preview">معاينة</h3></div>
+        <div class="bp"><div class="bp-hero"><b id="bpName"></b></div><div class="bp-row"><span class="btn btn-gold btn-xs">OK</span><span class="badge Approved">✓</span><div class="bp-card"></div></div></div>
+        <div class="err-line" id="bErr" role="alert"></div>
+        <div class="acts" style="margin-top:14px">
+          <button class="btn btn-gold" id="bSave" type="button" data-i18n="btn_save_brand">ااحفظ هوية الشركة</button>
+          <button class="btn btn-soft" id="bReset" type="button" data-i18n="btn_reset_brand">رجّع الشكل الافتراضي</button>
+        </div>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="js/core.js"></script>
+<script src="js/brandadmin.js"></script>
+</body>
+</html>
