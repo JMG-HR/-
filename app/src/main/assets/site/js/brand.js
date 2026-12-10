@@ -42,15 +42,33 @@ function applyVars(b) {
   const root = document.documentElement, pal = palette(b);
   Object.keys(pal).forEach(k => root.style.setProperty(k, pal[k]));
 }
+// The tab icon is a square box: the artwork is fitted inside it with its proportions kept, never stretched.
+// logo-icon.png stays the fallback when no artwork is saved; it is already square.
+let favDone = '';
 function applyFavicon(b) {
-  let l = document.querySelector('link[rel="icon"]');
-  const icon = b.logoOnDark || b.logo;                              // the tab icon sits on a dark browser chrome
-  if (icon && icon.indexOf('data:image') === 0) {
+  const art = b.logoOnDark || b.logo;
+  if (!art || art.indexOf('data:image') !== 0) return;              // nothing saved: keep the shipped square icon
+  if (favDone === art) return;
+  favDone = art;
+  const img = new Image();
+  img.onload = function () {
+    const S = 64, c = document.createElement('canvas');
+    c.width = c.height = S;
+    const x = c.getContext('2d');
+    if (b.logoOnDark) {                                              // the tab bar is light or dark: a white mark needs a
+      x.fillStyle = valid(b.base) ? b.base : '#0A1020';              // surface behind it, so the icon sits on the base colour
+      x.fillRect(0, 0, S, S);
+    }
+    const r = Math.min(S / img.width, S / img.height);              // contain, never cover
+    const w = Math.max(1, Math.round(img.width * r)), h = Math.max(1, Math.round(img.height * r));
+    x.drawImage(img, Math.round((S - w) / 2), Math.round((S - h) / 2), w, h);
+    let l = document.querySelector('link[rel="icon"]');
     if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
-    l.href = icon;
-  } else if (l && /logo-icon\.png/.test(l.getAttribute('href') || '')) {
-    l.remove();                                                       // never show the placeholder icon as the company's own
-  }
+    l.type = 'image/png';
+    l.href = c.toDataURL('image/png');
+  };
+  img.onerror = function () { favDone = ''; };                       // unreadable artwork: keep the shipped icon
+  img.src = art;
 }
 function applyTitle(b) {
   const h = document.documentElement;

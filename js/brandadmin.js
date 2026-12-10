@@ -11,11 +11,11 @@ const norm = b => ({ name: b.name || '', nameAr: b.nameAr || '', tagline: b.tagl
 
 function readForm() {
   const g = (id, auto) => (auto && $('#' + auto).checked ? '' : $('#' + id).value.toUpperCase());
-  return { name: $('#bName').value.trim(), nameAr: $('#bNameAr').value.trim(), tagline: $('#bTag').value.trim(), logoUrl: $('#bLogoUrl').value.trim(), logoUrlOnLight: (($('#bLogoUrlLight') || {}).value || '').trim(), logo: draft.logo, logoOnLight: draft.logoOnLight || '', logoOnDark: draft.logoOnDark || '', logoOnWhite: draft.logoOnWhite !== false, logoOnDarkOK: draft.logoOnDarkOK !== false,
+  return { name: $('#bName').value.trim(), nameAr: $('#bNameAr').value.trim(), tagline: $('#bTag').value.trim(), logoUrl: $('#bLogoUrl').value.trim(),  logo: draft.logo, logoOnLight: draft.logoOnLight || '', logoOnDark: draft.logoOnDark || '', logoOnWhite: draft.logoOnWhite !== false, logoOnDarkOK: draft.logoOnDarkOK !== false,
     primary: $('#tPrimary').value.trim().toUpperCase(), base: $('#tBase').value.trim().toUpperCase(), heroFrom: g('cFrom', 'aFrom'), heroMid: g('cMid', 'aMid'), heroTo: g('cTo', 'aTo') };
 }
 function fillForm(b) {
-  $('#bName').value = b.name; $('#bNameAr').value = b.nameAr; $('#bTag').value = b.tagline; $('#bLogoUrl').value = b.logoUrl; if ($('#bLogoUrlLight')) $('#bLogoUrlLight').value = b.logoUrlOnLight || '';
+  $('#bName').value = b.name; $('#bNameAr').value = b.nameAr; $('#bTag').value = b.tagline; $('#bLogoUrl').value = b.logoUrl;
   $('#tPrimary').value = b.primary; $('#cPrimary').value = b.primary.toLowerCase(); $('#tBase').value = b.base; $('#cBase').value = b.base.toLowerCase();
   const pal = B.palette(b);
   [['From', 'heroFrom', '--hero-0'], ['Mid', 'heroMid', '--hero-2'], ['To', 'heroTo', '--hero-4']].forEach(([k, f, v]) => { $('#a' + k).checked = !b[f]; $('#c' + k).value = (b[f] || pal[v]).toLowerCase(); });

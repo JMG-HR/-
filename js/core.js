@@ -418,7 +418,35 @@ const I18N = {
     mail_title: 'Email alerts', mail_desc_emp: "You'll get an email when your request is approved or rejected.", mail_desc_mgr: "You'll also get an email when someone on your team submits a request.",
     mail_toggle: 'Turn on email alerts', f_notify_email: 'Alert email', btn_save_mail: 'Save email settings', toast_mail: 'Email settings saved'
   }
-};
+}
+/* English text for keys that had only an Arabic string */
+Object.assign(I18N.en, {
+  acc_p: "We'll tell you as soon as your manager replies.",
+  approval_hint: "A manager sees only the employees assigned to them plus the departments you pick here, and no other department. They appear in the direct-manager list once you pick their department or any department assigned to them.",
+  emp_created_body: "Hand these sign-in details to the employee. The password will not be shown again.",
+  emp_sub: "Your balance and your requests, all in one place.",
+  empty_team: "No requests waiting. You are all caught up.",
+  err_BAD_EMAIL: "That email address is not valid",
+  err_BAD_LOGIN: "Those details are not right. Check them and try again",
+  err_FORBIDDEN: "You are not allowed to do this",
+  err_LOCKED: "This request is closed and cannot be changed",
+  err_SELF: "You cannot do that to your own account",
+  err_geo_unavailable: "We could not get your location. Make sure location services are on and try again.",
+  err_up_file: "We could not read that file",
+  f_perm_date: "Permission date",
+  f_req_location: "Ask for the employee's location when the mission is recorded",
+  fin_sub: "This month's payroll, deductions, advances and overtime in one place.",
+  locked: "Read only, cannot be edited",
+  mail_desc_emp: "You get an email when your request is approved or rejected.",
+  mail_desc_mgr: "You also get an email when someone on your team submits a new request.",
+  mgr_note: "Manager note: {note}",
+  mgr_sub: "Review your team's requests and decide quickly.",
+  no_notifs: "No new notifications",
+  ph_temp: "Leave it empty and we will generate one",
+  pw_mismatch: "The two passwords do not match",
+  test_fail: "We could not send the email: {err}",
+});
+;
 
 const State = {
   lang: localStorage.getItem('jmg_lang') || 'ar',
