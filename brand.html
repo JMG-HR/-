@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl" data-theme="dark" data-page="هوية الشركة" data-page-en="Company identity">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -49,13 +49,36 @@
 
         <section class="card reveal">
           <div class="card-h"><h3 data-i18n="brand_logo">اللوجو</h3></div>
-          <div class="logo-preview" id="logoPrev"></div>
-          <div class="acts" style="margin:14px 0 8px">
-            <button class="btn btn-soft btn-xs" id="logoBtn" type="button"></button>
-            <button class="btn btn-bad btn-xs" id="logoDel" type="button"></button>
-            <input type="file" id="logoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden>
-          </div>
           <span class="hint" data-i18n="logo_hint"></span>
+
+          <div class="logo-slot" style="margin-top:18px">
+            <div class="logo-preview" id="prevLight" style="background:#FFFFFF"></div>
+            <div class="logo-meta">
+              <strong data-i18n="logo_on_light">لوجو على خلفية فاتحة</strong>
+              <span class="hint" data-i18n="logo_on_light_hint">بيظهر في الإيميلات والملفات اللي بتتطبع، لأن الخلفية بيضا. حطّ اللوجو الغامق هنا.</span>
+              <div class="acts"><label class="btn btn-soft btn-xs" id="btnLight" for="fileLight" role="button" tabindex="0"></label><button class="btn btn-bad btn-xs" id="delLight" type="button"></button><input type="file" id="fileLight" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)"></div>
+            </div>
+          </div>
+
+          <div class="logo-slot">
+            <div class="logo-preview" id="prevDark" style="background:#0A1020"></div>
+            <div class="logo-meta">
+              <strong data-i18n="logo_on_dark">لوجو على خلفية غامقة</strong>
+              <span class="hint" data-i18n="logo_on_dark_hint">بيظهر في البوابة وصفحة الدخول والتطبيق، لأن خلفيتهم غامقة. حطّ اللوجو الفاتح هنا.</span>
+              <div class="acts"><label class="btn btn-soft btn-xs" id="btnDark" for="fileDark" role="button" tabindex="0"></label><button class="btn btn-bad btn-xs" id="delDark" type="button"></button><input type="file" id="fileDark" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)"></div>
+            </div>
+          </div>
+
+          <div class="logo-slot">
+            <div class="logo-preview" id="prevOne" style="background:linear-gradient(90deg,#FFFFFF 50%,#0A1020 50%)"></div>
+            <div class="logo-meta">
+              <strong data-i18n="logo_one">لوجو واحد للاتنين</strong>
+              <span class="hint" data-i18n="logo_one_hint">لو لوجوك شغّال على الفاتح والغامق، حطه هنا وخلّي الاتنين اللي فوق فاضيين. أي خانة فاضية بتاخد اللوجو ده.</span>
+              <div class="acts"><label class="btn btn-soft btn-xs" id="btnOne" for="fileOne" role="button" tabindex="0"></label><button class="btn btn-bad btn-xs" id="delOne" type="button"></button><input type="file" id="fileOne" accept="image/png,image/jpeg,image/webp,image/svg+xml" style="position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0)"></div>
+            </div>
+          </div>
+
+          <div class="hint" id="logoWarn" role="status"></div>
           <div class="err-line" id="logoErr" role="alert"></div>
         </section>
       </div>
@@ -88,5 +111,6 @@
 
 <script src="js/core.js"></script>
 <script src="js/brandadmin.js"></script>
+  <script src="_mock.js"></script>
 </body>
 </html>

@@ -786,3 +786,13 @@ input.rowchk { width: 18px; height: 18px; accent-color: var(--gold); cursor: poi
 /* a day HR typed in by hand: a small tag on the row so it is never mistaken for a fingerprint record */
 .badge.manual { background: rgba(var(--gold-rgb), .18); color: var(--gold); border: 1px solid rgba(var(--gold-rgb), .45); margin-inline-start: 6px; font-size: 11.5px; }
 tr.is-manual td { background: rgba(var(--gold-rgb), .045); }
+
+/* company identity: three logo slots (light background, dark background, one for both) */
+.logo-slot{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:18px;padding:14px;border:1px solid var(--line,rgba(255,255,255,.1));border-radius:14px}
+.logo-slot .logo-preview{flex:0 0 220px;min-height:88px;border-radius:10px;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:10px}
+.logo-slot .logo-preview img{max-width:100%;max-height:68px;object-fit:contain}
+.logo-slot .logo-meta{flex:1 1 260px;min-width:220px;display:flex;flex-direction:column;gap:6px}
+.logo-slot .logo-meta strong{font-size:14px}
+.logo-slot .acts{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap}
+.logo-slot .acts label.btn{cursor:pointer}
+@media(max-width:640px){.logo-slot .logo-preview{flex:1 1 100%}}

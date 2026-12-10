@@ -5,7 +5,7 @@
 (function () {
 'use strict';
 
-const CFG = Object.assign({ API_URL: '', LOGO: 'logo.png', PERMISSION_HOURS: 4, WEEKEND: [5, 6] }, window.JMG_CONFIG || {});
+const CFG = Object.assign({ API_URL: '', LOGO: '', PERMISSION_HOURS: 4, WEEKEND: [5, 6] }, window.JMG_CONFIG || {});
 const Brand = window.Brand;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
@@ -211,7 +211,15 @@ const I18N = {
     f_company_name: 'اسم الشركة', f_company_name_ar: 'اسم الشركة بالعربي (اختياري)', f_tagline: 'الجملة اللي تحت الاسم (اختياري)', f_logo_url: 'رابط اللوجو للإيميلات (اختياري)',
     logo_url_hint: 'الإيميل بيحتاج رابط مباشر يبدأ بـ https:// للوجو (بعد ما ترفعه على الموقع أو أي استضافة). من غيره بيظهر اسم الشركة بدل اللوجو.',
     brand_logo: 'اللوجو', btn_upload_logo: 'ارفع لوجو', btn_remove_logo: 'مسح اللوجو',
-    logo_hint: 'اللوجو بيظهر على خلفية غامقة، فاستخدم نسخة كتابتها فاتحة. الأفضل PNG بخلفية شفافة، وبيتصغّر تلقائي لو كبير.',
+    logo_hint: 'الأفضل PNG بخلفية شفافة. في خانتين: واحدة للي بيتحط على خلفية فاتحة وواحدة للغامقة، وكل مكان بياخد اللوجو اللي بتاعه. لو حطيت واحد بس، هو اللي بيظهر في الاتنين.',
+    logo_on_light: 'لوجو على خلفية فاتحة',
+    logo_on_light_hint: 'بيظهر في الإيميل، وخلفيته بيضا. حطّ اللوجو اللي كتابته غامقة.',
+    logo_on_dark: 'لوجو على خلفية غامقة',
+    logo_on_dark_hint: 'بيظهر في البوابة وصفحة الدخول والتطبيق، وخلفيتهم غامقة. حطّ اللوجو اللي كتابته فاتحة.',
+    logo_one: 'لوجو واحد للاتنين',
+    logo_one_hint: 'لو اللوجو شغّال على الفاتح والغامق، حطه هنا وسيب اللي فوق فاضيين. أي خانة فاضية بتاخد اللوجو ده.',
+    logo_fails_white: 'اللوجو ده فاتح، فهيختفي في الإيميل لأن خلفيته بيضا. الإيميل هيكتب اسم الشركة مكانه، واللوجو هيظهر في البوابة بس.',
+    logo_fails_dark: 'اللوجو ده غامق، فهيختفي في البوابة وصفحة الدخول لأن خلفيتهم غامقة. هما هيكتبوا اسم الشركة مكانه، واللوجو هيظهر في الإيميل بس.',
     logo_too_big: 'اللوجو كبير أوي. جرّب صورة أصغر.', logo_bad_type: 'الملف لازم يكون صورة PNG أو JPG أو WEBP أو SVG',
     brand_colors: 'الألوان', brand_presets: 'ألوان جاهزة', f_primary: 'اللون الأساسي (بدل الذهبي)', f_base: 'لون الخلفية الغامق', f_hero: 'ألوان الجريدينت في الهيدر (اختياري)',
     f_hero_from: 'بداية الجريدينت', f_hero_mid: 'منتصف الجريدينت', f_hero_to: 'نهاية الجريدينت', auto_color: 'تلقائي', brand_preview: 'معاينة',
@@ -389,7 +397,15 @@ const I18N = {
     f_company_name: 'Company name', f_company_name_ar: 'Company name in Arabic (optional)', f_tagline: 'Tagline (optional)', f_logo_url: 'Logo link for emails (optional)',
     logo_url_hint: 'Emails need a direct https:// link to the logo (after you upload it to the site or any hosting). Without it the company name is shown instead.',
     brand_logo: 'Logo', btn_upload_logo: 'Upload logo', btn_remove_logo: 'Remove logo',
-    logo_hint: 'The logo is shown on a dark background, so use a version with light lettering. A PNG with a transparent background is best; big images are scaled down automatically.',
+    logo_hint: 'A PNG with a transparent background is best. There are two slots, one for a light background and one for a dark one, and every surface takes the logo meant for it. Set only one and it is used everywhere.',
+    logo_on_light: 'Logo on a light background',
+    logo_on_light_hint: 'Shown in the e-mail, which is white. Use the artwork with dark lettering.',
+    logo_on_dark: 'Logo on a dark background',
+    logo_on_dark_hint: 'Shown in the portal, the sign-in screen and the app, which are dark. Use the artwork with light lettering.',
+    logo_one: 'One logo for both',
+    logo_one_hint: 'If your logo works on light and dark, put it here and leave the two above empty. Any empty slot uses this one.',
+    logo_fails_white: 'This logo is light, so it would disappear in the e-mail, whose background is white. The e-mail writes the company name instead; the logo still shows in the portal.',
+    logo_fails_dark: 'This logo is dark, so it would disappear in the portal and on the sign-in screen, whose background is dark. They write the company name instead; the logo still shows in the e-mail.',
     logo_too_big: 'The logo is too big. Try a smaller image.', logo_bad_type: 'The file must be a PNG, JPG, WEBP or SVG image',
     brand_colors: 'Colours', brand_presets: 'Ready-made colours', f_primary: 'Main colour (replaces the gold)', f_base: 'Dark background colour', f_hero: 'Header gradient colours (optional)',
     f_hero_from: 'Gradient start', f_hero_mid: 'Gradient middle', f_hero_to: 'Gradient end', auto_color: 'Auto', brand_preview: 'Preview',
@@ -645,7 +661,11 @@ function initParticles() {
 }
 
 /* ------------------------------------------------ app shell (sidebar + topbar + bell) */
-const logoHTML = () => `<a class="logo-full" href="${homeFor((Session.get() || { user: {} }).user.role)}"><img src="${esc(Brand.logoSrc(CFG.LOGO))}" alt="${esc(Brand.name(State.lang))}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'"><span class="logo-text">${esc(Brand.name(State.lang))}</span></a>`;
+function logoHTML() {
+  const href = homeFor((Session.get() || { user: {} }).user.role), name = esc(Brand.name(State.lang)), src = Brand.logoSrc('dark', CFG.LOGO);
+  const img = src ? `<img src="${esc(src)}" alt="${name}" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">` : '';
+  return `<a class="logo-full" href="${href}">${img}<span class="logo-text"${src ? '' : ' style="display:block"'}>${name}</span></a>`;
+}
 function navItems(user) {
   const role = user.role, a = [];
   if (role === 'HR') a.push(['hr', 'shield', 'nav_hr']);
@@ -789,7 +809,11 @@ function watch(onChange) {
 // paints the parts of the page that carry the company name / logo (after the brand loaded or changed)
 function paintBrand() {
   const name = Brand.name(State.lang);
-  $$('.logo-full').forEach(el => { const im = $('img', el), tx = $('.logo-text', el); if (im) { im.style.display = ''; im.src = Brand.logoSrc(CFG.LOGO); im.alt = name; } if (tx) { tx.textContent = name; tx.style.display = 'none'; } });
+  $$('.logo-full').forEach(el => {
+    const im = $('img', el), tx = $('.logo-text', el), src = Brand.logoSrc('dark', CFG.LOGO);
+    if (im) { if (src) { im.style.display = ''; im.src = src; im.alt = name; } else { im.style.display = 'none'; } }
+    if (tx) { tx.textContent = name; tx.style.display = src ? 'none' : 'block'; }
+  });
   const tg = $('#tagline'); if (tg) { const v = Brand.get().tagline; tg.textContent = v; tg.hidden = !v; }
   document.title = t('app_name') + ' | ' + name;
   applyI18n();

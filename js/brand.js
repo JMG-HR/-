@@ -5,7 +5,10 @@
 (function () {
 'use strict';
 // Neutral defaults only: a company that has not saved an identity yet must never see another company's name or colours.
-const DEF = { name: '', nameAr: '', tagline: '', primary: '#4FA3FF', base: '#0A1020', heroFrom: '', heroMid: '', heroTo: '', logo: '', logoUrl: '', v: 0 };
+// logo = one logo for everything (kept working); logoOnLight / logoOnDark = the artwork for each background.
+// The slots are named by where the logo is drawn, not by the colour of the artwork, so a white logo on a white
+// e-mail and a dark logo on the dark portal can both be set once and every surface picks the right one itself.
+const DEF = { name: '', nameAr: '', tagline: '', primary: '#4FA3FF', base: '#0A1020', heroFrom: '', heroMid: '', heroTo: '', logo: '', logoOnLight: '', logoOnDark: '', logoUrl: '', logoUrlOnLight: '', logoUrlOnDark: '', v: 0 };
 const NEUTRAL = { ar: 'شركتك', en: 'Your company' };
 const cfg = (window.JMG_CONFIG && window.JMG_CONFIG.BRAND) || {};
 const parse = h => { h = String(h).replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
@@ -41,27 +44,39 @@ function applyVars(b) {
 }
 function applyFavicon(b) {
   let l = document.querySelector('link[rel="icon"]');
-  if (b.logo && b.logo.indexOf('data:image') === 0) {
+  const icon = b.logoOnDark || b.logo;                              // the tab icon sits on a dark browser chrome
+  if (icon && icon.indexOf('data:image') === 0) {
     if (!l) { l = document.createElement('link'); l.rel = 'icon'; document.head.appendChild(l); }
-    l.href = b.logo;
+    l.href = icon;
+  } else if (l && /logo-icon\.png/.test(l.getAttribute('href') || '')) {
+    l.remove();                                                       // never show the placeholder icon as the company's own
   }
+}
+function applyTitle(b) {
+  const h = document.documentElement;
+  const ar = h.getAttribute('lang') !== 'en';
+  const page = (ar ? h.getAttribute('data-page') : h.getAttribute('data-page-en')) || h.getAttribute('data-page') || '';
+  const name = (ar ? (b.nameAr || b.name) : (b.name || b.nameAr)) || NEUTRAL[ar ? 'ar' : 'en'];
+  document.title = page ? page + ' · ' + name : name;
 }
 const Brand = {
   DEF, palette, mix, valid,
   get: () => cur,
   apply(b, persist) {                                            // persist = remember it in this browser (fast start next time)
     cur = Object.assign({}, DEF, cfg, b);
-    applyVars(cur); applyFavicon(cur);
+    applyVars(cur); applyFavicon(cur); applyTitle(cur);
     if (persist) { try { localStorage.setItem('jmg_brand', JSON.stringify(cur)); } catch (e) { /* storage full: logo too big to cache */ try { const c = Object.assign({}, cur, { logo: '' }); localStorage.setItem('jmg_brand', JSON.stringify(c)); } catch (e2) { /* ignore */ } } }
     listeners.forEach(f => f(cur));
   },
   name: lang => (lang === 'ar' && cur.nameAr ? cur.nameAr : cur.name) || NEUTRAL[lang === 'en' ? 'en' : 'ar'],
-  logoSrc: fallback => cur.logo || fallback || 'logo.png',
+  // the artwork for the background we are drawing on: light surfaces (e-mails, printed files) or dark chrome
+  // (portal, login, app). Each slot falls back to the single logo, then to the caller's default.
+  logoSrc: (bg, fallback) => (bg === 'light' ? (cur.logoOnLight || cur.logo) : (cur.logoOnDark || cur.logo)) || fallback || '',
   slug: () => (String(cur.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'company').slice(0, 24),
   rgbs: () => { const p = valid(cur.primary) ? cur.primary : DEF.primary; return { gold: rgb(p), light: rgb(mix(p, '#FFFFFF', 0.4)) }; },
   onChange: f => listeners.push(f)
 };
 window.Brand = Brand;
 applyVars(cur);
-document.addEventListener('DOMContentLoaded', () => applyFavicon(cur));
+document.addEventListener('DOMContentLoaded', () => { applyFavicon(cur); applyTitle(cur); });
 })();
