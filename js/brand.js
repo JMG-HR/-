@@ -16,6 +16,7 @@ const toHex = a => '#' + a.map(x => Math.max(0, Math.min(255, Math.round(x))).to
 const mix = (a, b, t) => { const x = parse(a), y = parse(b); return toHex(x.map((v, i) => v + (y[i] - v) * t)); };
 const rgb = h => parse(h).join(', ');
 const lum = h => { const [r, g, b] = parse(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
 const valid = h => /^#[0-9a-fA-F]{6}$/.test(String(h || ''));
 
 // every colour of the interface is derived from two choices (main colour + dark base) and, optionally, three gradient colours
@@ -25,10 +26,18 @@ function palette(b) {
   const h2 = valid(b.heroMid) ? b.heroMid : mix(base, p, 0.33);
   const h4 = valid(b.heroTo) ? b.heroTo : mix(p, base, 0.4);
   const solid = mix(base, p, 0.08);
+  // neutral layer (text, muted, hairlines, tints) derived from the base so no warm
+  // cream from the original gold design survives a white-label change
+  const dk = lum(base) < 0.35;
+  const txt = dk ? mix(base, '#FFFFFF', 0.93) : mix(base, '#000000', 0.86);
+  const mut = dk ? mix(base, '#FFFFFF', 0.62) : mix(base, '#000000', 0.62);
+  const trgb = rgb(txt);
   return {
-    '--gold': p, '--gold-2': mix(p, '#000000', 0.2), '--gold-3': mix(p, '#FFFFFF', 0.45), '--gold-rgb': rgb(p), '--gold-light-rgb': rgb(mix(p, '#FFFFFF', 0.5)),
-    '--ink': lum(p) > 0.4 ? base : '#FFFFFF', '--ink-2': mix(base, '#000000', 0.15),
+    '--gold': p, '--gold-2': mix(p, '#000000', 0.2), '--gold-3': mix(p, '#FFFFFF', 0.45), '--gold-rgb': rgb(p), '--base-rgb': rgb(base), '--gold-light-rgb': rgb(mix(p, '#FFFFFF', 0.5)),
+    '--ink': dk ? base : mix(base, '#000000', 0.85), '--on-gold': cr(base, p) >= cr('#FFFFFF', p) ? base : '#FFFFFF', '--ink-2': mix(base, '#000000', 0.15),
     '--bg': mix(base, '#000000', 0.25), '--surface-solid': solid, '--surface': 'rgba(' + rgb(solid) + ', .86)',
+    '--text': txt, '--muted': mut, '--line': 'rgba(' + trgb + ', .12)', '--card-edge': 'rgba(' + trgb + ', .12)',
+    '--surface-2': 'rgba(' + trgb + ', .055)', '--surface-3': 'rgba(' + trgb + ', .10)',
     '--hero-0': h0, '--hero-1': mix(h0, h2, 0.3), '--hero-2': h2, '--hero-3': mix(h2, h4, 0.62), '--hero-4': h4, '--hero-end': h4,
     '--accent-0': mix(base, '#000000', 0.3), '--accent-1': mix(base, p, 0.18), '--accent-2': mix(p, base, 0.4),
     '--side-0': mix(base, p, 0.07), '--side-1': mix(base, '#000000', 0.35)

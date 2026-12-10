@@ -125,7 +125,7 @@ a { color: inherit; text-decoration: none; }
   display: flex; flex-direction: column;
   padding: 22px 16px 16px;
   border-radius: 32px;
-  color: #EFE6D2;
+  color: var(--text);
   background:
     radial-gradient(120% 60% at 100% 0%, rgba(var(--gold-rgb), .16), transparent 60%),
     linear-gradient(180deg, var(--side-0) 0%, var(--side-1) 100%);
@@ -161,7 +161,7 @@ a { color: inherit; text-decoration: none; }
   display: flex; align-items: center; gap: 12px;
   padding: 12px 16px;
   border-radius: 999px;
-  color: #CFC4AB;
+  color: var(--muted);
   background: transparent; border: 0; width: 100%;
   font-size: 15px; font-weight: 500; text-align: start;
   transition: background .25s, color .25s, transform .25s;
@@ -181,7 +181,7 @@ a { color: inherit; text-decoration: none; }
 .me span { font-size: 12px; color: var(--gold-3); opacity: .8; }
 .av {
   width: 40px; height: 40px; flex: none; border-radius: 50%;
-  display: grid; place-items: center; font-weight: 700; color: var(--ink);
+  display: grid; place-items: center; font-weight: 700; color: var(--on-gold);
   background: linear-gradient(145deg, var(--gold-3), var(--gold));
 }
 .drawer-backdrop { display: none; }
@@ -222,7 +222,7 @@ a { color: inherit; text-decoration: none; }
   display: grid; place-items: center;
   font-size: 11px; font-weight: 700; color: #fff;
   background: #E5484D; border-radius: 10px;
-  border: 2px solid rgba(14, 12, 9, .55);
+  border: 2px solid rgba(var(--base-rgb), .55);
 }
 .bell-wrap { position: relative; }
 .panel {
@@ -260,7 +260,7 @@ a { color: inherit; text-decoration: none; }
 }
 .hero-bg::before {
   content: ""; position: absolute; inset: 0;
-  background-image: radial-gradient(rgba(255, 244, 214, .22) 1px, transparent 1.3px);
+  background-image: radial-gradient(rgba(var(--gold-light-rgb), .22) 1px, transparent 1.3px);
   background-size: 6px 6px;
   -webkit-mask-image: linear-gradient(var(--hero-angle), #000 0%, transparent 62%);
   mask-image: linear-gradient(var(--hero-angle), #000 0%, transparent 62%);
@@ -309,7 +309,7 @@ a { color: inherit; text-decoration: none; }
 }
 .card[data-tilt]::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
-  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 0%), rgba(255, 238, 190, .30), transparent 45%);
+  background: radial-gradient(420px circle at var(--gx, 50%) var(--gy, 0%), rgba(var(--gold-light-rgb), .30), transparent 45%);
   opacity: 0; transition: opacity .3s;
 }
 .card[data-tilt]:hover::after { opacity: 1; }
@@ -335,7 +335,7 @@ a { color: inherit; text-decoration: none; }
 }
 .card.accent::before {
   content: ""; position: absolute; inset: 0; pointer-events: none;
-  background-image: radial-gradient(rgba(255, 244, 214, .16) 1px, transparent 1.3px);
+  background-image: radial-gradient(rgba(var(--gold-light-rgb), .16) 1px, transparent 1.3px);
   background-size: 6px 6px;
   -webkit-mask-image: linear-gradient(var(--hero-angle), #000, transparent 70%);
   mask-image: linear-gradient(var(--hero-angle), #000, transparent 70%);
@@ -395,8 +395,8 @@ a { color: inherit; text-decoration: none; }
 .btn:hover { transform: translateY(-2px); }
 .btn:active { transform: translateY(0) scale(.98); }
 .btn[disabled] { opacity: .55; pointer-events: none; }
-.btn-gold { color: var(--ink); background: linear-gradient(145deg, var(--gold-3), var(--gold) 55%, var(--gold-2)); box-shadow: 0 10px 24px -10px rgba(201, 154, 53, .75); }
-.btn-gold:hover { box-shadow: 0 14px 28px -10px rgba(201, 154, 53, .9); }
+.btn-gold { color: var(--on-gold); background: linear-gradient(145deg, var(--gold-3), var(--gold) 55%, var(--gold-2)); box-shadow: 0 10px 24px -10px rgba(var(--gold-rgb), .75); }
+.btn-gold:hover { box-shadow: 0 14px 28px -10px rgba(var(--gold-rgb), .9); }
 .btn-white { color: var(--ink); background: #fff; box-shadow: 0 10px 24px -12px rgba(0, 0, 0, .5); }
 .btn-line { color: #fff; border-color: rgba(255, 255, 255, .6); background: rgba(255, 255, 255, .06); }
 .btn-line:hover { background: rgba(255, 255, 255, .16); }
@@ -409,7 +409,7 @@ a { color: inherit; text-decoration: none; }
 .btn-block { width: 100%; }
 .btn-xs { height: 34px; padding: 0 14px; font-size: 13px; gap: 6px; }
 .btn.busy { position: relative; color: transparent !important; }
-.btn.busy::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(14, 12, 9, .25); border-top-color: var(--ink); animation: spin .7s linear infinite; }
+.btn.busy::after { content: ""; position: absolute; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(var(--base-rgb), .25); border-top-color: currentColor; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ------------------------------------------------ forms */
@@ -444,7 +444,7 @@ select.input {
 .check { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: var(--r-field); background: var(--surface-2); border: 1px solid var(--line); cursor: pointer; font-size: 14.5px; }
 .check input { position: absolute; opacity: 0; }
 .check .box { width: 22px; height: 22px; flex: none; border-radius: 7px; border: 2px solid var(--muted); display: grid; place-items: center; color: transparent; transition: .2s; }
-.check input:checked + .box { background: var(--gold); border-color: var(--gold); color: var(--ink); }
+.check input:checked + .box { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
 .check input:focus-visible + .box { outline: 2px solid var(--gold); outline-offset: 2px; }
 
 .switch { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 14px 16px; border-radius: var(--r-field); background: var(--surface-2); border: 1px solid var(--line); cursor: pointer; font-weight: 500; }
@@ -751,7 +751,7 @@ input.rowchk { width: 18px; height: 18px; accent-color: var(--gold); cursor: poi
 .bulk-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin-bottom: 12px; border-radius: 18px; background: var(--warn-bg); border: 1px solid var(--warn); animation: pop .2s; }
 .bulk-bar b { color: var(--warn); font-weight: 600; margin-inline-end: auto; }
 .chip button.fin { color: var(--muted); }
-.chip button.fin.on { background: var(--gold); color: var(--ink); }
+.chip button.fin.on { background: var(--gold); color: var(--on-gold); }
 .chip .finlabel { font-size: 11.5px; color: var(--gold); font-weight: 600; }
 .badge.d-holiday { color: var(--gold-2); background: rgba(var(--gold-rgb), .16); }
 [data-theme="dark"] .badge.d-holiday { color: var(--gold); }
