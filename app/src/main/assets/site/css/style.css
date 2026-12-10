@@ -782,3 +782,7 @@ input.rowchk { width: 18px; height: 18px; accent-color: var(--gold); cursor: poi
 @media (max-height: 620px) {
   .login-page .logo-full { width: min(168px, 46vw); }
 }
+
+/* a day HR typed in by hand: a small tag on the row so it is never mistaken for a fingerprint record */
+.badge.manual { background: rgba(var(--gold-rgb), .18); color: var(--gold); border: 1px solid rgba(var(--gold-rgb), .45); margin-inline-start: 6px; font-size: 11.5px; }
+tr.is-manual td { background: rgba(var(--gold-rgb), .045); }

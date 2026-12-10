@@ -10,6 +10,8 @@ let sel = null;                        // selected employee
 let month = null;                      // payroll month (label), set from the server's current period
 let view = null;                       // last computed month for the selected employee
 let missions = [];
+let locks = {};                        // payroll period -> { state:'closed'|'open', by, at, note }
+let adj = [];                          // named payroll adjustments for the selected employee + month
 const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
 const opt = (v, l, s) => `<option value="${esc(v)}"${s ? ' selected' : ''}>${esc(l)}</option>`;
 const money = n => Number(n).toLocaleString(A.locale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
@@ -68,7 +70,9 @@ async function loadEmployee() {
   let d;
   try { d = await call('hrAttendanceData', { from: R.from, to: R.to, codes: [sel.id] }); } catch (e) { toast(errMsg(e), 'err'); return; }
   const uu = d.users.find(u => u.id === sel.id) || sel;
-  view = PR.computeMonth({ user: uu, month, punches: punchMap(d.punches, sel.id), requests: reqsOf(d.requests, sel.id), advances: reqsOf(d.advances || [], sel.id), shift: shiftFor(sel), payroll: meta.payroll,
+  if (d.locks) locks = d.locks;
+  adj = (d.adjustments || []).filter(a => a.code === sel.id && a.period === month);
+  view = PR.computeMonth({ user: uu, month, punches: punchMap(d.punches, sel.id), manual: V.manualMap(d.manual), adjustments: adj, locked: lockedNow(), requests: reqsOf(d.requests, sel.id), advances: reqsOf(d.advances || [], sel.id), shift: shiftFor(sel), payroll: meta.payroll,
     holidays: (d.holidays || []).map(h => ({ date: h.date, name: V.holName(h) })), weekend: A.CFG.WEEKEND, today: today(), opts: { showOvertime: true } });
   missions = reqsOf(d.requests, sel.id);
   renderEmployee();
@@ -80,8 +84,109 @@ function renderEmployee() {
   $('#empMeta').textContent = [sel.jobTitle, sel.department, sh ? `${sh.name} ${sh.start} - ${sh.end}` : '', V.periodText(S.range)].filter(Boolean).join(' - ');
   $('#sum').innerHTML = V.summaryHTML(S);
   $('#noData').hidden = S.hasData;
-  $('#dayBody').innerHTML = V.rowsHTML(view.rows, true);
+  const lk = lockedNow();
+  $('#dayBody').innerHTML = V.rowsHTML(view.rows, true, !lk, lk ? t('att_locked_row') : '');   // no edit buttons on a closed month
   $('#msnBody').innerHTML = V.missionsHTML(missions);
+  renderLockBar(); renderAdj();
+}
+
+/* ---------- closing a month that has been paid ---------- */
+const lockOf = () => locks[month] || null;
+const lockedNow = () => { const l = lockOf(); return !!l && l.state === 'closed'; };
+function renderLockBar() {
+  const bar = $('#lockBar'); if (!bar) return;
+  const l = lockOf(), closed = lockedNow();
+  bar.className = 'lock-bar' + (closed ? ' closed' : '');
+  bar.innerHTML = `<div class="lock-state">${A.icon(closed ? 'lock' : 'edit', 16)}<b>${esc(t(closed ? 'lock_closed' : 'lock_open', { m: month || '' }))}</b>
+      ${l && l.at ? `<span class="sm">${esc(t('lock_by', { who: l.by || '-', at: String(l.at).slice(0, 16).replace('T', ' ') }))}</span>` : ''}</div>
+    <button type="button" class="btn ${closed ? 'btn-soft' : 'btn-gold'} btn-xs" id="lockBtn">${esc(t(closed ? 'lock_reopen_btn' : 'lock_close_btn'))}</button>`;
+}
+async function setLock(state) {
+  const closed = state === 'closed';
+  const ok = await A.confirmDialog(t(closed ? 'lock_confirm_close' : 'lock_confirm_open', { m: month || '' }), { danger: closed });
+  if (!ok) return;
+  try { const d = await call('payLock', { period: month, state: state }); locks = d.locks || locks; toast(t(closed ? 'lock_done_closed' : 'lock_done_open')); }
+  catch (ex) { toast(errMsg(ex), 'err'); return; }
+  renderLockBar();
+  if (sel) loadEmployee();
+}
+
+/* ---------- named adjustments: how a closed month still gets corrected ---------- */
+function renderAdj() {
+  const box = $('#adjBox'); if (!box) return;
+  const rows = (view && view.summary.adjList) || [];
+  const body = rows.length ? rows.map(a => `<div class="adj-row"><span class="badge adj-${esc(a.type)}">${esc(t('adj_' + a.type))}</span>
+      <b class="num">${esc(money(a.amount))} ${esc(t('cur'))}</b><span class="adj-why">${esc(a.reason || '')}</span>
+      <span class="sm">${esc(a.by || '')}</span><button type="button" class="btn-icon" data-adjdel="${esc(a.id)}" title="${esc(t('att_delete'))}">${A.icon('x', 13)}</button></div>`).join('')
+    : `<div class="empty sm">${esc(t('adj_empty'))}</div>`;
+  box.innerHTML = `<div class="adj-head"><span class="hint">${esc(t('adj_hint'))}</span><button type="button" class="btn btn-soft btn-xs" id="adjAdd">${esc(t('adj_add'))}</button></div>${body}`;
+}
+function adjAdd() {
+  if (!sel) return;
+  A.modal({
+    title: t('adj_add') + ' - ' + month,
+    body: `<p class="hint">${esc(t('adj_hint'))}</p>
+      <div class="grid2">
+        <div class="field"><label for="adjType">${esc(t('adj_type'))}</label><select class="input" id="adjType">
+          ${opt('bonus', t('adj_bonus'), true)}${opt('penalty', t('adj_penalty'))}${opt('advance', t('adj_advance'))}${opt('correction', t('adj_correction'))}</select></div>
+        <div class="field"><label for="adjAmt">${esc(t('adj_amount'))}</label><input class="input" id="adjAmt" type="number" min="1" step="1" dir="ltr"></div>
+      </div>
+      <div class="field"><label for="adjReason">${esc(t('adj_reason'))}</label><input class="input" id="adjReason" maxlength="160"></div>
+      <div class="err-line" id="adjErr" role="alert"></div>`,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
+        const err = $('#adjErr', ov);
+        const amount = $('#adjAmt', ov).value, reason = $('#adjReason', ov).value.trim();
+        if (!amount || Number(amount) <= 0) { err.textContent = t('adj_need'); return false; }
+        if (!reason) { err.textContent = t('adj_need_reason'); return false; }
+        try { await call('payAdjust', { code: sel.id, period: month, type: $('#adjType', ov).value, amount: Number(amount), reason: reason }); toast(t('adj_saved')); await loadEmployee(); return true; }
+        catch (ex) { err.textContent = errMsg(ex); return false; }
+      } }
+    ]
+  });
+}
+async function adjDel(id) {
+  const ok = await A.confirmDialog(t('adj_delete_confirm'), { danger: true });
+  if (!ok) return;
+  try { await call('payAdjustDelete', { id: id }); toast(t('adj_deleted')); await loadEmployee(); } catch (ex) { toast(errMsg(ex), 'err'); }
+}
+
+/* ---------- one day, corrected by hand ---------- */
+function editDay(date) {
+  if (!sel) return;
+  const row = (view && view.rows.find(r => r.date === date)) || {};
+  const cur = { in: row.manual ? row.first : row.first, out: row.manual ? row.last : row.last, status: row.status === 'absent' ? 'absent' : 'present', late: row.late || '', note: row.note || '' };
+  A.modal({
+    title: `${t('att_edit_title')} - ${date}`,
+    body: `<p class="hint">${esc(t('att_edit_hint'))}</p>
+      <div class="grid2">
+        <div class="field"><label for="edIn">${esc(t('att_in'))}</label><input class="input" id="edIn" type="time" value="${esc(cur.in)}" dir="ltr"></div>
+        <div class="field"><label for="edOut">${esc(t('att_out'))}</label><input class="input" id="edOut" type="time" value="${esc(cur.out)}" dir="ltr"></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label for="edStatus">${esc(t('att_status'))}</label><select class="input" id="edStatus"><option value="present"${cur.status === 'present' ? ' selected' : ''}>${esc(t('d_present'))}</option><option value="absent"${cur.status === 'absent' ? ' selected' : ''}>${esc(t('d_absent'))}</option></select></div>
+        <div class="field"><label for="edLate">${esc(t('att_late'))}</label><input class="input" id="edLate" type="number" min="0" max="1440" value="${esc(cur.late)}" dir="ltr"></div>
+      </div>
+      <div class="field"><label for="edNote">${esc(t('att_note'))}</label><input class="input" id="edNote" maxlength="120" value="${esc(cur.note)}"></div>
+      <div class="err-line" id="edErr" role="alert"></div>`,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      row.manual ? { label: t('att_delete'), cls: 'btn-bad', onClick: async () => { await delDay(date); return true; } } : null,
+      { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
+        const err = $('#edErr', ov);
+        const body = { code: sel.id, date: date, in: $('#edIn', ov).value, out: $('#edOut', ov).value, status: $('#edStatus', ov).value, late: $('#edLate', ov).value, note: $('#edNote', ov).value };
+        if (body.status === 'present' && !body.in && !body.out) { err.textContent = t('att_need_time'); return false; }
+        try { await call('attCorrect', body); toast(t('att_saved')); await loadEmployee(); return true; }
+        catch (ex) { err.textContent = errMsg(ex); return false; }
+      } }
+    ].filter(Boolean)
+  });
+}
+async function delDay(date) {
+  if (!(await A.confirmDialog(t('att_delete_confirm'), { danger: true }))) return false;
+  try { await call('attCorrectDelete', { code: sel.id, date: date }); toast(t('att_deleted')); await loadEmployee(); return true; }
+  catch (ex) { toast(errMsg(ex), 'err'); return false; }
 }
 
 /* ---------- lateness rules ---------- */
@@ -347,7 +452,7 @@ async function exportPayroll(ov) {
   months.forEach(mo => {
     const sumRows = [], detRows = [], tot = { salary: 0, days: 0, aa: 0, la: 0, lv: 0, amt: 0, net: 0, adv: 0, advLeft: 0, tr: 0, otm: 0, ot: 0 };
     users.forEach(u => {
-      const r = PR.computeMonth({ user: u, month: mo, punches: pm[u.id], requests: reqsOf(d.requests, u.id), advances: reqsOf(d.advances || [], u.id), shift: shiftOf(u), payroll: d.payroll, holidays: hols,
+      const r = PR.computeMonth({ user: u, month: mo, punches: pm[u.id], manual: V.manualMap(d.manual), requests: reqsOf(d.requests, u.id), advances: reqsOf(d.advances || [], u.id), shift: shiftOf(u), payroll: d.payroll, holidays: hols,
         weekend: A.CFG.WEEKEND, today: today(), opts: { showOvertime: true, includeOvertime: incOT, offsetLate: offLate } });
       const S = r.summary;
       if (!S.hasData && !S.leaveDays && !S.salary && !S.advanceDed && !S.transport) return;
@@ -391,10 +496,17 @@ A.boot({
   roles: ['HR'],
   onReady() {
     initSearch(); initRules(); initShifts(); initHolidays();
+    $('#dayBody').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { editDay(b.dataset.day); } });
+    document.addEventListener('click', e => {
+      if (e.target.closest('#lockBtn')) { setLock(lockedNow() ? 'open' : 'closed'); return; }
+      if (e.target.closest('#adjAdd')) { adjAdd(); return; }
+      const del = e.target.closest('[data-adjdel]'); if (del) adjDel(del.dataset.adjdel);
+    });
+    const mEl = $('#month'); if (mEl) mEl.addEventListener('change', () => { if (sel) loadEmployee(); else renderLockBar(); });
     $('#uploadBtn').addEventListener('click', openUpload);
     $('#payBtn').addEventListener('click', () => { if (meta) openPayroll(); });
-    renderStatic();
-    A.onLang(renderStatic);
+    renderStatic(); renderLockBar();
+    A.onLang(() => { renderStatic(); renderLockBar(); });
     loadMeta();
   }
 });

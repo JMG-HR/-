@@ -198,7 +198,9 @@ function computeMonth(o) {
   const P = o.payroll || {}, sd = P.cycleStartDay || 1, R = periodRange(o.month, sd), weekend = o.weekend || [5, 6];
   const OT = P.overtime || null, opts = o.opts || {}, showOT = OT && opts.showOvertime !== false;
   const hol = {}; (o.holidays || []).forEach(h => { hol[h.date] = h; });
-  const hasData = Object.keys(o.punches).some(d => d >= R.from && d <= R.to);
+  const ADJ = o.adjustments || [];                                   // named payroll adjustments (bonus, penalty, advance, correction)
+  const MAN = o.manual || {};                                          // days HR typed in by hand: { 'YYYY-MM-DD': { in, out, status, late, note } }
+  const hasData = Object.keys(o.punches).some(d => d >= R.from && d <= R.to) || Object.keys(MAN).some(d => d >= R.from && d <= R.to);
   const leave = {}, mission = {}, perm = {}, missionInfo = {};
   let transport = 0;
   (o.requests || []).forEach(r => {
@@ -228,10 +230,18 @@ function computeMonth(o) {
   const S = { salary, rate: r2(rate), basis, present: 0, absent: 0, leave: 0, late: 0, lateDays: 0, leaveDays: 0, absentDays: 0, leaveBeyond: 0, deductDays: 0, deductAmount: 0, net: salary, hasData, working,
     transport: r2(transport), advanceDed: r2(advanceDed), advanceLeft: r2(advanceLeft), overtimeMin: 0, overtimeAmount: 0, holidays: 0 };
   eachDate(R.from, R.to, (date, dow) => {
-    const off = weekend.indexOf(dow) > -1, h = hol[date], times = (o.punches[date] || []).slice().sort(), first = times[0] || '', last = times.length > 1 ? times[times.length - 1] : '';
+    const off = weekend.indexOf(dow) > -1, h = hol[date], man = MAN[date] || null;
+    let times = (o.punches[date] || []).slice().sort(), first = times[0] || '', last = times.length > 1 ? times[times.length - 1] : '';
+    if (man) {                                                          // a hand-typed day replaces the machine record for that date
+      times = [man.in, man.out].filter(Boolean);
+      first = man.in || ''; last = man.out || '';
+    }
+    const manLate = !!(man && man.late !== undefined && man.late !== null && man.late !== '');
     let status, late = 0, ded = 0, info = '', ot = 0, otAmt = 0;
     const overtimeOn = (minutes, mult) => { if (showOT && minutes >= (OT.minMinutes || 0) && minutes > 0) { ot = minutes; otAmt = r2(minutes * minuteRate * mult); } };
-    if (leave[date]) {
+    if (man && man.status === 'absent') {                               // an absence HR recorded by hand
+      status = 'absent'; ded = absentD; S.absent++; S.absentDays += absentD;
+    } else if (leave[date]) {
       status = 'leave'; S.leave++; leaveUsed++;
       if (leaveUsed > total) { ded = beyondD; S.leaveBeyond++; info = 'beyond'; } else ded = P.deductApprovedLeave ? 1 : 0;
       S.leaveDays += ded;
@@ -245,18 +255,19 @@ function computeMonth(o) {
     else if (times.length) {
       status = 'present'; S.present++;
       if (validShift) {
-        late = Math.max(0, toMin(first) - toMin(o.shift.start));
-        const excused = (perm[date] || []).some(p => p.startTime <= o.shift.start && p.endTime >= first);
+        late = manLate ? Math.max(0, Math.round(Number(man.late) || 0)) : Math.max(0, toMin(first) - toMin(o.shift.start));
+        const excused = manLate ? false : (perm[date] || []).some(p => p.startTime <= o.shift.start && p.endTime >= first);
         if (excused) late = 0;
         else { const t = tiers.find(x => late >= x.after); if (t) { ded = t.days; S.late++; S.lateDays += ded; } }
         if (last) overtimeOn(toMin(last) - toMin(o.shift.end), OT ? OT.multNormal : 1);
       }
     }
+    else if (man && man.status === 'present') { status = 'present'; S.present++; }   // presence HR recorded without times
     else if (!hasData) status = 'nodata';
     else if (date < o.today) { status = 'absent'; ded = absentD; S.absent++; S.absentDays += absentD; }
     else status = 'pending';
     S.deductDays += ded; S.overtimeMin += ot; S.overtimeAmount += otAmt;
-    rows.push({ date, dow, status, first, last, times, late, ded: r2(ded), amount: r2(ded * rate), info, ot, otAmount: otAmt });
+    rows.push({ date, dow, status, first, last, times, late, ded: r2(ded), amount: r2(ded * rate), info, ot, otAmount: otAmt, manual: !!man, note: man ? (man.note || '') : '' });
   });
   S.deductDays = r2(S.deductDays); S.lateDays = r2(S.lateDays); S.leaveDays = r2(S.leaveDays); S.absentDays = r2(S.absentDays);
   S.absentAmount = r2(S.absentDays * rate); S.lateAmount = r2(S.lateDays * rate); S.leaveAmount = r2(S.leaveDays * rate);
@@ -267,7 +278,13 @@ function computeMonth(o) {
   S.lateEff = offset ? r2(Math.max(0, S.lateAmount - S.overtimeAmount)) : S.lateAmount;
   S.overtimeEff = include ? (offset ? r2(Math.max(0, S.overtimeAmount - S.lateAmount)) : S.overtimeAmount) : 0;
   S.deductAmount = r2(S.absentAmount + S.lateEff + S.leaveAmount);                    // total penalties actually taken from the salary
-  S.net = r2(Math.max(0, salary - S.deductAmount - S.advanceDed) + S.transport + S.overtimeEff);
+  // named adjustments: the only way to correct a month that is already closed, so nothing is silently rewritten
+  let adjBonus = 0, adjPenalty = 0, adjAdvance = 0, adjCorrection = 0;
+  ADJ.forEach(a => { const amt = Math.abs(Number(a.amount) || 0); if (a.type === 'bonus') adjBonus += amt; else if (a.type === 'penalty') adjPenalty += amt; else if (a.type === 'advance') adjAdvance += amt; else adjCorrection += amt; });
+  S.adjBonus = r2(adjBonus); S.adjPenalty = r2(adjPenalty); S.adjAdvance = r2(adjAdvance); S.adjCorrection = r2(adjCorrection);
+  S.adjTotal = r2(adjBonus + adjCorrection - adjPenalty - adjAdvance);
+  S.adjCount = ADJ.length; S.adjList = ADJ; S.locked = !!o.locked;
+  S.net = r2(Math.max(0, salary - S.deductAmount - S.advanceDed - adjPenalty - adjAdvance + adjBonus + adjCorrection) + S.transport + S.overtimeEff);
   S.showOvertime = !!showOT; S.range = { from: R.from, to: R.to };
   return { rows, summary: S };
 }

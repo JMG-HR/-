@@ -4,7 +4,9 @@
    Defaults can also be set in js/config.js:  BRAND: { name: 'My Company', primary: '#3FA9F5', base: '#0A1020' } */
 (function () {
 'use strict';
-const DEF = { name: 'JMG Real Estate', nameAr: '', tagline: '', primary: '#E8B754', base: '#0E0C09', heroFrom: '', heroMid: '', heroTo: '', logo: '', logoUrl: '', v: 0 };
+// Neutral defaults only: a company that has not saved an identity yet must never see another company's name or colours.
+const DEF = { name: '', nameAr: '', tagline: '', primary: '#4FA3FF', base: '#0A1020', heroFrom: '', heroMid: '', heroTo: '', logo: '', logoUrl: '', v: 0 };
+const NEUTRAL = { ar: 'شركتك', en: 'Your company' };
 const cfg = (window.JMG_CONFIG && window.JMG_CONFIG.BRAND) || {};
 const parse = h => { h = String(h).replace('#', ''); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); };
 const toHex = a => '#' + a.map(x => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, '0')).join('').toUpperCase();
@@ -53,7 +55,7 @@ const Brand = {
     if (persist) { try { localStorage.setItem('jmg_brand', JSON.stringify(cur)); } catch (e) { /* storage full: logo too big to cache */ try { const c = Object.assign({}, cur, { logo: '' }); localStorage.setItem('jmg_brand', JSON.stringify(c)); } catch (e2) { /* ignore */ } } }
     listeners.forEach(f => f(cur));
   },
-  name: lang => (lang === 'ar' && cur.nameAr ? cur.nameAr : cur.name) || DEF.name,
+  name: lang => (lang === 'ar' && cur.nameAr ? cur.nameAr : cur.name) || NEUTRAL[lang === 'en' ? 'en' : 'ar'],
   logoSrc: fallback => cur.logo || fallback || 'logo.png',
   slug: () => (String(cur.name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'company').slice(0, 24),
   rgbs: () => { const p = valid(cur.primary) ? cur.primary : DEF.primary; return { gold: rgb(p), light: rgb(mix(p, '#FFFFFF', 0.4)) }; },

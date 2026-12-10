@@ -5,6 +5,7 @@ plugins {
 android {
     namespace = "com.jmg.hrportal"
     compileSdk = 36
+    buildToolsVersion = "36.0.0"          // the version the workflow installs, so Gradle never downloads another one mid-build
 
     defaultConfig {
         applicationId = "com.jmg.hrportal"
@@ -30,6 +31,9 @@ android {
 }
 
 dependencies {
+    // One Kotlin stdlib version for the whole app: security-crypto pulls kotlinx-coroutines, which drags
+    // kotlin-stdlib-jdk7/jdk8 1.6.21 next to kotlin-stdlib 1.8.22 and the build fails on 20 duplicate classes.
+    // At 1.8.22 the jdk7/jdk8 artifacts are empty, so the duplication is gone.
     implementation(platform("org.jetbrains.kotlin:kotlin-bom:1.8.22"))
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity:1.9.3")

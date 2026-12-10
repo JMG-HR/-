@@ -9,11 +9,11 @@
 ## المتطلبات
 - Android Studio (نسخة 2024 أو أحدث).
 - JDK 21: من `Settings > Build, Execution, Deployment > Build Tools > Gradle > Gradle JDK` اختار **21**.
-- المشروع مضبوط على Android Gradle Plugin 8.13 و Gradle 8.13 و `compileSdk 36` و `minSdk 23`.
+- المشروع مضبوط على مجموعة إصدارات متوافقة مع بعضها: JDK 21 + Gradle 8.13 + Android Gradle Plugin 8.13.0 + `compileSdk 36` + `buildToolsVersion 36.0.0` + `minSdk 23`. ده نفس اللي بيستخدمه الـ workflow بالظبط.
 - اللغة: `sourceCompatibility = VERSION_21` في `app/build.gradle.kts`. لو نسخة الـ Studio عندك قديمة ورفضت 21، غيّر السطرين لـ `VERSION_17` — الكود مكتوب بلغة عادية ومش مستخدم أي حاجة خاصة بـ Java 21، فهيشتغل زي ما هو.
 
 ## خطوات البناء
-0. المشروع فيه `gradle-wrapper.properties` بس من غير `gradlew` و`gradle-wrapper.jar`. لو Android Studio رفض يعمل Sync بسبب كده، اختار من الإعدادات `Build Tools > Gradle > Use Gradle from: gradle-wrapper.properties` أو نزّل Gradle 8.13 مرة، وشغّل `gradle wrapper --gradle-version 8.13` جوه الفولدر — بعدها الـ wrapper يبقى كامل. (البناء من GitHub مش محتاج ده خالص، الـ workflow بينزّل Gradle بنفسه.)
+0. المشروع فيه **Gradle wrapper كامل**: `gradlew` و`gradlew.bat` و`gradle/wrapper/gradle-wrapper.jar` و`gradle-wrapper.properties` (فيه checksum للنسخة 8.13). يعني مش محتاج تسطّب Gradle على الجهاز، وAndroid Studio هيسحب الـ wrapper لوحده. لو النسخة اللي عندك من Android Studio قديمة ورفضت `VERSION_21`، غيّر السطرين لـ `VERSION_17` — الكود مكتوب بلغة عادية ومش مستخدم أي حاجة خاصة بـ Java 21.
 1. افتح فولدر `jmg-hr-portal-android` من Android Studio (Open ثم اختار الفولدر).
 2. استنى الـ Gradle Sync يخلص (أول مرة بينزّل حاجات من النت).
 3. وصّل التليفون بكابل، فعّل USB Debugging، واضغط Run — التطبيق هيتسطّب ويتفتح.
@@ -47,9 +47,23 @@
 المشروع فيه ملف جاهز: `.github/workflows/build-apk.yml`. لما ترفع المشروع على GitHub، جيت هَب بيبني الـ APK بنفسه على سيرفراته.
 
 ### الخطوات مرة واحدة
-1. اعمل Repository جديد على GitHub (اسمه مثلاً `jmg-hr-app`) وارفعه **بمحتويات الفولدر اللي جوه** `jmg-hr-portal-android` (يعني `settings.gradle.kts` و`app` و`.github` يبقوا في جذر الريبو، مش في فولدر تاني).
+1. اعمل Repository جديد على GitHub (اسمه مثلاً `jmg-hr-app`) وارفع المشروع. الـ workflow بيشتغل في الحالتين: إما ترفع **محتويات** فولدر `jmg-hr-portal-android` في جذر الريبو، أو ترفع الزيب كله زي ما هو وتخلي المشروع جوه فولدر `jmg-hr-portal-android`. الـ workflow بيدوّر على المشروع بنفسه ويطبع اسم الفولدر في اللوج، وفيه نسخة من ملف الـ workflow في جذر الزيب كمان (`.github/workflows/build-apk.yml`) عشان تشتغل لو رفعت الزيب كله.
 2. ادخل على تبويب **Actions** في الريبو، ولو ظهرلك زرار تفعيل الـ workflows اضغطه.
 3. كل مرة ترفع تعديل على `main` (أو تدوس **Run workflow**) البناء بيبدأ لوحده، وبياخد حوالي 5–8 دقايق.
+
+### لو البناء فشل، الرسالة دي معناها إيه
+الـ workflow بيطبع قبل البناء: نسخة الجافا، ومسار `JAVA_HOME`، ونسخة Gradle من الـ wrapper، وباكدجات الـ SDK المتركبة، ومقاسات ملفات الـ wrapper. ابعتلي البلوك ده من اللوج وهو بيوضّح السبب:
+
+| الرسالة في اللوج | السبب | الحل |
+| --- | --- | --- |
+| `No Gradle project found` | المشروع مش في مكان متوقع | تأكد إن `settings.gradle.kts` و`app` مرفوعين، إما في الجذر أو جوه `jmg-hr-portal-android` |
+| `Permission denied` على `gradlew` | الـ zip اترفع من ويندوز وضاعت صلاحية التنفيذ | الـ workflow بيعمل `chmod +x gradlew` بنفسه |
+| `Could not find or load main class org.gradle.wrapper.GradleWrapperMain` | `gradle-wrapper.jar` مش مرفوع | اتأكد إن `gradle/wrapper/gradle-wrapper.jar` موجود في الريبو |
+| `Plugin [id: 'com.android.application', version: '8.13.0'] was not found` | الريبو مش بيوصل لـ `google()` | اتأكد إن `settings.gradle.kts` فيه `google()` في `pluginManagement` |
+| `Minimum supported Gradle version is ...` | نسخة Gradle أقدم من المطلوب | استخدم `./gradlew` (الـ wrapper) مش `gradle`، والـ workflow بيعمل كده |
+| `Failed to find target with hash string 'android-36'` | منصة 36 مش مركبة | الـ workflow بيركّبها بخطوة `sdkmanager` صريحة؛ لو ظهرت يبقى `ANDROID_HOME` مش متظبط |
+| `Unsupported class file major version` | Gradle بيشتغل على JDK أقدم من 17 | الـ workflow بيثبّت JDK 21 بـ `setup-java`؛ اتأكد إن الخطوة دي نجحت |
+| `SDK location not found` | مفيش `local.properties` | الـ workflow بيستخدم `ANDROID_HOME`، مش محتاج `local.properties` |
 
 ### منين تنزّل الـ APK
 **Actions** ← اختار آخر Run اسمه **Build APK** ← تحت في صفحة الـ Run فيه قسم **Artifacts** ← نزّل **jmg-hr-portal-apk** ← فك الضغط هتلاقي `jmg-hr-portal-<رقم>-debug.apk` ← ابعته للموظف. الملف ده بيتسطّب عادي (لازم يسمح بالتثبيت من مصدر غير معروف).

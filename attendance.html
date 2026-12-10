@@ -53,6 +53,7 @@
       </section>
 
       <section class="card reveal" id="empCard">
+        <div id="lockBar" class="lock-bar"></div>
         <div class="empty" id="pick" data-i18n="att_pick">اختار موظف من البحث عشان يظهر حضوره ومرتبه.</div>
         <div id="empView" hidden>
           <div class="card-h"><div><h3 id="empName"></h3><div class="sub" id="empMeta"></div></div></div>
@@ -62,11 +63,13 @@
             <table class="tbl tbl-card">
               <thead><tr>
                 <th data-i18n="th_date">التاريخ</th><th data-i18n="th_day">اليوم</th><th data-i18n="th_in">أول بصمة</th><th data-i18n="th_out">آخر بصمة</th><th data-i18n="th_punches">كل البصمات</th>
-                <th data-i18n="th_late">التأخير (دقيقة)</th><th data-i18n="th_status">الحالة</th><th data-i18n="th_ot">أوفر تايم (دقيقة)</th><th data-i18n="th_ded_days">الخصم (أيام)</th><th data-i18n="th_ded_amt">الخصم (ج.م)</th>
+                <th data-i18n="th_late">التأخير (دقيقة)</th><th data-i18n="th_status">الحالة</th><th data-i18n="th_ot">أوفر تايم (دقيقة)</th><th data-i18n="th_ded_days">الخصم (أيام)</th><th data-i18n="th_ded_amt">الخصم (ج.م)</th><th data-i18n="th_edit">تعديل</th>
               </tr></thead>
               <tbody id="dayBody"></tbody>
             </table>
           </div>
+          <div class="card-h" style="margin-top:22px"><h3 data-i18n="adj_title">تسويات على المرتب</h3></div>
+          <div id="adjBox"></div>
           <div class="card-h" style="margin-top:22px"><h3 data-i18n="msn_title">المأموريات</h3></div>
           <div class="tbl-wrap">
             <table class="tbl tbl-card">
