@@ -17,6 +17,8 @@ const mix = (a, b, t) => { const x = parse(a), y = parse(b); return toHex(x.map(
 const rgb = h => parse(h).join(', ');
 const lum = h => { const [r, g, b] = parse(h).map(v => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const bestOn = (bg, c) => c.reduce((a, b) => (cr(b, bg) > cr(a, bg) ? b : a));
+const firstLegible = (bg, c) => c.find(x => cr(x, bg) >= 4.5) || bestOn(bg, c);
 const valid = h => /^#[0-9a-fA-F]{6}$/.test(String(h || ''));
 
 // every colour of the interface is derived from two choices (main colour + dark base) and, optionally, three gradient colours
@@ -34,8 +36,10 @@ function palette(b) {
   const trgb = rgb(txt);
   return {
     '--gold': p, '--gold-2': mix(p, '#000000', 0.2), '--gold-3': mix(p, '#FFFFFF', 0.45), '--gold-rgb': rgb(p), '--base-rgb': rgb(base), '--gold-light-rgb': rgb(mix(p, '#FFFFFF', 0.5)),
-    '--ink': dk ? base : mix(base, '#000000', 0.85), '--on-gold': cr(base, p) >= cr('#FFFFFF', p) ? base : '#FFFFFF', '--ink-2': mix(base, '#000000', 0.15),
+    '--ink': dk ? base : mix(base, '#000000', 0.85), '--on-gold': firstLegible(p, [base, '#FFFFFF', mix(base, '#000000', 0.88)]), '--ink-2': mix(base, '#000000', 0.15),
     '--bg': mix(base, '#000000', 0.25), '--surface-solid': solid, '--surface': 'rgba(' + rgb(solid) + ', .86)',
+    '--warn': dk ? mix(p, '#FFFFFF', 0.18) : mix(p, '#000000', 0.55), '--warn-rgb': rgb(p),
+    '--warn-bg': 'rgba(' + rgb(p) + ', .16)',
     '--text': txt, '--muted': mut, '--line': 'rgba(' + trgb + ', .12)', '--card-edge': 'rgba(' + trgb + ', .12)',
     '--surface-2': 'rgba(' + trgb + ', .055)', '--surface-3': 'rgba(' + trgb + ', .10)',
     '--hero-0': h0, '--hero-1': mix(h0, h2, 0.3), '--hero-2': h2, '--hero-3': mix(h2, h4, 0.62), '--hero-4': h4, '--hero-end': h4,
