@@ -78,9 +78,12 @@ function renderMailLog() {
 async function loadMailLog() { try { mailLog = await call('hrMailLog'); renderMailLog(); } catch (e) { /* not critical */ } }
 
 const mgrName = id => { const x = data.users.find(u => u.id === id); return x ? nm(x) : ''; };
-function renderUsers() {
+function visibleUsers() {
   const q = uf.q.trim().toLowerCase();
-  const rows = data.users.filter(u => (!uf.dept || u.department === uf.dept) && (!uf.role || u.role === uf.role) && (!q || [u.name, u.nameAr, u.nameEn, u.id].some(x => String(x || '').toLowerCase().indexOf(q) > -1)));
+  return data.users.filter(u => (!uf.dept || u.department === uf.dept) && (!uf.role || u.role === uf.role) && (!q || [u.name, u.nameAr, u.nameEn, u.id].some(x => String(x || '').toLowerCase().indexOf(q) > -1)));
+}
+function renderUsers() {
+  const rows = visibleUsers();
   $('#uBody').innerHTML = rows.length ? rows.map((u, i) => {
     const self = u.id === me.id, frozen = u.status === 'Frozen';
     const acts = `<div class="acts">
@@ -108,7 +111,9 @@ function renderBulk(rows) {
   const bar = $('#bulkBar'), n = selected.size, selectable = (rows || []).filter(u => u.id !== me.id);
   $('#selAll').checked = n > 0 && n === selectable.length; $('#selAll').indeterminate = n > 0 && n < selectable.length;
   bar.hidden = n === 0;
-  if (!n) return;
+  if (!n) { bar.innerHTML = ''; return; }
+  const count = bar.querySelector('b');                      // one more tick only changes the number: no rebuild, so nothing blinks
+  if (count && bar.querySelector('[data-bulk]')) { count.textContent = t('bulk_selected', { n }); return; }
   bar.innerHTML = `<b>${esc(t('bulk_selected', { n }))}</b><button class="btn btn-soft btn-xs" data-bulk="freeze">${icon('snow', 14)}${esc(t('btn_bulk_freeze'))}</button><button class="btn btn-ok btn-xs" data-bulk="unfreeze">${icon('play', 14)}${esc(t('btn_bulk_unfreeze'))}</button><button class="btn btn-bad btn-xs" data-bulk="delete">${icon('trash', 14)}${esc(t('btn_bulk_delete'))}</button><button class="btn btn-soft btn-xs" data-bulk="clear">${icon('x', 14)}${esc(t('btn_clear_sel'))}</button>`;
 }
 async function bulkAction(action) {
@@ -582,10 +587,16 @@ A.boot({
     $('#exportBtn').addEventListener('click', () => { if (data) openExport(); });
     $('#importBtn').addEventListener('click', () => { if (data) openImport(); });
     $('#uBody').addEventListener('click', onUserClick);
-    $('#uBody').addEventListener('change', e => { const c = e.target.closest('[data-sel]'); if (!c) return; if (c.checked) selected.add(c.dataset.sel); else selected.delete(c.dataset.sel); renderUsers(); });
+    $('#uBody').addEventListener('change', e => {              // one tick = one Set update + the counter. The list is not rebuilt.
+      const c = e.target.closest('[data-sel]'); if (!c) return;
+      if (c.checked) selected.add(c.dataset.sel); else selected.delete(c.dataset.sel);
+      renderBulk(visibleUsers());
+    });
     $('#selAll').addEventListener('change', e => {
-      const q = uf.q.trim().toLowerCase(), rows = data.users.filter(u => u.id !== me.id && (!uf.dept || u.department === uf.dept) && (!uf.role || u.role === uf.role) && (!q || [u.name, u.nameAr, u.nameEn, u.id].some(x => String(x || '').toLowerCase().indexOf(q) > -1)));
-      selected.clear(); if (e.target.checked) rows.forEach(u => selected.add(u.id)); renderUsers();
+      const rows = visibleUsers().filter(u => u.id !== me.id);
+      selected.clear(); if (e.target.checked) rows.forEach(u => selected.add(u.id));
+      $$('#uBody .rowchk').forEach(c => { if (!c.disabled) c.checked = e.target.checked; });   // flip the boxes in place, no redraw (the signed-in user's own row is disabled)
+      renderBulk(visibleUsers());
     });
     $('#bulkBar').addEventListener('click', e => { const b = e.target.closest('[data-bulk]'); if (b) bulkAction(b.dataset.bulk); });
     $('#rBody').addEventListener('click', onReqClick);

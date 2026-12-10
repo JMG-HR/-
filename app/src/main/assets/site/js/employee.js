@@ -138,7 +138,7 @@ function initForm() {
       }
       const d = await call('submitRequest', p);
       toast(t('toast_sent'));
-      A.bg('notifyRequest', { reqId: d.reqId });                       // emails go out in the background
+      A.bg('flushOutbox');                                              // push the queued emails out now instead of waiting for the minute trigger
       if (d.request && data) {                                          // show the new request immediately
         data.requests.unshift(d.request);
         if (p.type === 'Leave') data.leave.pending += d.request.duration;

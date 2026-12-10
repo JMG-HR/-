@@ -37,7 +37,7 @@ async function decideReq(reqId, decision, note) {
   r.status = decision; r.note = note || ''; r.decidedAt = new Date().toISOString(); render();
   try {
     await call('decide', { reqId, decision, note });
-    toast(t(decision === 'Approved' ? 'toast_approved' : 'toast_rejected')); A.bg('notifyDecision', { reqId }); A.loadNotifs(); load();
+    toast(t(decision === 'Approved' ? 'toast_approved' : 'toast_rejected')); A.bg('flushOutbox'); A.loadNotifs(); load();
   } catch (e) {
     r.status = prev.status; r.note = prev.note; render(); toast(errMsg(e), 'err'); return false;
   }

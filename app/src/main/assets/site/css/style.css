@@ -525,18 +525,21 @@ table.tbl.tbl-wide { min-width: 760px; }
 @keyframes sh { to { background-position: -220% 0; } }
 
 /* ------------------------------------------------ login */
+/* The hero and the card are one centred column: auto margins centre them on a tall screen and
+   collapse to 0 on a short one, so nothing is pushed off the top or clipped. */
+body.login-page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 .login-page .login-hero {
   position: relative;
-  height: min(60vh, 480px);
+  height: auto; margin-top: auto;
   display: grid; place-content: start center; justify-items: center; gap: 14px;
-  padding: 64px 22px 0; text-align: center; color: #fff;
+  padding: 74px 22px 22px; text-align: center; color: #fff;   /* 74px keeps the pinned language switch in its own band above the logo */
 }
 .login-page .hero-bg { border-radius: 0 0 48px 48px; }
 .login-page .login-hero > * { position: relative; z-index: 3; }
-.login-page h1 { font-size: clamp(26px, 4vw, 40px); font-weight: 500; }
-.login-page .login-hero p { max-width: 40ch; color: rgba(255, 255, 255, .78); }
-.login-tools { position: absolute; top: 20px; inset-inline: 22px; display: flex; justify-content: flex-end; gap: 10px; z-index: 5; }
-.login-card { position: relative; z-index: 3; width: min(440px, calc(100% - 32px)); margin: -150px auto 30px; padding: 30px; }
+.login-page h1 { font-size: clamp(19px, 2.2vw, 26px); line-height: 1.45; font-weight: 500; max-width: 30ch; }
+.login-page .login-hero p { max-width: 42ch; font-size: 14.5px; color: rgba(255, 255, 255, .78); }
+.login-page .login-tools { position: absolute; top: 14px; inset-inline: 16px; display: flex; justify-content: flex-end; gap: 10px; z-index: 5; }   /* two classes, so the .login-hero > * rule above cannot turn it back into an in-flow box */
+.login-card { position: relative; z-index: 3; width: min(440px, calc(100% - 32px)); margin: 0 auto auto; padding: 26px; }
 .login-card h2 { font-size: 20px; font-weight: 600; margin-bottom: 18px; }
 
 /* ------------------------------------------------ responsive */
@@ -569,15 +572,14 @@ table.tbl.tbl-wide { min-width: 760px; }
   .btn-icon.lang { padding: 0; width: 44px; justify-content: center; }
   .hero-actions { width: 100%; }
   .hero-actions .btn { flex: 1; }
-  .login-card { margin-top: -130px; padding: 24px; }
+  .login-card { margin-top: 0; padding: 22px; }
 }
 @media (max-height: 620px) {
-  .login-page .login-hero { height: auto; min-height: 0; padding: 70px 22px 24px; gap: 8px; }
-  .login-page .logo-full { width: min(240px, 58vw); }
-  .login-page h1 { font-size: clamp(21px, 3vw, 30px); }
+  .login-page .login-hero { padding: 58px 18px 12px; gap: 8px; }
+  .login-page h1 { font-size: clamp(17px, 2.4vw, 20px); }
   .login-page .login-hero p { display: none; }
-  .login-page .login-card { margin-top: 16px; }
-  .login-page .login-tools { top: 14px; }
+  .login-page .login-card { margin-top: 0; padding: 18px; }
+  .login-page .login-tools { top: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
@@ -590,8 +592,8 @@ table.tbl.tbl-wide { min-width: 760px; }
 .logo-full .logo-text { display: none; font-weight: 700; font-size: 20px; color: var(--gold); letter-spacing: .5px; }
 .side-top { padding: 6px 6px 22px; }
 .side-top .logo-full { width: 100%; max-width: 220px; margin-inline: auto; }
-.login-page .logo-full { width: min(380px, 78vw); }
-.login-page .logo-full .logo-text { font-size: 28px; text-align: center; }
+.login-page .logo-full { width: min(260px, 58vw); }
+.login-page .logo-full .logo-text { font-size: 22px; text-align: center; }
 
 /* ------------------------------------------------ filters, chips, checks (HR) */
 .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
@@ -774,3 +776,9 @@ input.rowchk { width: 18px; height: 18px; accent-color: var(--gold); cursor: poi
 .bp-hero { height: 84px; border-radius: 18px; display: flex; align-items: flex-end; padding: 14px 18px; color: #fff; background: linear-gradient(var(--hero-angle), var(--hero-0) 0%, var(--hero-1) 26%, var(--hero-2) 56%, var(--hero-3) 80%, var(--hero-4) 112%); }
 .bp-row { display: flex; align-items: center; gap: 12px; }
 .bp-card { flex: 1; height: 44px; border-radius: 16px; background: linear-gradient(150deg, var(--accent-0), var(--accent-1) 50%, var(--accent-2) 115%); }
+
+/* login on short screens: the base .logo-full width is declared later in this file,
+   so the short-screen size has to come after it to take effect. */
+@media (max-height: 620px) {
+  .login-page .logo-full { width: min(168px, 46vw); }
+}
