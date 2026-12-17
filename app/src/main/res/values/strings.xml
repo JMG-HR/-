@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">بوابة JMG</string>
+    <string name="press_back_again">اضغط رجوع مرة تانية للخروج من البرنامج</string>
+    <string name="bio_title">الدخول ببصمة الإصبع</string>
+    <string name="bio_subtitle">حط صباعك على المستشعر لفتح بوابة JMG</string>
+    <string name="download_blob">التحميل ده بيشتغل من المتصفح. لو محتاج ملف Excel حمّله من الموقع.</string>
+</resources>
