@@ -228,7 +228,7 @@ function computeMonth(o) {
   let leaveUsed = Number(o.user.leaveBefore) || 0;
   const rows = [];
   const S = { salary, rate: r2(rate), basis, present: 0, absent: 0, leave: 0, late: 0, lateDays: 0, leaveDays: 0, absentDays: 0, leaveBeyond: 0, deductDays: 0, deductAmount: 0, net: salary, hasData, working,
-    transport: r2(transport), advanceDed: r2(advanceDed), advanceLeft: r2(advanceLeft), overtimeMin: 0, overtimeAmount: 0, holidays: 0 };
+    transport: r2(transport), advanceDed: r2(advanceDed), advanceLeft: r2(advanceLeft), overtimeMin: 0, overtimeAmount: 0, lateMin: 0, holidays: 0 };
   eachDate(R.from, R.to, (date, dow) => {
     const off = weekend.indexOf(dow) > -1, h = hol[date], man = MAN[date] || null;
     let times = (o.punches[date] || []).slice().sort(), first = times[0] || '', last = times.length > 1 ? times[times.length - 1] : '';
@@ -266,7 +266,7 @@ function computeMonth(o) {
     else if (!hasData) status = 'nodata';
     else if (date < o.today) { status = 'absent'; ded = absentD; S.absent++; S.absentDays += absentD; }
     else status = 'pending';
-    S.deductDays += ded; S.overtimeMin += ot; S.overtimeAmount += otAmt;
+    S.deductDays += ded; S.overtimeMin += ot; S.overtimeAmount += otAmt; S.lateMin += late;
     rows.push({ date, dow, status, first, last, times, late, ded: r2(ded), amount: r2(ded * rate), info, ot, otAmount: otAmt, manual: !!man, note: man ? (man.note || '') : '' });
   });
   S.deductDays = r2(S.deductDays); S.lateDays = r2(S.lateDays); S.leaveDays = r2(S.leaveDays); S.absentDays = r2(S.absentDays);

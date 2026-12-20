@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const A = window.App, PR = window.Payroll;
-const { esc, t, fmtNum } = A;
+const { esc, t, fmtNum, fmtDur } = A;
 const money = n => Number(n).toLocaleString(A.locale(), { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 const shiftOf = d => (d.shifts || []).find(s => s.id === d.user.shiftId) || (d.shifts || [])[0] || null;
 function punchMap(list) { const m = {}; (list || []).forEach(r => { m[r.date] = r.times ? r.times.split(',') : []; }); return m; }
@@ -21,11 +21,11 @@ function summaryHTML(S) {
   const c = t('cur');
   const cards = [
     ['sum_salary', `${money(S.salary)} ${c}`, ''], ['sum_rate', `${money(S.rate)} ${c}`, ''], ['sum_present', fmtNum(S.present), 'ok'], ['sum_absent', fmtNum(S.absent), S.absent ? 'bad' : ''],
-    ['sum_holidays', fmtNum(S.holidays), ''], ['sum_leave', fmtNum(S.leaveDays), ''], ['sum_late', `${fmtNum(S.late)} (${fmtNum(S.lateDays)} ${t('u_days')})`, S.late ? 'bad' : ''],
+    ['sum_holidays', fmtNum(S.holidays), ''], ['sum_leave', fmtNum(S.leaveDays), ''], ['sum_late', `${fmtNum(S.late)} (${fmtNum(S.lateDays)} ${t('u_days')})`, S.late ? 'bad' : ''], ['sum_late_dur', fmtDur(S.lateMin), S.lateMin ? 'bad' : ''],
     ['sum_ded', `${money(S.deductAmount)} ${c}`, S.deductAmount ? 'bad' : ''], ['sum_adv', `${money(S.advanceDed)} ${c}`, S.advanceDed ? 'bad' : ''],
     ['sum_adv_left', `${money(S.advanceLeft)} ${c}`, ''], ['sum_transport', `${money(S.transport)} ${c}`, S.transport ? 'ok' : '']
   ];
-  if (S.showOvertime) cards.push(['sum_ot', `${fmtNum(S.overtimeMin)} ${t('u_min')} (${money(S.overtimeEff)} ${c})`, S.overtimeMin ? 'ok' : '']);
+  if (S.showOvertime) cards.push(['sum_ot', `${fmtDur(S.overtimeMin)} - ${money(S.overtimeEff)} ${c}`, S.overtimeMin ? 'ok' : '']);
   if (S.adjCount) cards.push(['sum_adj', `${S.adjTotal < 0 ? '-' : '+'}${money(Math.abs(S.adjTotal))} ${c}`, S.adjTotal < 0 ? 'bad' : 'ok']);
   cards.push(['sum_net', `${money(S.net)} ${c}`, 'ok']);
   return cards.map(([k, v, cl]) => `<div class="stat ${cl}"><span>${esc(t(k))}</span><b>${esc(v)}</b></div>`).join('');
@@ -37,9 +37,9 @@ function rowsHTML(rows, showOT, editable, lockedReason) {
     const btn = editable ? `<button type="button" class="btn btn-soft btn-xs" data-day="${esc(r.date)}">${A.icon('edit', 13)}${esc(t('att_edit'))}</button>`
       : (lockedReason ? `<span class="badge locked" title="${esc(lockedReason)}">${esc(t('att_locked'))}</span>` : '');
     return `<tr class="${r.manual ? 'is-manual' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first || '-')}</td><td class="num">${esc(r.last || '-')}</td>
-      <td class="times">${esc(r.times.join('  '))}</td><td class="num">${r.late ? fmtNum(r.late) : '-'}</td>
+      <td class="times">${esc(r.times.join('  '))}</td><td class="num">${r.late ? fmtDur(r.late) : '-'}</td>
       <td><span class="badge d-${esc(r.status)}">${esc(t('d_' + r.status))}</span>${r.info && r.info !== 'beyond' ? `<span class="sm">${esc(r.info)}</span>` : ''}${tag}</td>
-      ${showOT ? `<td class="num">${r.ot ? fmtNum(r.ot) : '-'}</td>` : ''}<td class="num">${r.ded ? fmtNum(r.ded) : '-'}</td><td class="num">${r.amount ? money(r.amount) : '-'}</td><td class="num">${btn}</td></tr>`;
+      ${showOT ? `<td class="num">${r.ot ? fmtDur(r.ot) : '-'}</td>` : ''}<td class="num">${r.ded ? fmtNum(r.ded) : '-'}</td><td class="num">${r.amount ? money(r.amount) : '-'}</td><td class="num">${btn}</td></tr>`;
   }).join('');
 }
 function missionsHTML(requests) {

@@ -6,7 +6,7 @@
 (function () {
 'use strict';
 const A = window.App, PR = window.Payroll, V = window.AttView;
-const { $, esc, t, call, icon, toast, errMsg, fmtNum } = A;
+const { $, esc, t, call, icon, toast, errMsg, fmtNum, fmtDur } = A;
 const nm = A.nm, money = V.money;
 let meta = null, data = null, month = null, rows = [], canExport = false;
 
@@ -54,9 +54,9 @@ function render() {
   const adv = rows.filter(x => x.S.advanceLeft > 0 || x.S.advanceDed > 0);
   $('#advBody').innerHTML = adv.map(x => `<tr><td class="nm">${esc(nm(x.u))}</td><td class="num">${money(x.S.advanceDed)}</td><td class="num">${money(x.S.advanceLeft)}</td></tr>`).join('') || `<tr><td colspan="3"><div class="empty">${esc(t('fin_none'))}</div></td></tr>`;
 
-  $('#otHead').innerHTML = th(['col_name', 'col_ot_min', 'col_ot_amt']);
+  $('#otHead').innerHTML = th(['col_name', 'th_ot', 'col_ot_amt']);
   const ot = rows.filter(x => x.S.overtimeMin > 0).sort((a, b) => b.S.overtimeMin - a.S.overtimeMin);
-  $('#otBody').innerHTML = ot.map(x => `<tr><td class="nm">${esc(nm(x.u))}</td><td class="num">${fmtNum(x.S.overtimeMin)}</td><td class="num">${money(x.S.overtimeAmount)}</td></tr>`).join('') || `<tr><td colspan="3"><div class="empty">${esc(t('fin_none'))}</div></td></tr>`;
+  $('#otBody').innerHTML = ot.map(x => `<tr><td class="nm">${esc(nm(x.u))}</td><td class="num">${fmtDur(x.S.overtimeMin)}</td><td class="num">${money(x.S.overtimeAmount)}</td></tr>`).join('') || `<tr><td colspan="3"><div class="empty">${esc(t('fin_none'))}</div></td></tr>`;
 
   $('#allHead').innerHTML = th(['col_code', 'col_name', 'col_dept', 'col_salary', 'col_ded_amt', 'col_adv', 'col_transport', 'col_ot_amt', 'col_net']);
   $('#allBody').innerHTML = rows.map((x, i) => `<tr style="--i:${Math.min(i, 14)}"><td class="num">${esc(x.u.id)}</td><td class="nm">${esc(nm(x.u))}</td><td>${esc(x.u.department || '-')}</td><td class="num">${money(x.S.salary)}</td><td class="num">${money(x.S.deductAmount)}</td><td class="num">${money(x.S.advanceDed)}</td><td class="num">${money(x.S.transport)}</td><td class="num">${money(x.S.overtimeEff)}</td><td class="num"><b>${money(x.S.net)}</b></td></tr>`).join('') || `<tr><td colspan="9"><div class="empty">${esc(t('fin_none'))}</div></td></tr>`;

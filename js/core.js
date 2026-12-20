@@ -13,6 +13,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const r2 = n => Math.round(n * 100) / 100;
 const fmtNum = n => (Number.isInteger(n) ? n : r2(n));
+/* Durations: minutes in, one shape out everywhere: "45m", "1h", "1h:05m", "1d", "1d:1h:05m". A day is 24 hours; trailing zero units are dropped. */
+function fmtDur(min) {
+  let n = Math.round(Number(min) || 0);
+  const sign = n < 0 ? '-' : '';
+  n = Math.abs(n);
+  const d = Math.floor(n / 1440), h = Math.floor((n % 1440) / 60), m = n % 60, p2 = v => String(v).padStart(2, '0');
+  if (d) return sign + d + t('u_d') + (h || m ? ':' + h + t('u_h') : '') + (m ? ':' + p2(m) + t('u_m') : '');
+  if (h) return sign + h + t('u_h') + (m ? ':' + p2(m) + t('u_m') : '');
+  return sign + m + t('u_m');
+}
 
 /* ------------------------------------------------ icons */
 const ICONS = {
@@ -86,7 +96,7 @@ const I18N = {
     th_name: 'الاسم', th_dept: 'القسم', th_manager: 'المدير', th_balance: 'رصيد الإجازات',
     det_leave: 'من {from} إلى {to} ({n} يوم عمل)', det_perm: 'يوم {date} من {from} إلى {to} ({n} ساعة)', det_mission: 'مأمورية إلى {dest} يوم {date}',
     exp_yes: 'فيه مصاريف انتقالات', exp_no: 'من غير مصاريف انتقالات', mgr_note: 'ملاحظة المدير: {note}',
-    u_days: 'يوم', u_hours: 'ساعة',
+    u_days: 'يوم', u_hours: 'ساعة', u_d: 'd', u_h: 'h', u_m: 'm',
 
     emp_sub: 'ده ملخص رصيدك وطلباتك، وكل حاجة في مكان واحد.',
     btn_new_req: 'طلب جديد', btn_my_reqs: 'طلباتي',
@@ -144,9 +154,9 @@ const I18N = {
     dirty_msg: 'في تغييرات لسه ما اتحفظتش. اضغط "حفظ" قبل ما تقفل الصفحة.', btn_test_mail: 'ابعتلي إيميل تجربة', toast_test_ok: 'اتبعت إيميل تجربة على {email}', test_fail: 'ماقدرناش نبعت الإيميل: {err}', test_need_email: 'اكتب إيميلك واحفظه الأول',
     att_sub: 'دوّر على موظف بالاسم أو الكود وشوف حضوره ومرتبه.', f_search_emp: 'دوّر بالاسم أو الكود', ph_search_emp: 'اكتب اسم الموظف أو كوده…', f_month: 'الشهر', btn_upload_punch: 'ارفع ملف البصمة', btn_export_payroll: 'صدّر المرتبات',
     att_pick: 'اختار موظف من البحث عشان يظهر حضوره ومرتبه.', att_none: 'مفيش موظف بالاسم أو الكود ده',
-    th_date: 'التاريخ', th_day: 'اليوم', th_shift: 'الشيفت', th_in: 'أول بصمة', th_out: 'آخر بصمة', th_punches: 'كل البصمات', th_late: 'التأخير (دقيقة)', th_ded_days: 'الخصم (أيام)', th_ded_amt: 'الخصم (ج.م)',
+    th_date: 'التاريخ', th_day: 'اليوم', th_shift: 'الشيفت', th_in: 'أول بصمة', th_out: 'آخر بصمة', th_punches: 'كل البصمات', th_late: 'التأخير', th_ded_days: 'الخصم (أيام)', th_ded_amt: 'الخصم (ج.م)',
     d_present: 'حاضر', d_absent: 'غياب', d_leave: 'إجازة معتمدة', d_mission: 'مأمورية', d_off: 'راحة أسبوعية', d_nodata: 'مفيش بصمة', d_pending: 'لسه جاي',
-    sum_salary: 'المرتب', sum_rate: 'قيمة اليوم', sum_present: 'أيام الحضور', sum_absent: 'أيام الغياب', sum_leave: 'أيام إجازة اتخصمت', sum_late: 'عدد مرات التأخير', sum_ded: 'إجمالي الخصومات', sum_net: 'صافي المرتب', cur: 'ج.م',
+    sum_salary: 'المرتب', sum_rate: 'قيمة اليوم', sum_present: 'أيام الحضور', sum_absent: 'أيام الغياب', sum_leave: 'أيام إجازة اتخصمت', sum_late: 'عدد مرات التأخير', sum_late_dur: 'إجمالي التأخير', sum_ded: 'إجمالي الخصومات', sum_net: 'صافي المرتب', cur: 'ج.م',
     no_data_note: 'مفيش بصمات مسجّلة للموظف ده في الفترة دي. الغياب والتأخير بيتحسبوا بعد رفع ملف البصمة بس. أما الإجازات المعتمدة فبتتخصم لو القواعد بتقول كده.',
     rules_title: 'قواعد التأخير والخصم', rules_hint: 'حدد بعد كام دقيقة تأخير يتخصم ربع يوم أو نص يوم أو يوم كامل. التأخير الأقل من أول مستوى مفيهوش خصم.',
     tier_after: 'بعد', tier_min: 'دقيقة تأخير', tier_deduct: 'يتخصم', ded_025: 'ربع يوم', ded_05: 'نص يوم', ded_075: 'تلات أرباع يوم', ded_1: 'يوم', ded_15: 'يوم ونص', ded_2: 'يومين',
@@ -161,7 +171,7 @@ const I18N = {
     pay_title: 'صدّر المرتبات', pay_from: 'من شهر', pay_to: 'إلى شهر', pay_sheet: 'المرتبات', pay_details: 'التفاصيل', pay_empty: 'مفيش بيانات في الاختيار ده',
     col_code: 'الكود', col_name: 'الاسم', col_dept: 'القسم', col_title: 'الوظيفة', col_salary: 'المرتب', col_rate: 'سعر اليوم', col_present: 'أيام الحضور', col_absent: 'أيام الغياب', col_leave: 'أيام الإجازة المخصومة',
     col_late_n: 'مرات التأخير', col_late_days: 'خصم التأخير (أيام)', col_ded_days: 'إجمالي الخصم (أيام)', col_ded_amt: 'إجمالي الخصم (ج.م)', col_net: 'صافي المرتب', col_status: 'الحالة', col_first: 'أول بصمة', col_last: 'آخر بصمة',
-    col_punches: 'كل البصمات', col_late_min: 'تأخير (دقيقة)', totals: 'الإجمالي',
+    col_punches: 'كل البصمات', col_late_min: 'تأخير (دقيقة)', col_late_dur: 'تأخير (مدة)', totals: 'الإجمالي',
 
     f_col_name_req: 'عمود الاسم', f_name_ar: 'الاسم بالعربي', f_name_en: 'الاسم بالإنجليزي', name_auto_hint: 'الاسم العربي والإنجليزي بيتترجموا تلقائي من الاسم اللي بتكتبه. لو غيّرت الاسم بيترجم من جديد، وتقدر تعدّل الصيغة بنفسك.', f_frozen: 'الحساب مجمّد (مش هيقدر يدخل)', new_value_hint: 'لو كتبت اسم جديد هيتضاف تلقائي',
     btn_import_emps: 'استورد موظفين', imp_title: 'استورد موظفين من ملف', imp_hint: 'ارفع ملف Excel أو CSV فيه بيانات الموظفين (أو ملف البصمة). تقدر تنزّل الفورم الجاهز، تملاه، وترجّع ترفعه. أي قسم أو وظيفة جديدة بتتضاف تلقائي.',
@@ -197,7 +207,7 @@ const I18N = {
     ot_law_note: 'ملحوظة: قانون العمل المصري بيحدد عادةً زيادة على أجر الساعات الإضافية، وبتختلف حسب الوقت (نهار أو ليل) ويوم الراحة والإجازات الرسمية. المضاعف هنا مبدئيًا 1، يعني نفس سعر الدقيقة العادي زي ما طلبت. غيّره حسب سياسة الشركة والقانون الساري. دي مش استشارة قانونية.',
     hol_title: 'الإجازات الرسمية', hol_hint: 'اليوم بيتكتب عليه "إجازة رسمية"، ومش بيتحسب غياب ولا بيتخصم من رصيد الإجازات، والشغل فيه بيتحسب وقت إضافي.', btn_gen_holidays: 'ضيف إجازات مصر الرسمية لسنة {y}',
     hol_approx: 'تواريخ الأعياد الهجرية تقريبية حسب التقويم. راجعها مع القرار الرسمي وعدّلها لو اختلفت.', f_hol_date: 'التاريخ', f_hol_name: 'اسم الإجازة', btn_add_holiday: 'ضيف إجازة', toast_hol_added: 'اتضافت {n} إجازة', toast_hol_deleted: 'الإجازة اتمسحت', hol_empty: 'مفيش إجازات متسجلة للسنة دي', hol_est: 'تقريبي',
-    sum_ot: 'الوقت الإضافي (أوفر تايم)', sum_ot_amt: 'قيمة الوقت الإضافي', sum_holidays: 'الإجازات الرسمية', col_ot_min: 'وقت إضافي (دقيقة)', col_ot_amt: 'قيمة الوقت الإضافي', col_absent_amt: 'خصم الغياب', col_late_amt: 'خصم التأخير', col_leave_amt: 'خصم الإجازات', th_ot: 'وقت إضافي (دقيقة)',
+    sum_ot: 'الوقت الإضافي (أوفر تايم)', sum_ot_amt: 'قيمة الوقت الإضافي', sum_holidays: 'الإجازات الرسمية', col_ot_min: 'وقت إضافي (دقيقة)', col_ot_dur: 'وقت إضافي (مدة)', col_ot_amt: 'قيمة الوقت الإضافي', col_absent_amt: 'خصم الغياب', col_late_amt: 'خصم التأخير', col_leave_amt: 'خصم الإجازات', th_ot: 'وقت إضافي',
     bulk_selected: 'اتحدد {n} موظف', btn_bulk_freeze: 'جمّد المحددين', btn_bulk_unfreeze: 'فك تجميد المحددين', btn_bulk_delete: 'امسح المحددين', btn_clear_sel: 'الغي التحديد', sel_all: 'حدد الكل',
     confirm_bulk_delete: 'هتمسح {n} موظف نهائيًا ومش هتقدر ترجّعهم. متأكد؟', confirm_bulk_freeze: 'هتجمّد {n} حساب. متأكد؟', confirm_bulk_unfreeze: 'هترجّع {n} حساب للعمل. متأكد؟', toast_bulk: 'اتنفذ على {n} موظف',
     f_code_edit: 'كود الموظف', code_hint: 'لو غيّرت الكود، طلبات الموظف ورصيد أذوناته بيتنقلوا معاه. أما بصمات الجهاز فبتتربط بالكود الجديد من ساعتها بس.', code_auto_hint: 'لو سبت الكود فاضي هيتحدد تلقائي بالترتيب: 0001، 0002، 0003... وبيتخطى أي كود مستخدم.',
@@ -276,7 +286,7 @@ const I18N = {
     th_name: 'Name', th_dept: 'Department', th_manager: 'Manager', th_balance: 'Leave balance',
     det_leave: '{from} to {to} ({n} working days)', det_perm: '{date}, {from} to {to} ({n} h)', det_mission: 'Mission to {dest} on {date}',
     exp_yes: 'Needs advance / transport allowance', exp_no: 'No advance needed', mgr_note: "Manager's note: {note}",
-    u_days: 'days', u_hours: 'h',
+    u_days: 'days', u_hours: 'h', u_d: 'd', u_h: 'h', u_m: 'm',
 
     emp_sub: "Here's your balance and requests, all in one place.",
     btn_new_req: 'New request', btn_my_reqs: 'My requests',
@@ -334,9 +344,9 @@ const I18N = {
     dirty_msg: 'You have changes that are not saved yet. Press "Save" before closing the page.', btn_test_mail: 'Send me a test email', toast_test_ok: 'Test email sent to {email}', test_fail: "Couldn't send the email: {err}", test_need_email: 'Enter your email and save it first',
     att_sub: 'Search an employee by name or code to see attendance and pay.', f_search_emp: 'Search by name or code', ph_search_emp: 'Type an employee name or code…', f_month: 'Month', btn_upload_punch: 'Upload fingerprint file', btn_export_payroll: 'Export payroll',
     att_pick: 'Pick an employee from the search to see attendance and pay.', att_none: 'No employee with this name or code',
-    th_date: 'Date', th_day: 'Day', th_shift: 'Shift', th_in: 'First punch', th_out: 'Last punch', th_punches: 'All punches', th_late: 'Late (min)', th_ded_days: 'Deduction (days)', th_ded_amt: 'Deduction (EGP)',
+    th_date: 'Date', th_day: 'Day', th_shift: 'Shift', th_in: 'First punch', th_out: 'Last punch', th_punches: 'All punches', th_late: 'Late', th_ded_days: 'Deduction (days)', th_ded_amt: 'Deduction (EGP)',
     d_present: 'Present', d_absent: 'Absent', d_leave: 'Approved leave', d_mission: 'Mission', d_off: 'Weekly off', d_nodata: 'No punch', d_pending: 'Upcoming',
-    sum_salary: 'Salary', sum_rate: 'Day rate', sum_present: 'Days present', sum_absent: 'Days absent', sum_leave: 'Leave days deducted', sum_late: 'Late arrivals', sum_ded: 'Total deduction', sum_net: 'Net salary', cur: 'EGP',
+    sum_salary: 'Salary', sum_rate: 'Day rate', sum_present: 'Days present', sum_absent: 'Days absent', sum_leave: 'Leave days deducted', sum_late: 'Late arrivals', sum_late_dur: 'Total lateness', sum_ded: 'Total deduction', sum_net: 'Net salary', cur: 'EGP',
     no_data_note: 'No fingerprints recorded for this employee this month. Absence and lateness are calculated only after a fingerprint file is uploaded, but approved leave is still deducted.',
     rules_title: 'Lateness & deduction rules', rules_hint: 'Set after how many minutes late a quarter day, half day or full day is deducted. Below the first level there is no deduction.',
     tier_after: 'After', tier_min: 'minutes late', tier_deduct: 'deduct', ded_025: 'quarter day', ded_05: 'half day', ded_075: 'three quarters', ded_1: 'one day', ded_15: 'a day and a half', ded_2: 'two days',
@@ -351,7 +361,7 @@ const I18N = {
     pay_title: 'Export payroll', pay_from: 'From month', pay_to: 'To month', pay_sheet: 'Payroll', pay_details: 'Details', pay_empty: 'No data for this selection',
     col_code: 'Code', col_name: 'Name', col_dept: 'Department', col_title: 'Job title', col_salary: 'Salary', col_rate: 'Day rate', col_present: 'Days present', col_absent: 'Days absent', col_leave: 'Leave days deducted',
     col_late_n: 'Late arrivals', col_late_days: 'Late deduction (days)', col_ded_days: 'Total deduction (days)', col_ded_amt: 'Total deduction (EGP)', col_net: 'Net salary', col_status: 'Status', col_first: 'First punch', col_last: 'Last punch',
-    col_punches: 'All punches', col_late_min: 'Late (min)', totals: 'Total',
+    col_punches: 'All punches', col_late_min: 'Late (min)', col_late_dur: 'Late (duration)', totals: 'Total',
 
     f_col_name_req: 'Name column', f_name_ar: 'Name in Arabic', f_name_en: 'Name in English', name_auto_hint: 'Translated automatically from the name. Renaming translates again, and you can type the spelling you prefer.', f_frozen: 'Account frozen (cannot sign in)', new_value_hint: 'A new name you type is added automatically',
     btn_import_emps: 'Import employees', imp_title: 'Import employees from a file', imp_hint: 'Upload an Excel or CSV with your employees (or the fingerprint file). Download the form, fill it in and upload it again. New departments and job titles are created automatically.',
@@ -387,7 +397,7 @@ const I18N = {
     ot_law_note: 'Note: Egyptian labour law normally sets a premium on overtime pay (different for day, night, rest day and holidays). The default here is 1, the normal minute rate as you asked. Change it to match company policy and the law in force.',
     hol_title: 'Official holidays', hol_hint: 'The day is marked "Official holiday", is never an absence, does not use leave balance, and work on it counts as overtime.', btn_gen_holidays: 'Add Egypt official holidays for {y}',
     hol_approx: 'Hijri holiday dates are estimates from the calendar. Check them against the official announcement and edit if they differ.', f_hol_date: 'Date', f_hol_name: 'Holiday name', btn_add_holiday: 'Add holiday', toast_hol_added: '{n} holidays added', toast_hol_deleted: 'Holiday deleted', hol_empty: 'No holidays for this year', hol_est: 'estimated',
-    sum_ot: 'Overtime', sum_ot_amt: 'Overtime value', sum_holidays: 'Official holidays', col_ot_min: 'Overtime (min)', col_ot_amt: 'Overtime value', col_absent_amt: 'Absence deduction', col_late_amt: 'Lateness deduction', col_leave_amt: 'Leave deduction', th_ot: 'Overtime (min)',
+    sum_ot: 'Overtime', sum_ot_amt: 'Overtime value', sum_holidays: 'Official holidays', col_ot_min: 'Overtime (min)', col_ot_dur: 'Overtime (duration)', col_ot_amt: 'Overtime value', col_absent_amt: 'Absence deduction', col_late_amt: 'Lateness deduction', col_leave_amt: 'Leave deduction', th_ot: 'Overtime',
     bulk_selected: '{n} selected', btn_bulk_freeze: 'Freeze selected', btn_bulk_unfreeze: 'Unfreeze selected', btn_bulk_delete: 'Delete selected', btn_clear_sel: 'Clear selection', sel_all: 'Select all',
     confirm_bulk_delete: 'Delete {n} employees permanently?', confirm_bulk_freeze: 'Freeze {n} accounts?', confirm_bulk_unfreeze: 'Reactivate {n} accounts?', toast_bulk: 'Done for {n} employees',
     f_code_edit: 'Employee code', code_hint: 'If you change the code, their requests and permission balance move with it. Device fingerprints link to the new code only.', code_auto_hint: 'Codes are generated automatically: 0001, 0002, 0003... skipping any code already used.',
@@ -934,7 +944,7 @@ function showImportResult(r) {
 
 window.App = {
   CFG, $, $$, esc, icon, t, call, cache, Session, State, boot, toast, modal, confirmDialog, errMsg, applyI18n, setBusy,
-  labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, countUp, stagger, initTilt, fmtNum, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
+  labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, countUp, stagger, initTilt, fmtNum, fmtDur, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
   workingDays, hoursBetween, monthKey, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX,
   bg, watch,
   onLang: f => langListeners.push(f)

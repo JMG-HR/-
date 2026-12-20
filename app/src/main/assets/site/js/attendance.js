@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const A = App, PR = window.Payroll;
-const { $, $$, esc, t, call, icon, toast, errMsg, setBusy, fmtNum } = A;
+const { $, $$, esc, t, call, icon, toast, errMsg, setBusy, fmtNum, fmtDur } = A;
 const nm = A.nm;
 
 let meta = null;                       // { users, shifts, payroll, titles }
@@ -443,8 +443,8 @@ async function exportPayroll(ov) {
   const pm = {}; users.forEach(u => { pm[u.id] = punchMap(d.punches, u.id); });
   const hols = (d.holidays || []).map(h => ({ date: h.date, name: V.holName(h) }));
   const H = {
-    sum: [t('col_code'), t('col_name'), t('col_dept'), t('col_title'), t('col_salary'), t('col_rate'), t('col_present'), t('col_absent'), t('sum_holidays'), t('col_leave'), t('col_late_n'), t('col_ded_days'), t('col_absent_amt'), t('col_late_amt'), t('col_leave_amt'), t('col_ded_amt'), t('col_adv'), t('col_adv_left'), t('col_transport'), t('col_ot_min'), t('col_ot_amt'), t('col_net')],
-    det: [t('th_date'), t('th_day'), t('col_code'), t('col_name'), t('col_status'), t('col_first'), t('col_last'), t('col_punches'), t('col_late_min'), t('col_ot_min'), t('th_ded_days'), t('th_ded_amt'), t('col_area'), t('col_link')]
+    sum: [t('col_code'), t('col_name'), t('col_dept'), t('col_title'), t('col_salary'), t('col_rate'), t('col_present'), t('col_absent'), t('sum_holidays'), t('col_leave'), t('col_late_n'), t('col_ded_days'), t('col_absent_amt'), t('col_late_amt'), t('col_leave_amt'), t('col_ded_amt'), t('col_adv'), t('col_adv_left'), t('col_transport'), t('col_ot_min'), t('col_ot_dur'), t('col_ot_amt'), t('col_net')],
+    det: [t('th_date'), t('th_day'), t('col_code'), t('col_name'), t('col_status'), t('col_first'), t('col_last'), t('col_punches'), t('col_late_min'), t('col_late_dur'), t('col_ot_min'), t('col_ot_dur'), t('th_ded_days'), t('th_ded_amt'), t('col_area'), t('col_link')]
   };
   const wb = XLSX.utils.book_new();
   wb.Workbook = { Views: [{ RTL: A.State.lang === 'ar' }] };
@@ -457,17 +457,17 @@ async function exportPayroll(ov) {
       const S = r.summary;
       if (!S.hasData && !S.leaveDays && !S.salary && !S.advanceDed && !S.transport) return;
       any = true;
-      sumRows.push([u.id, nm(u), u.department, u.jobTitle, S.salary, S.rate, S.present, S.absent, S.holidays, S.leaveDays, S.late, S.deductDays, S.absentAmount, S.lateEff, S.leaveAmount, S.deductAmount, S.advanceDed, S.advanceLeft, S.transport, S.overtimeMin, S.overtimeEff, S.net]);
+      sumRows.push([u.id, nm(u), u.department, u.jobTitle, S.salary, S.rate, S.present, S.absent, S.holidays, S.leaveDays, S.late, S.deductDays, S.absentAmount, S.lateEff, S.leaveAmount, S.deductAmount, S.advanceDed, S.advanceLeft, S.transport, S.overtimeMin, fmtDur(S.overtimeMin), S.overtimeEff, S.net]);
       tot.salary += S.salary; tot.days += S.deductDays; tot.aa += S.absentAmount; tot.la += S.lateEff; tot.lv += S.leaveAmount; tot.amt += S.deductAmount; tot.net += S.net; tot.adv += S.advanceDed; tot.advLeft += S.advanceLeft; tot.tr += S.transport; tot.otm += S.overtimeMin; tot.ot += S.overtimeEff;
       r.rows.filter(x => x.status !== 'off' && x.status !== 'pending').forEach(x => {
-        detRows.push([x.date, new Date(x.date + 'T12:00:00').toLocaleDateString(A.locale(), { weekday: 'long' }), u.id, nm(u), t('d_' + x.status), x.first, x.last, x.times.join(' '), x.late || '', x.ot || '', x.ded || '', x.amount || '', x.info && x.info !== 'beyond' ? x.info : '', x.status === 'mission' ? ((reqsOf(d.requests, u.id).find(q => q.type === 'Mission' && q.startDate === x.date) || {}).mapUrl || '') : '']);
+        detRows.push([x.date, new Date(x.date + 'T12:00:00').toLocaleDateString(A.locale(), { weekday: 'long' }), u.id, nm(u), t('d_' + x.status), x.first, x.last, x.times.join(' '), x.late || '', x.late ? fmtDur(x.late) : '', x.ot || '', x.ot ? fmtDur(x.ot) : '', x.ded || '', x.amount || '', x.info && x.info !== 'beyond' ? x.info : '', x.status === 'mission' ? ((reqsOf(d.requests, u.id).find(q => q.type === 'Mission' && q.startDate === x.date) || {}).mapUrl || '') : '']);
       });
     });
     if (!sumRows.length) return;
-    sumRows.push([t('totals'), '', '', '', A.r2(tot.salary), '', '', '', '', '', '', A.r2(tot.days), A.r2(tot.aa), A.r2(tot.la), A.r2(tot.lv), A.r2(tot.amt), A.r2(tot.adv), A.r2(tot.advLeft), A.r2(tot.tr), tot.otm, A.r2(tot.ot), A.r2(tot.net)]);
-    const ws1 = XLSX.utils.aoa_to_sheet([H.sum, ...sumRows]); ws1['!cols'] = [10, 24, 16, 18, 12, 10, 10, 10, 10, 12, 10, 14, 12, 12, 12, 14, 12, 12, 12, 12, 12, 14].map(w => ({ wch: w }));
+    sumRows.push([t('totals'), '', '', '', A.r2(tot.salary), '', '', '', '', '', '', A.r2(tot.days), A.r2(tot.aa), A.r2(tot.la), A.r2(tot.lv), A.r2(tot.amt), A.r2(tot.adv), A.r2(tot.advLeft), A.r2(tot.tr), tot.otm, fmtDur(tot.otm), A.r2(tot.ot), A.r2(tot.net)]);
+    const ws1 = XLSX.utils.aoa_to_sheet([H.sum, ...sumRows]); ws1['!cols'] = [10, 24, 16, 18, 12, 10, 10, 10, 10, 12, 10, 14, 12, 12, 12, 14, 12, 12, 12, 12, 14, 12, 14].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws1, `${t('pay_sheet')} ${mo}`);
-    const ws2 = XLSX.utils.aoa_to_sheet([H.det, ...detRows]); ws2['!cols'] = [12, 12, 10, 24, 16, 10, 10, 26, 12, 12, 12, 12, 24, 40].map(w => ({ wch: w }));
+    const ws2 = XLSX.utils.aoa_to_sheet([H.det, ...detRows]); ws2['!cols'] = [12, 12, 10, 24, 16, 10, 10, 26, 12, 14, 12, 14, 12, 12, 24, 40].map(w => ({ wch: w }));
     XLSX.utils.book_append_sheet(wb, ws2, `${t('pay_details')} ${mo}`);
   });
   if (!any) { toast(t('pay_empty'), 'err'); return false; }
