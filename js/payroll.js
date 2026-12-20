@@ -200,6 +200,8 @@ function computeMonth(o) {
   const hol = {}; (o.holidays || []).forEach(h => { hol[h.date] = h; });
   const ADJ = o.adjustments || [];                                   // named payroll adjustments (bonus, penalty, advance, correction)
   const MAN = o.manual || {};                                          // days HR typed in by hand: { 'YYYY-MM-DD': { in, out, status, late, note } }
+  const COVER = o.permCover || {};
+  const AO = P.autoOut || {}, autoCloseOn = AO.on !== false, autoCloseAt = AO.time || '00:00';   // a day with a check-in and no check-out closes itself                                     // minutes of each day's lateness the permission balance pays for (computed on the server)                                          // days HR typed in by hand: { 'YYYY-MM-DD': { in, out, status, late, note } }
   const hasData = Object.keys(o.punches).some(d => d >= R.from && d <= R.to) || Object.keys(MAN).some(d => d >= R.from && d <= R.to);
   const leave = {}, mission = {}, perm = {}, missionInfo = {};
   let transport = 0;
@@ -228,7 +230,7 @@ function computeMonth(o) {
   let leaveUsed = Number(o.user.leaveBefore) || 0;
   const rows = [];
   const S = { salary, rate: r2(rate), basis, present: 0, absent: 0, leave: 0, late: 0, lateDays: 0, leaveDays: 0, absentDays: 0, leaveBeyond: 0, deductDays: 0, deductAmount: 0, net: salary, hasData, working,
-    transport: r2(transport), advanceDed: r2(advanceDed), advanceLeft: r2(advanceLeft), overtimeMin: 0, overtimeAmount: 0, lateMin: 0, holidays: 0 };
+    transport: r2(transport), advanceDed: r2(advanceDed), advanceLeft: r2(advanceLeft), overtimeMin: 0, overtimeAmount: 0, lateMin: 0, permCoverMin: 0, holidays: 0 };
   eachDate(R.from, R.to, (date, dow) => {
     const off = weekend.indexOf(dow) > -1, h = hol[date], man = MAN[date] || null;
     let times = (o.punches[date] || []).slice().sort(), first = times[0] || '', last = times.length > 1 ? times[times.length - 1] : '';
@@ -236,8 +238,10 @@ function computeMonth(o) {
       times = [man.in, man.out].filter(Boolean);
       first = man.in || ''; last = man.out || '';
     }
+    const autoOut = autoCloseOn && !man && times.length === 1 && toMin(times[0]) >= 240;   // one check-in and no check-out: the day closes itself
+    if (autoOut) last = autoCloseAt;                                                      // shown as the checkout, never counted as overtime
     const manLate = !!(man && man.late !== undefined && man.late !== null && man.late !== '');
-    let status, late = 0, ded = 0, info = '', ot = 0, otAmt = 0;
+    let status, late = 0, cover = 0, ded = 0, info = '', ot = 0, otAmt = 0;
     const overtimeOn = (minutes, mult) => { if (showOT && minutes >= (OT.minMinutes || 0) && minutes > 0) { ot = minutes; otAmt = r2(minutes * minuteRate * mult); } };
     if (man && man.status === 'absent') {                               // an absence HR recorded by hand
       status = 'absent'; ded = absentD; S.absent++; S.absentDays += absentD;
@@ -258,16 +262,18 @@ function computeMonth(o) {
         late = manLate ? Math.max(0, Math.round(Number(man.late) || 0)) : Math.max(0, toMin(first) - toMin(o.shift.start));
         const excused = manLate ? false : (perm[date] || []).some(p => p.startTime <= o.shift.start && p.endTime >= first);
         if (excused) late = 0;
-        else { const t = tiers.find(x => late >= x.after); if (t) { ded = t.days; S.late++; S.lateDays += ded; } }
-        if (last) overtimeOn(toMin(last) - toMin(o.shift.end), OT ? OT.multNormal : 1);
+        cover = Math.min(late, Math.max(0, Math.round(Number(COVER[date] || 0))));   // the month's permission hours eat these minutes first
+        if (cover) late = Math.max(0, late - cover);
+        if (!excused) { const t = tiers.find(x => late >= x.after); if (t) { ded = t.days; S.late++; S.lateDays += ded; } }
+        if (last && !autoOut) overtimeOn(toMin(last) - toMin(o.shift.end), OT ? OT.multNormal : 1);
       }
     }
     else if (man && man.status === 'present') { status = 'present'; S.present++; }   // presence HR recorded without times
     else if (!hasData) status = 'nodata';
     else if (date < o.today) { status = 'absent'; ded = absentD; S.absent++; S.absentDays += absentD; }
     else status = 'pending';
-    S.deductDays += ded; S.overtimeMin += ot; S.overtimeAmount += otAmt; S.lateMin += late;
-    rows.push({ date, dow, status, first, last, times, late, ded: r2(ded), amount: r2(ded * rate), info, ot, otAmount: otAmt, manual: !!man, note: man ? (man.note || '') : '' });
+    S.deductDays += ded; S.overtimeMin += ot; S.overtimeAmount += otAmt; S.lateMin += late; S.permCoverMin += cover;
+    rows.push({ date, dow, status, first, last, times, late, autoOut, permCover: cover, ded: r2(ded), amount: r2(ded * rate), info, ot, otAmount: otAmt, manual: !!man, note: man ? (man.note || '') : '' });
   });
   S.deductDays = r2(S.deductDays); S.lateDays = r2(S.lateDays); S.leaveDays = r2(S.leaveDays); S.absentDays = r2(S.absentDays);
   S.absentAmount = r2(S.absentDays * rate); S.lateAmount = r2(S.lateDays * rate); S.leaveAmount = r2(S.leaveDays * rate);

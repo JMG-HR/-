@@ -15,7 +15,7 @@ function compute(data, opts) {
   const o = Object.assign({ showOvertime: true }, opts || {});
   const hols = (data.holidays || []).map(h => ({ date: h.date, name: holName(h) }));
   return PR.computeMonth({ user: data.user, month: data.month, punches: punchMap(data.punches), manual: manualMap(data.manual), requests: data.requests, advances: data.advances,
-    shift: shiftOf(data), payroll: data.payroll, holidays: hols, weekend: Array.isArray(data.restDays) ? data.restDays : A.restDays(data.deptRest, (data.user || {}).department), today: A.isoDate(new Date()), opts: o });
+    shift: shiftOf(data), payroll: data.payroll, holidays: hols, permCover: (data.permCover || {})[PR.codeKey((data.user || {}).id)] || {}, weekend: Array.isArray(data.restDays) ? data.restDays : A.restDays(data.deptRest, (data.user || {}).department), today: A.isoDate(new Date()), opts: o });
 }
 function summaryHTML(S) {
   const c = t('cur');
@@ -36,8 +36,8 @@ function rowsHTML(rows, showOT, editable, lockedReason) {
     const tag = r.manual ? `<span class="badge manual" title="${esc(r.note || '')}">${esc(t('att_manual'))}</span>` : '';
     const btn = editable ? `<button type="button" class="btn btn-soft btn-xs" data-day="${esc(r.date)}">${A.icon('edit', 13)}${esc(t('att_edit'))}</button>`
       : (lockedReason ? `<span class="badge locked" title="${esc(lockedReason)}">${esc(t('att_locked'))}</span>` : '');
-    return `<tr class="${r.manual ? 'is-manual' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first ? A.fmtTime(r.first) : '-')}</td><td class="num">${esc(r.last ? A.fmtTime(r.last) : '-')}</td>
-      <td class="times">${esc(r.times.map(x => A.fmtTime(x)).join('  '))}</td><td class="num">${r.late ? fmtDur(r.late) : '-'}</td>
+    return `<tr class="${r.manual ? 'is-manual' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first ? A.fmtTime(r.first) : '-')}</td><td class="num">${esc(r.last ? A.fmtTime(r.last) : '-')}${r.autoOut ? ` <span class="badge" title="${esc(t('att_auto_out_tip'))}">${esc(t('att_auto_out'))}</span>` : ''}</td>
+      <td class="times">${esc(r.times.map(x => A.fmtTime(x)).join('  '))}</td><td class="num">${r.late ? fmtDur(r.late) : '-'}${r.permCover ? ` <span class="badge ok" title="${esc(t('att_perm_badge_tip'))}">${esc(t('att_perm_badge', { n: r.permCover }))}</span>` : ''}</td>
       <td><span class="badge d-${esc(r.status)}">${esc(t('d_' + r.status))}</span>${r.info && r.info !== 'beyond' ? `<span class="sm">${esc(r.info)}</span>` : ''}${tag}</td>
       ${showOT ? `<td class="num">${r.ot ? fmtDur(r.ot) : '-'}</td>` : ''}<td class="num">${r.ded ? fmtNum(r.ded) : '-'}</td><td class="num">${r.amount ? money(r.amount) : '-'}</td><td class="num">${btn}</td></tr>`;
   }).join('');

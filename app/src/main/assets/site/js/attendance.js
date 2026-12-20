@@ -72,7 +72,7 @@ async function loadEmployee() {
   const uu = d.users.find(u => u.id === sel.id) || sel;
   if (d.locks) locks = d.locks;
   adj = (d.adjustments || []).filter(a => a.code === sel.id && a.period === month);
-  view = PR.computeMonth({ user: uu, month, punches: punchMap(d.punches, sel.id), manual: V.manualMap(d.manual), adjustments: adj, locked: lockedNow(), requests: reqsOf(d.requests, sel.id), advances: reqsOf(d.advances || [], sel.id), shift: shiftFor(sel), payroll: meta.payroll,
+  view = PR.computeMonth({ user: uu, month, punches: punchMap(d.punches, sel.id), manual: V.manualMap(d.manual), adjustments: adj, permCover: (d.permCover || {})[PR.codeKey(sel.id)] || {}, locked: lockedNow(), requests: reqsOf(d.requests, sel.id), advances: reqsOf(d.advances || [], sel.id), shift: shiftFor(sel), payroll: meta.payroll,
     holidays: (d.holidays || []).map(h => ({ date: h.date, name: V.holName(h) })), weekend: A.restDays(d.deptRest, uu.department), today: today(), opts: { showOvertime: true } });
   missions = reqsOf(d.requests, sel.id);
   renderEmployee();
@@ -201,6 +201,7 @@ function renderRules() {
   const P = meta.payroll;
   $('#tiers').innerHTML = P.lateTiers.map(tierRow).join('');
   $('#basis').value = P.dayBasis; $('#dedLeave').checked = P.deductApprovedLeave; $('#reqLoc').checked = P.requireLocation !== false;
+  const AO = P.autoOut || {}; $('#aoOn').checked = AO.on !== false; $('#aoTime').value = AO.time || '00:00';
   $('#cycleDay').value = P.cycleStartDay || 1; $('#absDays').value = P.absentNoExcuseDays === undefined ? 1 : P.absentNoExcuseDays; $('#beyondDays').value = P.leaveBeyondBalanceDays === undefined ? 1 : P.leaveBeyondBalanceDays; $('#allowBeyond').checked = P.allowBeyondBalance !== false;
   const OT = P.overtime || {}; $('#otMin').value = OT.minMinutes || 0; $('#otNormal').value = OT.multNormal === undefined ? 1 : OT.multNormal; $('#otOff').value = OT.multOff === undefined ? 1 : OT.multOff; $('#otHol').value = OT.multHoliday === undefined ? 1 : OT.multHoliday; $('#otInclude').checked = OT.includeInPayroll !== false; $('#otOffset').checked = !!OT.offsetLate;
   const AD = P.advance || { maxPercent: 50, maxAmount: 0, perMonth: 1, installments: 1 };
@@ -225,6 +226,7 @@ function initRules() {
     try {
       const d = await call('hrSaveSettings', { payroll: { lateTiers: collectTiers(), dayBasis: $('#basis').value, deductApprovedLeave: $('#dedLeave').checked, requireLocation: $('#reqLoc').checked, cycleStartDay: Number($('#cycleDay').value) || 1, absentNoExcuseDays: Number($('#absDays').value), leaveBeyondBalanceDays: Number($('#beyondDays').value), allowBeyondBalance: $('#allowBeyond').checked,
         overtime: { minMinutes: Number($('#otMin').value) || 0, multNormal: Number($('#otNormal').value), multOff: Number($('#otOff').value), multHoliday: Number($('#otHol').value), includeInPayroll: $('#otInclude').checked, offsetLate: $('#otOffset').checked },
+        autoOut: { on: $('#aoOn').checked, time: $('#aoTime').value || '00:00' },
         advance: { maxPercent: Number($('#advPct').value) || 0, maxAmount: Number($('#advMax').value) || 0, perMonth: Number($('#advPer').value) || 1, installments: Number($('#advInst').value) || 1 } } });
       const periodChanged = meta.payroll.cycleStartDay !== d.payroll.cycleStartDay;
       meta.payroll = d.payroll; renderRules(); toast(t('toast_rules'));

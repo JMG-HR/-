@@ -20,7 +20,7 @@ function computeRows(src, mk) {
   const byUser = (list, id) => (list || []).filter(r => PR.codeKey(r.userId) === PR.codeKey(id));
   src.users.filter(u => !dept || (u.department || '') === dept).forEach(u => {
     const sh = (src.shifts || []).find(s => s.id === u.shiftId) || (src.shifts || [])[0] || null;
-    const r = PR.computeMonth({ user: u, month: mk, punches: pm[PR.codeKey(u.id)] || {}, requests: byUser(src.requests, u.id), advances: byUser(src.advances, u.id), shift: sh, payroll: src.payroll, holidays: hols,
+    const r = PR.computeMonth({ user: u, month: mk, punches: pm[PR.codeKey(u.id)] || {}, requests: byUser(src.requests, u.id), advances: byUser(src.advances, u.id), shift: sh, payroll: src.payroll, holidays: hols, permCover: (src.permCover || {})[PR.codeKey(u.id)] || {},
       weekend: A.restDays(src.deptRest, u.department), today: A.isoDate(new Date()), opts: { showOvertime: true, includeOvertime: inc, offsetLate: off } });
     if (r.summary.salary > 0 || r.summary.hasData || r.summary.advanceDed || r.summary.transport) out.push({ u, S: r.summary });
   });
