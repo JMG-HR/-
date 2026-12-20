@@ -140,9 +140,10 @@ function visibleUsers() {
   const q = uf.q.trim().toLowerCase();
   return data.users.filter(u => (!uf.dept || u.department === uf.dept) && (!uf.role || u.role === uf.role) && (!q || [u.name, u.nameAr, u.nameEn, u.id].some(x => String(x || '').toLowerCase().indexOf(q) > -1)));
 }
-function renderUsers() {
-  const rows = visibleUsers();
-  $('#uBody').innerHTML = rows.length ? rows.map((u, i) => {
+const U_PAGE = 10;                                    // rows per batch: the next ten load as you scroll
+let uShown = U_PAGE, uIO = null;
+
+function userRowHTML(u, i) {
     const self = u.id === me.id, frozen = u.status === 'Frozen';
     const acts = `<div class="acts">
       <button class="btn btn-soft btn-xs" data-edit="${esc(u.id)}">${icon('edit', 14)}${esc(t('btn_edit_emp'))}</button>
@@ -153,7 +154,7 @@ function renderUsers() {
     </div>`;
     const appr = u.approvalDepts && u.approvalDepts.length ? `<span class="sm">${esc(t('appr_label', { list: u.approvalDepts.join(', ') }))}</span>` : '';
     const mailState = !u.email ? ['moff', 'mail_none'] : u.emailOptIn ? ['mon', 'mail_on'] : ['moff', 'mail_off'];
-    return `<tr style="--i:${Math.min(i, 12)}">
+    return `<tr style="--i:${Math.min(i, 9)}">
       <td><input type="checkbox" class="rowchk" data-sel="${esc(u.id)}"${self ? ' disabled' : ''}${selected.has(u.id) ? ' checked' : ''} aria-label="${esc(nm(u))}"></td>
       <td><span class="nm">${esc(nm(u))}</span><span class="sm">${esc(u.jobTitle || t('role_' + u.role))} - ${esc(u.id)}</span>${appr}</td>
       <td>${esc(u.department || '-')}</td>
@@ -161,18 +162,48 @@ function renderUsers() {
       <td>${esc(t('left_of', { r: fmtNum(u.leaveRemaining), t: fmtNum(u.annualBalance) }))}</td>
       <td>${A.badge(u.status)}<div style="margin-top:6px"><span class="badge ${mailState[0]}">${esc(t(mailState[1]))}</span></div></td>
       <td>${acts}</td></tr>`;
-  }).join('') : `<tr><td colspan="7"><div class="empty">${esc(data.users.length ? t('flt_none') : t('empty_users'))}</div></td></tr>`;
-  const vis = new Set(rows.map(u => u.id)); Array.from(selected).forEach(id => { if (!vis.has(id)) selected.delete(id); });   // only what you can see stays selected
-  renderBulk(rows);
 }
-function renderBulk(rows) {
+function moreRowHTML(left) {
+  return `<tr class="u-more" id="uMore"><td colspan="7"><span class="u-more-t">${esc(t('u_more', { n: left }))}</span></td></tr>`;
+}
+function renderUsers() {                              // full rebuild from the first row: a filter, the language, a reload
+  const all = visibleUsers(), rows = all.slice(0, uShown);
+  $('#uBody').innerHTML = rows.length
+    ? rows.map(userRowHTML).join('') + (all.length > rows.length ? moreRowHTML(all.length - rows.length) : '')
+    : `<tr><td colspan="7"><div class="empty">${esc(data.users.length ? t('flt_none') : t('empty_users'))}</div></td></tr>`;
+  const vis = new Set(all.map(u => u.id)); Array.from(selected).forEach(id => { if (!vis.has(id)) selected.delete(id); });   // a ticked row survives scrolling, not filtering
+  renderBulk(rows, all.length);
+  watchMore();
+}
+function resetUsers() { uShown = U_PAGE; renderUsers(); }                 // a new search or filter starts from the first ten again
+function growUsers() {                                                    // append the next ten and leave what is on screen alone
+  const all = visibleUsers();
+  if (uShown >= all.length) return;
+  const from = uShown;
+  uShown = Math.min(uShown + U_PAGE, all.length);
+  const more = document.getElementById('uMore');
+  const html = all.slice(from, uShown).map((u, k) => userRowHTML(u, k)).join('');
+  if (more) more.insertAdjacentHTML('beforebegin', html); else $('#uBody').insertAdjacentHTML('beforeend', html);
+  const left = all.length - uShown;
+  if (more) { if (left > 0) more.querySelector('.u-more-t').textContent = t('u_more', { n: left }); else more.remove(); }
+  renderBulk(all.slice(0, uShown), all.length);
+  watchMore();
+}
+function watchMore() {
+  const el = document.getElementById('uMore');
+  if (!el || typeof IntersectionObserver === 'undefined') return;         // no observer: the scroll listener in onReady does it
+  if (!uIO) uIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) growUsers(); }); }, { rootMargin: '240px 0px' });
+  uIO.disconnect(); uIO.observe(el);
+}
+function renderBulk(rows, total) {
   const bar = $('#bulkBar'), n = selected.size, selectable = (rows || []).filter(u => u.id !== me.id);
   $('#selAll').checked = n > 0 && n === selectable.length; $('#selAll').indeterminate = n > 0 && n < selectable.length;
   bar.hidden = n === 0;
   if (!n) { bar.innerHTML = ''; return; }
+  const label = t('bulk_selected', { n, total: total == null ? n : total });
   const count = bar.querySelector('b');                      // one more tick only changes the number: no rebuild, so nothing blinks
-  if (count && bar.querySelector('[data-bulk]')) { count.textContent = t('bulk_selected', { n }); return; }
-  bar.innerHTML = `<b>${esc(t('bulk_selected', { n }))}</b><button class="btn btn-soft btn-xs" data-bulk="freeze">${icon('snow', 14)}${esc(t('btn_bulk_freeze'))}</button><button class="btn btn-ok btn-xs" data-bulk="unfreeze">${icon('play', 14)}${esc(t('btn_bulk_unfreeze'))}</button><button class="btn btn-bad btn-xs" data-bulk="delete">${icon('trash', 14)}${esc(t('btn_bulk_delete'))}</button><button class="btn btn-soft btn-xs" data-bulk="clear">${icon('x', 14)}${esc(t('btn_clear_sel'))}</button>`;
+  if (count && bar.querySelector('[data-bulk]')) { count.textContent = label; return; }
+  bar.innerHTML = `<b>${esc(label)}</b><button class="btn btn-soft btn-xs" data-bulk="freeze">${icon('snow', 14)}${esc(t('btn_bulk_freeze'))}</button><button class="btn btn-ok btn-xs" data-bulk="unfreeze">${icon('play', 14)}${esc(t('btn_bulk_unfreeze'))}</button><button class="btn btn-bad btn-xs" data-bulk="delete">${icon('trash', 14)}${esc(t('btn_bulk_delete'))}</button><button class="btn btn-soft btn-xs" data-bulk="clear">${icon('x', 14)}${esc(t('btn_clear_sel'))}</button>`;
 }
 async function bulkAction(action) {
   if (action === 'clear') { selected.clear(); renderUsers(); return; }
@@ -336,7 +367,7 @@ function addUserDialog() {
         <label class="check"><input type="checkbox" id="aOptIn" checked><span class="box">${CHECK}</span><span>${esc(t('f_email_optin'))}</span></label>
         <div class="row2">
           <div class="field"><label for="aSalary">${esc(t('f_salary'))}</label><input class="input" id="aSalary" type="number" min="0" step="0.01" value="0"></div>
-          <div class="field"><label for="aBal">${esc(t('f_balance'))}</label><input class="input" id="aBal" type="number" min="0" max="365" step="0.5" value="21"></div>
+          <div class="field"><label for="aBal">${esc(t('f_balance'))}</label><input class="input" id="aBal" type="number" min="0" max="365" step="0.5" value="${esc(data.defaults ? data.defaults.annualBalance : 21)}"></div>
         </div>
         <div class="row2">
           <div class="field"><label for="aDept">${esc(t('f_dept'))}</label><input class="input" id="aDept" list="dlDepts" maxlength="40" autocomplete="off"></div>
@@ -359,7 +390,7 @@ function addUserDialog() {
     ]
   });
   const ov = m.el;
-  $('#aShift', ov).innerHTML = shiftOpts('');
+  $('#aShift', ov).innerHTML = shiftOpts(data.defaults ? data.defaults.shiftId : '');
   fillManagers(ov, '#aMgr', '#aMgr2', '', '');
   $('#aAppr', ov).innerHTML = apprChecks([]);
   $('#aRole', ov).addEventListener('change', () => { $('#aApprWrap', ov).hidden = $('#aRole', ov).value !== 'Manager'; });
@@ -705,19 +736,23 @@ A.boot({
     $('#uBody').addEventListener('change', e => {              // one tick = one Set update + the counter. The list is not rebuilt.
       const c = e.target.closest('[data-sel]'); if (!c) return;
       if (c.checked) selected.add(c.dataset.sel); else selected.delete(c.dataset.sel);
-      renderBulk(visibleUsers());
+      renderBulk(visibleUsers().slice(0, uShown), visibleUsers().length);
     });
     $('#selAll').addEventListener('change', e => {
       const rows = visibleUsers().filter(u => u.id !== me.id);
       selected.clear(); if (e.target.checked) rows.forEach(u => selected.add(u.id));
       $$('#uBody .rowchk').forEach(c => { if (!c.disabled) c.checked = e.target.checked; });   // flip the boxes in place, no redraw (the signed-in user's own row is disabled)
-      renderBulk(visibleUsers());
+      renderBulk(visibleUsers().slice(0, uShown), visibleUsers().length);
     });
     $('#bulkBar').addEventListener('click', e => { const b = e.target.closest('[data-bulk]'); if (b) bulkAction(b.dataset.bulk); });
     $('#rBody').addEventListener('click', onReqClick);
-    $('#uQ').addEventListener('input', e => { uf.q = e.target.value; renderUsers(); });
-    $('#uDept').addEventListener('change', e => { uf.dept = e.target.value; renderUsers(); });
-    $('#uRole').addEventListener('change', e => { uf.role = e.target.value; renderUsers(); });
+    $('#uQ').addEventListener('input', e => { uf.q = e.target.value; resetUsers(); });
+    $('#uDept').addEventListener('change', e => { uf.dept = e.target.value; resetUsers(); });
+    $('#uRole').addEventListener('change', e => { uf.role = e.target.value; resetUsers(); });
+    window.addEventListener('scroll', () => {                   // a second trigger for old WebViews and for any scroll the observer misses
+      const el = document.getElementById('uMore');
+      if (el && el.getBoundingClientRect().top < (window.innerHeight || 0) + 240) growUsers();
+    }, { passive: true });
     $('#rEmp').addEventListener('change', e => { rf.emp = e.target.value; renderRequests(); });
     $('#rDept').addEventListener('change', e => { rf.dept = e.target.value; renderRequests(); });
     $('#rStat').addEventListener('change', e => { rf.status = e.target.value; renderRequests(); });

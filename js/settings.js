@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 const A = App;
-const { $, t, call, icon, toast, errMsg, setBusy } = A;
+const { $, t, call, icon, toast, errMsg, setBusy, esc } = A;
 
 A.boot({
   page: 'settings',
@@ -75,6 +75,31 @@ A.boot({
           if (!confirm(t('fp_new') + '?')) return;
           await loadFp(true);
           toast(t('fp_new_ok'));
+        });
+      }
+    }
+
+    /* ----- defaults for a new employee (HR only) ----- */
+    if (user.role === 'HR') {
+      const card = $('#defCard');
+      if (card) {
+        card.hidden = false;
+        if ($('#icoDef')) $('#icoDef').innerHTML = icon('sliders', 22);
+        const err = $('#defErr'), btn = $('#defBtn');
+        const paint = d => {
+          $('#defBal').value = d.defaults.annualBalance;
+          $('#defShift').innerHTML = d.shifts.map(s => `<option value="${esc(s.id)}"${s.id === d.defaults.shiftId ? ' selected' : ''}>${esc(s.name)} (${esc(s.start)} - ${esc(s.end)})</option>`).join('');
+          $('#defPerm').value = d.permHours;
+        };
+        try { paint(await call('hrDefaults')); } catch (ex) { toast(errMsg(ex), 'err'); }
+        $('#defForm').addEventListener('submit', async e => {
+          e.preventDefault(); err.textContent = '';
+          setBusy(btn, true);
+          try {
+            paint(await call('hrSaveDefaults', { annualBalance: Number($('#defBal').value), shiftId: $('#defShift').value, permHours: Number($('#defPerm').value) }));
+            toast(t('toast_def'));
+          } catch (ex) { err.textContent = errMsg(ex); }
+          setBusy(btn, false);
         });
       }
     }
