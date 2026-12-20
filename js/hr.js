@@ -43,13 +43,8 @@ function renderStats() {
 }
 
 function renderSelects() {
-  const checked = $$('#aAppr input:checked').map(i => i.value);
   $('#dlDepts').innerHTML = data.departments.map(d => `<option value="${esc(d)}">`).join('');
   $('#dlTitles').innerHTML = data.titles.map(d => `<option value="${esc(d)}">`).join('');
-  keepSel($('#aShift'), shiftOpts(''));
-  const okMgr = fillManagers(document, '#aMgr', '#aMgr2', $('#aDept').value, '');
-  $('#aMgrHint').hidden = okMgr; $('#aMgrHint').textContent = t('mgr_dept_none');
-  $('#aAppr').innerHTML = apprChecks(checked);
   keepSel($('#uDept'), deptOpts('', t('flt_all_depts')));
   keepSel($('#uRole'), roleOpts('', true));
   keepSel($('#rDept'), deptOpts('', t('flt_all_depts')));
@@ -58,9 +53,55 @@ function renderSelects() {
   uf.dept = $('#uDept').value; uf.role = $('#uRole').value; rf.emp = $('#rEmp').value; rf.dept = $('#rDept').value; rf.status = $('#rStat').value;
 }
 
+const deptRestOf = name => { const m = data.deptRest || {}; return Object.prototype.hasOwnProperty.call(m, name) ? m[name] : null; };
+const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+const dayList = days => days.map(i => A.dayName(i, 'short')).join(A.State.lang === 'ar' ? '، ' : ', ');
+const restText = days => (days.length ? dayList(days) : t('dept_rest_none'));
+function deptChip(d) {
+  const feats = data.deptFeatures || {}, rd = deptRestOf(d);
+  return `<span class="chip">${esc(d)}${(feats[d] || []).indexOf('finance') > -1 ? `<span class="finlabel">${esc(t('dept_fin'))}</span>` : ''}${rd ? `<span class="finlabel">${esc(t('dept_rest_chip', { days: restText(rd) }))}</span>` : ''}<button type="button" class="fin${(feats[d] || []).indexOf('finance') > -1 ? ' on' : ''}" data-dfin="${esc(d)}" title="${esc(t('btn_dept_fin'))}" aria-label="${esc(t('btn_dept_fin'))}">${icon('wallet', 14)}</button><button type="button" class="fin${(feats[d] || []).indexOf('fingerprint') > -1 ? ' on' : ''}" data-dfp="${esc(d)}" title="${esc(t('btn_dept_fp'))}" aria-label="${esc(t('btn_dept_fp'))}">${icon('key', 14)}</button><button type="button" data-dren="${esc(d)}" title="${esc(t('rename_dept_title'))}" aria-label="${esc(t('rename_dept_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-ddel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`;
+}
 function renderDepts() {
-  const feats = data.deptFeatures || {};
-  $('#deptList').innerHTML = data.departments.map(d => `<span class="chip">${esc(d)}${(feats[d] || []).indexOf('finance') > -1 ? `<span class="finlabel">${esc(t('dept_fin'))}</span>` : ''}<button type="button" class="fin${(feats[d] || []).indexOf('finance') > -1 ? ' on' : ''}" data-dfin="${esc(d)}" title="${esc(t('btn_dept_fin'))}" aria-label="${esc(t('btn_dept_fin'))}">${icon('wallet', 14)}</button><button type="button" class="fin${(feats[d] || []).indexOf('fingerprint') > -1 ? ' on' : ''}" data-dfp="${esc(d)}" title="${esc(t('btn_dept_fp'))}" aria-label="${esc(t('btn_dept_fp'))}">${icon('key', 14)}</button><button type="button" data-dren="${esc(d)}" title="${esc(t('rename_dept_title'))}" aria-label="${esc(t('rename_dept_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-ddel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`).join('');
+  $('#deptList').innerHTML = data.departments.map(deptChip).join('');
+}
+/* One dialog for adding and for editing a department. The working days are ticked here and the weekly rest days
+   are whatever is left over. Nothing ticked means "no setting": the department keeps the general one, exactly
+   as it behaved before this existed. A department that already has a setting opens with its working days ticked. */
+function deptDialog(name) {
+  const isNew = !name, stored = isNew ? null : deptRestOf(name);
+  const work = stored ? ALL_DAYS.filter(i => stored.indexOf(i) < 0) : null;
+  const general = restText(A.CFG.WEEKEND);
+  const paint = ov => {
+    const picked = $$('#dpDays input:checked', ov).map(i => Number(i.value));
+    const rest = picked.length ? ALL_DAYS.filter(i => picked.indexOf(i) < 0) : null;
+    const line = $('#dpRest', ov);
+    line.textContent = rest === null ? t('dept_days_unset', { days: general }) : t('dept_days_rest', { days: restText(rest) });
+    line.classList.toggle('pend', rest === null);
+  };
+  const m = A.modal({
+    title: t(isNew ? 'dept_add_title' : 'rename_dept_title'),
+    body: `<div class="form">
+        <div class="field"><label for="dpName">${esc(t('f_dept_name'))}</label><input class="input" id="dpName" maxlength="40" value="${esc(isNew ? '' : name)}" autocomplete="off"></div>
+        <div class="field"><label>${esc(t('dept_work_days'))}</label>
+          <div class="rest-days" id="dpDays">${ALL_DAYS.map(i => `<label class="check chk-sm"><input type="checkbox" value="${i}"${work && work.indexOf(i) > -1 ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(A.dayName(i, 'short'))}</span></label>`).join('')}</div>
+          <div class="hint" id="dpRest"></div>
+        </div></div>`,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
+        const nm2 = $('#dpName', ov).value.trim();
+        if (!nm2) { toast(t('err_MISSING'), 'err'); return false; }
+        const picked = $$('#dpDays input:checked', ov).map(i => Number(i.value));
+        const workDays = picked.length ? picked : null;
+        try {
+          if (isNew) { applyOv(await call('hrAddDept', { name: nm2, workDays })); toast(t('toast_dept_added')); }
+          else { applyOv(await call('hrRenameDept', { old: name, name: nm2, workDays })); toast(t('toast_dept_renamed')); }
+        } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+      } }
+    ]
+  });
+  paint(m.el);
+  $('#dpDays', m.el).addEventListener('change', () => paint(m.el));
 }
 
 function renderTitles() {
@@ -142,7 +183,6 @@ function renderAll() {
   renderStats(); renderSelects(); renderDepts(); renderTitles(); renderUsers(); renderRequests(); renderMailLog();
   $('#exportBtn').innerHTML = icon('download', 18) + esc(t('btn_export'));
   $('#importBtn').innerHTML = icon('plus', 18) + esc(t('btn_import_emps'));
-  $('#aApprWrap').hidden = $('#aRole').value !== 'Manager';
 }
 
 async function load() {
@@ -264,42 +304,78 @@ async function onUserClick(e) {
   }
 }
 
-function initAddForm() {
-  $('#aRole').addEventListener('change', () => { $('#aApprWrap').hidden = $('#aRole').value !== 'Manager'; });
-  const onADept = () => {
-    const typed = $('#aDept').value.trim(); $('#aDeptFinWrap').hidden = !typed || data.departments.some(d => d.toLowerCase() === typed.toLowerCase());
-    const ok = fillManagers(document, '#aMgr', '#aMgr2', $('#aDept').value.trim(), '');
-    $('#aMgrHint').hidden = ok; $('#aMgrHint').textContent = t('mgr_dept_none');
-  };
-  $('#aDept').addEventListener('input', onADept); $('#aDept').addEventListener('change', onADept);
-  $('#addForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const err = $('#aErr'), btn = $('#aBtn'); err.textContent = '';
-    const p = {
-      name: $('#aName').value.trim(), jobTitle: $('#aTitle').value.trim(), code: $('#aCode').value.trim(), email: $('#aEmail').value.trim(), emailOptIn: $('#aOptIn').checked,
-      salary: Number($('#aSalary').value) || 0, annualBalance: Number($('#aBal').value), shiftId: $('#aShift').value,
-      department: $('#aDept').value.trim(), deptFinance: !$('#aDeptFinWrap').hidden && $('#aDeptFin').checked, manager: $('#aMgr').value, manager2: $('#aMgr2').value, role: $('#aRole').value,
-      approvalDepts: $$('#aAppr input:checked').map(i => i.value), password: $('#aPass').value
-    };
-    if (!p.name) { err.textContent = t('err_MISSING'); return; }
-    setBusy(btn, true);
-    try {
-      const d = await call('hrAddUser', p);
-      $('#addForm').reset(); $('#aBal').value = 21; $('#aSalary').value = 0; $('#aDeptFinWrap').hidden = true; $('#aOptIn').checked = true; $('#aApprWrap').hidden = true;
-      applyOv(d);
-      showCreds(t('emp_created_title'), d.id, d.password);
-    } catch (ex) { err.textContent = errMsg(ex); }
-    setBusy(btn, false);
+/* Adding an employee is a dialog now, opened from the button at the top of the page. The form is the same
+   one that used to sit in a card: same fields, same rules, same server call. */
+function addUserDialog() {
+  const m = A.modal({
+    title: t('add_title'),
+    body: `<form class="form" id="addForm" novalidate>
+        <div class="field"><label for="aName">${esc(t('f_name'))}</label><input class="input" id="aName" maxlength="80" autocomplete="off"></div>
+        <div class="field"><label for="aTitle">${esc(t('f_jobtitle'))}</label><input class="input" id="aTitle" list="dlTitles" maxlength="40" autocomplete="off"><span class="hint">${esc(t('new_value_hint'))}</span></div>
+        <div class="row2">
+          <div class="field"><label for="aCode">${esc(t('f_code'))}</label><input class="input" id="aCode" maxlength="20" dir="ltr" autocomplete="off" placeholder="${esc(t('ph_code'))}"><span class="hint">${esc(t('code_auto_hint'))}</span></div>
+          <div class="field"><label for="aEmail">${esc(t('f_email'))}</label><input class="input" id="aEmail" type="email" dir="ltr" autocomplete="off"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="aOptIn" checked><span class="box">${CHECK}</span><span>${esc(t('f_email_optin'))}</span></label>
+        <div class="row2">
+          <div class="field"><label for="aSalary">${esc(t('f_salary'))}</label><input class="input" id="aSalary" type="number" min="0" step="0.01" value="0"></div>
+          <div class="field"><label for="aBal">${esc(t('f_balance'))}</label><input class="input" id="aBal" type="number" min="0" max="365" step="0.5" value="21"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="aDept">${esc(t('f_dept'))}</label><input class="input" id="aDept" list="dlDepts" maxlength="40" autocomplete="off"></div>
+          <div class="field"><label for="aShift">${esc(t('f_shift'))}</label><select class="input" id="aShift"></select></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="aMgr">${esc(t('f_manager'))}</label><select class="input" id="aMgr"></select></div>
+          <div class="field"><label for="aMgr2">${esc(t('f_manager2'))}</label><select class="input" id="aMgr2"></select></div>
+        </div>
+        <span class="hint" id="aMgrHint" hidden></span>
+        <label class="check" id="aDeptFinWrap" hidden><input type="checkbox" id="aDeptFin"><span class="box">${CHECK}</span><span>${esc(t('f_dept_finance'))}</span></label>
+        <div class="field"><label for="aRole">${esc(t('f_role'))}</label><select class="input" id="aRole">${['Employee', 'Manager', 'HR'].map(r => `<option value="${r}">${esc(t('role_' + r))}</option>`).join('')}</select></div>
+        <div class="field" id="aApprWrap" hidden><label>${esc(t('f_approval_depts'))}</label><div class="chk-grid" id="aAppr"></div><span class="hint">${esc(t('approval_hint'))}</span></div>
+        <div class="field"><label for="aPass">${esc(t('f_temp_pass'))}</label><input class="input" id="aPass" dir="ltr" autocomplete="new-password" placeholder="${esc(t('ph_temp'))}"></div>
+        <div class="err-line" id="aErr" role="alert"></div>
+      </form>`,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      { label: t('btn_save_emp'), cls: 'btn-gold', onClick: ov => saveUser(ov, m) }
+    ]
   });
+  const ov = m.el;
+  $('#aShift', ov).innerHTML = shiftOpts('');
+  fillManagers(ov, '#aMgr', '#aMgr2', '', '');
+  $('#aAppr', ov).innerHTML = apprChecks([]);
+  $('#aRole', ov).addEventListener('change', () => { $('#aApprWrap', ov).hidden = $('#aRole', ov).value !== 'Manager'; });
+  const onADept = () => {
+    const typed = $('#aDept', ov).value.trim();
+    $('#aDeptFinWrap', ov).hidden = !typed || data.departments.some(d => d.toLowerCase() === typed.toLowerCase());
+    const ok = fillManagers(ov, '#aMgr', '#aMgr2', typed, '');
+    $('#aMgrHint', ov).hidden = ok; $('#aMgrHint', ov).textContent = t('mgr_dept_none');
+  };
+  $('#aDept', ov).addEventListener('input', onADept); $('#aDept', ov).addEventListener('change', onADept);
+  $('#addForm', ov).addEventListener('submit', e => { e.preventDefault(); saveUser(ov, m); });
+}
+async function saveUser(ov, m) {
+  const err = $('#aErr', ov); err.textContent = '';
+  const p = {
+    name: $('#aName', ov).value.trim(), jobTitle: $('#aTitle', ov).value.trim(), code: $('#aCode', ov).value.trim(), email: $('#aEmail', ov).value.trim(), emailOptIn: $('#aOptIn', ov).checked,
+    salary: Number($('#aSalary', ov).value) || 0, annualBalance: Number($('#aBal', ov).value), shiftId: $('#aShift', ov).value,
+    department: $('#aDept', ov).value.trim(), deptFinance: !$('#aDeptFinWrap', ov).hidden && $('#aDeptFin', ov).checked, manager: $('#aMgr', ov).value, manager2: $('#aMgr2', ov).value, role: $('#aRole', ov).value,
+    approvalDepts: $$('#aAppr input:checked', ov).map(i => i.value), password: $('#aPass', ov).value
+  };
+  if (!p.name) { err.textContent = t('err_MISSING'); return false; }
+  try {
+    const d = await call('hrAddUser', p);
+    m.close(); applyOv(d); showCreds(t('emp_created_title'), d.id, d.password);
+  } catch (ex) { err.textContent = errMsg(ex); return false; }
+}
+function initAddUser() {
+  $('#addEmpBtn').addEventListener('click', () => addUserDialog());
 }
 
 /* ---------- departments ---------- */
 function initDepts() {
-  $('#deptForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const name = $('#dName').value.trim(); if (!name) return;
-    try { applyOv(await call('hrAddDept', { name })); $('#dName').value = ''; toast(t('toast_dept_added')); } catch (ex) { toast(errMsg(ex), 'err'); }
-  });
+  $('#addDeptBtn').addEventListener('click', () => deptDialog(null));
   $('#deptList').addEventListener('click', async e => {
     const fin = e.target.closest('[data-dfin]'), fp = e.target.closest('[data-dfp]'), r = e.target.closest('[data-dren]'), d = e.target.closest('[data-ddel]');
     if (fin || fp) {
@@ -309,18 +385,7 @@ function initDepts() {
       const next = has.indexOf(feature) > -1 ? has.filter(x => x !== feature) : has.concat([feature]);
       try { applyOv(await call('hrSetDeptFeatures', { name, features: next })); toast(t('toast_dept_feat')); } catch (ex) { toast(errMsg(ex), 'err'); }
     } else if (r) {
-      const old = r.dataset.dren;
-      A.modal({
-        title: t('rename_dept_title'),
-        body: `<div class="field"><label for="rnName">${esc(t('f_dept_name'))}</label><input class="input" id="rnName" maxlength="40" value="${esc(old)}"></div>`,
-        actions: [
-          { label: t('btn_no'), cls: 'btn-soft' },
-          { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
-            const name = $('#rnName', ov).value.trim(); if (!name) return false;
-            try { applyOv(await call('hrRenameDept', { old, name })); toast(t('toast_dept_renamed')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
-          } }
-        ]
-      });
+      deptDialog(r.dataset.dren);
     } else if (d) {
       const name = d.dataset.ddel;
       if (!(await A.confirmDialog(t('confirm_del_dept', { name }), { danger: true }))) return;
@@ -331,12 +396,23 @@ function initDepts() {
 }
 
 /* ---------- job titles ---------- */
-function initTitles() {
-  $('#titleForm').addEventListener('submit', async e => {
-    e.preventDefault();
-    const name = $('#tName').value.trim(); if (!name) return;
-    try { applyOv(await call('hrAddTitle', { name })); $('#tName').value = ''; toast(t('toast_title_added')); } catch (ex) { toast(errMsg(ex), 'err'); }
+/* Adding a job title is a dialog too, opened from the button at the top of the page. */
+function titleDialog() {
+  A.modal({
+    title: t('btn_add_job'),
+    body: `<div class="field"><label for="tName">${esc(t('f_jobtitle'))}</label><input class="input" id="tName" maxlength="40" placeholder="${esc(t('ph_title_new'))}" autocomplete="off"></div>`,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
+        const name = $('#tName', ov).value.trim();
+        if (!name) { toast(t('err_MISSING'), 'err'); return false; }
+        try { applyOv(await call('hrAddTitle', { name })); toast(t('toast_title_added')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+      } }
+    ]
   });
+}
+function initTitles() {
+  $('#addTitleBtn').addEventListener('click', () => titleDialog());
   $('#titleList').addEventListener('click', async e => {
     const r = e.target.closest('[data-tren]'), d = e.target.closest('[data-tdel]');
     if (r) {
@@ -410,7 +486,7 @@ function attendanceRows(reqs, from, to) {
       const a = A.parseD(r.startDate), b = A.parseD(r.endDate);
       for (const x = new Date(a); x <= b; x.setDate(x.getDate() + 1)) {
         const day = A.isoDate(x);
-        if (A.CFG.WEEKEND.indexOf(x.getDay()) > -1 || (from && day < from) || (to && day > to)) continue;
+        if (A.restDays(data && data.deptRest, r.department).indexOf(x.getDay()) > -1 || (from && day < from) || (to && day > to)) continue;
         out.push([day, ...base, `1 ${t('u_days')}`]);
       }
     } else {
@@ -587,7 +663,7 @@ A.boot({
   roles: ['HR'],
   onReady(u) {
     me = u;
-    initAddForm(); initDepts(); initTitles();
+    initAddUser(); initDepts(); initTitles();
     $('#exportBtn').addEventListener('click', () => { if (data) openExport(); });
     $('#importBtn').addEventListener('click', () => { if (data) openImport(); });
     $('#uBody').addEventListener('click', onUserClick);

@@ -134,7 +134,8 @@ const I18N = {
     no_dept: 'من غير قسم', btn_edit_emp: 'عدّل البيانات', edit_emp_title: 'عدّل بيانات {name}', f_manager2: 'مدير تاني للموافقة (اختياري)',
     f_approval_depts: 'الأقسام اللي المدير بيشوف موظفيها وبيوافق على طلباتها', approval_hint: 'المدير بيشوف الموظفين المعيّنين عليه + موظفي الأقسام اللي بتختارها هنا بس، ومبيشوفش أي قسم تاني. وبيظهر في قايمة "المدير المباشر" لما تختار قسمه أو أي قسم اتحدد له.',
     f_email_optin: 'فعّل تنبيهات الإيميل ليه', appr_label: 'بيوافق على: {list}',
-    dept_title: 'الأقسام', dept_hint: 'القسم اختياري لأي موظف. تقدر تضيف وتعدّل وتمسح الأقسام من هنا.', ph_dept_new: 'اسم القسم الجديد', btn_add_dept: 'ضيف قسم',
+    dept_title: 'الأقسام', dept_hint: 'أيام العمل بتتظبط من نافذة القسم، واللي مالوش إعداد بياخد الإعداد العام.', ph_dept_new: 'اسم القسم الجديد', btn_add_dept: 'ضيف قسم', btn_add_job: 'ضيف وظيفة',
+    dept_add_title: 'ضيف قسم', dept_work_days: 'أيام العمل', dept_days_rest: 'أيام الراحة: {days}', dept_days_unset: 'مفيش إعداد محدد، القسم على الإعداد العام (راحة: {days})', dept_rest_chip: 'راحة: {days}', dept_rest_none: 'مفيش', dept_rest_hint_card: 'أيام العمل بتتحدد مع القسم في نافذة الإضافة أو التعديل، والراحة هي باقي الأيام. القسم اللي مالوش إعداد بياخد الإعداد العام.',
     rename_dept_title: 'غيّر اسم القسم', f_dept_name: 'اسم القسم', confirm_del_dept: 'هتمسح قسم {name}، والموظفين اللي فيه هيبقوا من غير قسم. متأكد؟',
     toast_dept_added: 'القسم اتضاف', toast_dept_renamed: 'اسم القسم اتعدّل', toast_dept_deleted: 'القسم اتمسح', toast_emp_saved: 'بيانات الموظف اتحفظت',
     flt_search: 'ابحث بالاسم أو الكود', flt_all_depts: 'كل الأقسام', flt_all_roles: 'كل الأدوار', flt_all_emps: 'كل الموظفين', flt_all_status: 'كل الحالات', flt_none: 'مفيش نتايج بالفلتر ده',
@@ -146,7 +147,7 @@ const I18N = {
     f_shift: 'الشيفت (مواعيد العمل)', no_shift: 'الشيفت الافتراضي', mgr_dept_none: 'مفيش مدير للقسم ده. حدده من بيانات المدير.',
     err_BAD_CODE: 'الكود لازم يكون حروف إنجليزي أو أرقام بس، وأقصى طول 20 خانة', err_CODE_EXISTS: 'الكود ده مستخدم عند موظف تاني', err_TITLE_EXISTS: 'الوظيفة دي موجودة قبل كده',
     err_BAD_TIME: 'راجع الوقت اللي كتبته', err_LAST_SHIFT: 'لازم يفضل شيفت واحد على الأقل',
-    title_title: 'الوظايف', title_hint: 'ضيف أو عدّل أو امسح الوظايف اللي بتظهر وإنت بتضيف موظف.', ph_title_new: 'وظيفة جديدة', btn_add_title: 'ضيف', rename_title_title: 'عدّل الوظيفة',
+    title_title: 'الوظايف', title_hint: 'الوظايف دي هي اللي بتظهر وإنت بتضيف موظف.', ph_title_new: 'وظيفة جديدة', btn_add_title: 'ضيف', rename_title_title: 'عدّل الوظيفة',
     confirm_del_title: 'هتمسح وظيفة {name}. الموظفين عليها هيبقوا من غير وظيفة. متأكد؟', toast_title_added: 'الوظيفة اتضافت', toast_title_renamed: 'الوظيفة اتعدّلت', toast_title_deleted: 'الوظيفة اتمسحت',
     mail_on: 'الإيميل شغّال', mail_off: 'التنبيهات مقفولة', mail_none: 'مفيش إيميل',
     maillog_title: 'سجل الإيميلات', maillog_hint: 'آخر الإيميلات اللي حاول النظام يبعتها. لو واحد فشل، السبب بيظهر جنبه.', th_time: 'الوقت', th_to: 'إلى', th_subject: 'الموضوع',
@@ -324,7 +325,8 @@ const I18N = {
     no_dept: 'No department', btn_edit_emp: 'Edit details', edit_emp_title: 'Edit {name}', f_manager2: 'Second approver (optional)',
     f_approval_depts: 'Departments this manager runs (approves requests for)', approval_hint: "A manager sees the employees assigned to him plus the employees of the departments you tick here, and nothing else. He appears in the manager list when you pick his own department or any department given to him.",
     f_email_optin: 'Turn on email alerts for them', appr_label: 'Approves: {list}',
-    dept_title: 'Departments', dept_hint: 'Department is optional for every employee. Add, rename or delete departments here.', ph_dept_new: 'New department name', btn_add_dept: 'Add department',
+    dept_title: 'Departments', dept_hint: 'Working days are set in the department dialog; a department with no setting uses the general one.', ph_dept_new: 'New department name', btn_add_dept: 'Add department', btn_add_job: 'Add job title',
+    dept_add_title: 'Add department', dept_work_days: 'Working days', dept_days_rest: 'Weekly rest: {days}', dept_days_unset: 'No setting yet: the department follows the general one (rest: {days})', dept_rest_chip: 'Rest: {days}', dept_rest_none: 'none', dept_rest_hint_card: 'Working days are set with the department in the add or edit dialog and the rest days are whatever is left. A department with no setting keeps the general one.',
     rename_dept_title: 'Rename department', f_dept_name: 'Department name', confirm_del_dept: 'Delete the {name} department? Its employees will have no department. Continue?',
     toast_dept_added: 'Department added', toast_dept_renamed: 'Department renamed', toast_dept_deleted: 'Department deleted', toast_emp_saved: 'Employee saved',
     flt_search: 'Search by name or ID', flt_all_depts: 'All departments', flt_all_roles: 'All roles', flt_all_emps: 'All employees', flt_all_status: 'All statuses', flt_none: 'No results for this filter',
@@ -336,7 +338,7 @@ const I18N = {
     f_shift: 'Shift (working hours)', no_shift: 'Default shift', mgr_dept_none: 'No manager is set for this department. Set it from the manager\'s edit screen.',
     err_BAD_CODE: 'Code must be English letters or digits only (up to 20)', err_CODE_EXISTS: 'This code already exists for another employee', err_TITLE_EXISTS: 'This job title already exists',
     err_BAD_TIME: 'Check the time you entered', err_LAST_SHIFT: 'At least one shift must remain',
-    title_title: 'Job titles', title_hint: 'Add, rename or delete the titles shown when adding an employee.', ph_title_new: 'New job title', btn_add_title: 'Add', rename_title_title: 'Rename job title',
+    title_title: 'Job titles', title_hint: 'These are the titles offered when you add an employee.', ph_title_new: 'New job title', btn_add_title: 'Add', rename_title_title: 'Rename job title',
     confirm_del_title: 'Delete the {name} title? Employees with it will have no title. Continue?', toast_title_added: 'Job title added', toast_title_renamed: 'Job title renamed', toast_title_deleted: 'Job title deleted',
     mail_on: 'Email on', mail_off: 'Alerts off', mail_none: 'No email',
     maillog_title: 'Email log', maillog_hint: 'The latest emails the system tried to send. Failures show the reason.', th_time: 'Time', th_to: 'To', th_subject: 'Subject',
@@ -503,15 +505,21 @@ function setLang(l) {
 const pad = n => String(n).padStart(2, '0');
 const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseD = s => new Date(s + 'T12:00:00');
-function workingDays(s, e) {
-  const H = (State.holidays || {});
+function workingDays(s, e, days) {
+  const H = (State.holidays || {}), rest = Array.isArray(days) ? days : CFG.WEEKEND;
   if (!s || !e) return 0;
   const a = parseD(s), b = parseD(e);
   if (isNaN(a) || isNaN(b) || b < a) return 0;
   let n = 0;
-  for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) if (!CFG.WEEKEND.includes(d.getDay()) && !H[isoDate(d)]) n++;
+  for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) if (!rest.includes(d.getDay()) && !H[isoDate(d)]) n++;
   return n;
 }
+/* Weekly rest days that apply to one department: its own setting when it has one, otherwise the general one. */
+const restDays = (map, dept) => {
+  const k = String(dept || ''), v = map && Object.prototype.hasOwnProperty.call(map, k) ? map[k] : null;
+  return Array.isArray(v) ? v : CFG.WEEKEND;
+};
+const dayName = (i, style) => new Date(2024, 0, 7 + Number(i)).toLocaleDateString(locale(), { weekday: style || 'long' });
 function hoursBetween(a, b) {
   if (!a || !b) return 0;
   const [h1, m1] = a.split(':').map(Number), [h2, m2] = b.split(':').map(Number);
@@ -945,7 +953,7 @@ function showImportResult(r) {
 window.App = {
   CFG, $, $$, esc, icon, t, call, cache, Session, State, boot, toast, modal, confirmDialog, errMsg, applyI18n, setBusy,
   labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, countUp, stagger, initTilt, fmtNum, fmtDur, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
-  workingDays, hoursBetween, monthKey, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX,
+  workingDays, restDays, dayName, hoursBetween, monthKey, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX,
   bg, watch,
   onLang: f => langListeners.push(f)
 };

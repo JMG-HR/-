@@ -60,6 +60,20 @@
             <button class="btn btn-soft btn-block" id="testBtn" type="button" data-i18n="btn_test_mail">ابعتلي إيميل تجريبي</button>
           </form>
         </section>
+
+        <!-- Fingerprint bridge pairing (HR only) -->
+        <section class="card reveal" data-tilt="3" id="fpCard" hidden>
+          <div class="card-h"><div style="display:flex;align-items:center;gap:12px"><div class="ico-chip" id="icoFp"></div><h3 data-i18n="fp_title">ربط البصمة</h3></div></div>
+          <p class="note" style="margin:0" data-i18n="fp_desc">كود الربط بيوصّل برنامج البصمة بالموقع ده. انسخه أو نزّل الملف وافتحه في البرنامج.</p>
+          <div class="field"><label for="fpCode" data-i18n="fp_code">كود الربط</label>
+            <textarea class="input" id="fpCode" rows="4" readonly dir="ltr" style="font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:vertical"></textarea></div>
+          <p class="note" id="fpMeta" style="margin:0"></p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-gold" id="fpCopy" type="button" data-i18n="fp_copy">انسخ الكود</button>
+            <button class="btn btn-soft" id="fpFile" type="button" data-i18n="fp_file">نزّل ملف الربط</button>
+            <button class="btn btn-soft" id="fpNew" type="button" data-i18n="fp_new">كود جديد</button>
+          </div>
+        </section>
       </div>
     </div>
   </main>

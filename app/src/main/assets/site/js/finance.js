@@ -21,7 +21,7 @@ function computeRows(src, mk) {
   src.users.filter(u => !dept || (u.department || '') === dept).forEach(u => {
     const sh = (src.shifts || []).find(s => s.id === u.shiftId) || (src.shifts || [])[0] || null;
     const r = PR.computeMonth({ user: u, month: mk, punches: pm[PR.codeKey(u.id)] || {}, requests: byUser(src.requests, u.id), advances: byUser(src.advances, u.id), shift: sh, payroll: src.payroll, holidays: hols,
-      weekend: A.CFG.WEEKEND, today: A.isoDate(new Date()), opts: { showOvertime: true, includeOvertime: inc, offsetLate: off } });
+      weekend: A.restDays(src.deptRest, u.department), today: A.isoDate(new Date()), opts: { showOvertime: true, includeOvertime: inc, offsetLate: off } });
     if (r.summary.salary > 0 || r.summary.hasData || r.summary.advanceDed || r.summary.transport) out.push({ u, S: r.summary });
   });
   return out;
@@ -79,7 +79,7 @@ async function load() {
 /* Excel export. The data is requested from financeExport, which repeats the finance permission check on the
    server and records who exported what; the button being visible is only a convenience. */
 async function exportSummary() {
-  if (typeof XLSX === 'undefined') { toast(t('err_NETWORK'), 'err'); return; }
+  try { await A.loadXLSX(); } catch (e) { toast(errMsg(e), 'err'); return; }
   const btn = $('#finExport'), label = btn.innerHTML;
   btn.disabled = true;
   try {

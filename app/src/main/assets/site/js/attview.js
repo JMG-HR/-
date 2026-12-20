@@ -15,7 +15,7 @@ function compute(data, opts) {
   const o = Object.assign({ showOvertime: true }, opts || {});
   const hols = (data.holidays || []).map(h => ({ date: h.date, name: holName(h) }));
   return PR.computeMonth({ user: data.user, month: data.month, punches: punchMap(data.punches), manual: manualMap(data.manual), requests: data.requests, advances: data.advances,
-    shift: shiftOf(data), payroll: data.payroll, holidays: hols, weekend: A.CFG.WEEKEND, today: A.isoDate(new Date()), opts: o });
+    shift: shiftOf(data), payroll: data.payroll, holidays: hols, weekend: Array.isArray(data.restDays) ? data.restDays : A.restDays(data.deptRest, (data.user || {}).department), today: A.isoDate(new Date()), opts: o });
 }
 function summaryHTML(S) {
   const c = t('cur');

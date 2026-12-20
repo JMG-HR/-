@@ -73,7 +73,7 @@ async function loadEmployee() {
   if (d.locks) locks = d.locks;
   adj = (d.adjustments || []).filter(a => a.code === sel.id && a.period === month);
   view = PR.computeMonth({ user: uu, month, punches: punchMap(d.punches, sel.id), manual: V.manualMap(d.manual), adjustments: adj, locked: lockedNow(), requests: reqsOf(d.requests, sel.id), advances: reqsOf(d.advances || [], sel.id), shift: shiftFor(sel), payroll: meta.payroll,
-    holidays: (d.holidays || []).map(h => ({ date: h.date, name: V.holName(h) })), weekend: A.CFG.WEEKEND, today: today(), opts: { showOvertime: true } });
+    holidays: (d.holidays || []).map(h => ({ date: h.date, name: V.holName(h) })), weekend: A.restDays(d.deptRest, uu.department), today: today(), opts: { showOvertime: true } });
   missions = reqsOf(d.requests, sel.id);
   renderEmployee();
 }
@@ -299,8 +299,8 @@ function initShifts() {
 }
 
 /* ---------- fingerprint file upload ---------- */
-function openUpload() {
-  if (typeof XLSX === 'undefined') { toast(t('err_NETWORK'), 'err'); return; }
+async function openUpload() {
+  try { await A.loadXLSX(); } catch (e) { toast(errMsg(e), 'err'); return; }
   let sheets = null, aoa = null, hdrRow = 0, parsed = null;
   const m = A.modal({
     title: t('up_title'),
@@ -397,8 +397,8 @@ function openUpload() {
 }
 
 /* ---------- payroll export ---------- */
-function openPayroll() {
-  if (typeof XLSX === 'undefined') { toast(t('err_NETWORK'), 'err'); return; }
+async function openPayroll() {
+  try { await A.loadXLSX(); } catch (e) { toast(errMsg(e), 'err'); return; }
   const users = meta.users.slice().sort((a, b) => nm(a).localeCompare(nm(b)));
   const depts = Array.from(new Set(users.map(u => u.department).filter(Boolean))).sort();
   const m = A.modal({
@@ -453,7 +453,7 @@ async function exportPayroll(ov) {
     const sumRows = [], detRows = [], tot = { salary: 0, days: 0, aa: 0, la: 0, lv: 0, amt: 0, net: 0, adv: 0, advLeft: 0, tr: 0, otm: 0, ot: 0 };
     users.forEach(u => {
       const r = PR.computeMonth({ user: u, month: mo, punches: pm[u.id], manual: V.manualMap(d.manual), requests: reqsOf(d.requests, u.id), advances: reqsOf(d.advances || [], u.id), shift: shiftOf(u), payroll: d.payroll, holidays: hols,
-        weekend: A.CFG.WEEKEND, today: today(), opts: { showOvertime: true, includeOvertime: incOT, offsetLate: offLate } });
+        weekend: A.restDays(d.deptRest, u.department), today: today(), opts: { showOvertime: true, includeOvertime: incOT, offsetLate: offLate } });
       const S = r.summary;
       if (!S.hasData && !S.leaveDays && !S.salary && !S.advanceDed && !S.transport) return;
       any = true;
@@ -508,6 +508,24 @@ A.boot({
     renderStatic(); renderLockBar();
     A.onLang(() => { renderStatic(); renderLockBar(); });
     loadMeta();
+
+    /* Live punches: the bridge on the office server writes straight into the sheet, so pull the open
+       employee again every 25 seconds while the page is visible and no dialog is open. */
+    const stamp = document.createElement('span');
+    stamp.id = 'liveStamp';
+    stamp.style.cssText = 'font-size:12px;color:#5B6572;margin-inline-start:10px;white-space:nowrap';
+    const mHost = $('#month');
+    if (mHost && mHost.parentNode) mHost.parentNode.appendChild(stamp);
+    const stampNow = () => {
+      if (!stamp) return;
+      const d = new Date();
+      const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
+      stamp.textContent = (A.State.lang === 'ar' ? 'آخر تحديث ' : 'Updated ') + hh + ':' + mm;
+    };
+    setInterval(() => {
+      if (document.hidden || !sel || document.querySelector('.overlay')) return;
+      Promise.resolve(loadEmployee()).then(stampNow).catch(() => {});
+    }, 25000);
   }
 });
 })();

@@ -42,11 +42,12 @@ function renderTable() {
 
 function renderChart() {
   if (!data) return;
+  const rest = (data.rules && Array.isArray(data.rules.restDays)) ? data.rules.restDays : A.CFG.WEEKEND;
   const yr = new Date().getFullYear(), per = Array(12).fill(0);
   data.requests.filter(r => r.type === 'Leave' && r.status === 'Approved').forEach(r => {
     const a = A.parseD(r.startDate), b = A.parseD(r.endDate);
     for (const d = new Date(a); d <= b; d.setDate(d.getDate() + 1)) {
-      if (d.getFullYear() === yr && !A.CFG.WEEKEND.includes(d.getDay())) per[d.getMonth()]++;
+      if (d.getFullYear() === yr && !rest.includes(d.getDay())) per[d.getMonth()]++;
     }
   });
   const ROWS = 8;
@@ -81,7 +82,7 @@ function syncForm() {
   $('#mAmtWrap').hidden = !$('#mExp').checked;
   const c = $('#calc');
   if (ty === 'Leave') {
-    const n = A.workingDays($('#lFrom').value, $('#lTo').value);
+    const n = A.workingDays($('#lFrom').value, $('#lTo').value, data && data.rules ? data.rules.restDays : null);
     c.textContent = n ? t('calc_days', { n }) : '';
   } else if (ty === 'Permission') {
     const h = A.hoursBetween($('#pFrom').value, $('#pTo').value);
