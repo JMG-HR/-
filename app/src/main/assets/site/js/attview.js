@@ -36,8 +36,8 @@ function rowsHTML(rows, showOT, editable, lockedReason) {
     const tag = r.manual ? `<span class="badge manual" title="${esc(r.note || '')}">${esc(t('att_manual'))}</span>` : '';
     const btn = editable ? `<button type="button" class="btn btn-soft btn-xs" data-day="${esc(r.date)}">${A.icon('edit', 13)}${esc(t('att_edit'))}</button>`
       : (lockedReason ? `<span class="badge locked" title="${esc(lockedReason)}">${esc(t('att_locked'))}</span>` : '');
-    return `<tr class="${r.manual ? 'is-manual' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first || '-')}</td><td class="num">${esc(r.last || '-')}</td>
-      <td class="times">${esc(r.times.join('  '))}</td><td class="num">${r.late ? fmtDur(r.late) : '-'}</td>
+    return `<tr class="${r.manual ? 'is-manual' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first ? A.fmtTime(r.first) : '-')}</td><td class="num">${esc(r.last ? A.fmtTime(r.last) : '-')}</td>
+      <td class="times">${esc(r.times.map(x => A.fmtTime(x)).join('  '))}</td><td class="num">${r.late ? fmtDur(r.late) : '-'}</td>
       <td><span class="badge d-${esc(r.status)}">${esc(t('d_' + r.status))}</span>${r.info && r.info !== 'beyond' ? `<span class="sm">${esc(r.info)}</span>` : ''}${tag}</td>
       ${showOT ? `<td class="num">${r.ot ? fmtDur(r.ot) : '-'}</td>` : ''}<td class="num">${r.ded ? fmtNum(r.ded) : '-'}</td><td class="num">${r.amount ? money(r.amount) : '-'}</td><td class="num">${btn}</td></tr>`;
   }).join('');

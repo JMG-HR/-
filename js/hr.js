@@ -19,7 +19,7 @@ function managersFor(dept, exclude, keep) {
 }
 const mgrOpts = (sel, dept, exclude) => opt('', t('none_opt'), !sel) + managersFor(dept, exclude, sel).map(m => opt(m.id, nm(m), m.id === sel)).join('');
 const titleOpts = sel => opt('', t('no_title'), !sel) + data.titles.map(x => opt(x, x, x === sel)).join('');
-const shiftOpts = sel => opt('', t('no_shift'), !sel) + data.shifts.map(s => opt(s.id, `${s.name} (${s.start} - ${s.end})`, s.id === sel)).join('');
+const shiftOpts = sel => opt('', t('no_shift'), !sel) + data.shifts.map(s => opt(s.id, `${s.name} (${A.fmtTime(s.start)} - ${A.fmtTime(s.end)})`, s.id === sel)).join('');
 // rebuild the two manager lists for a department, keeping the current choice only if it is still allowed
 function fillManagers(root, p1, p2, dept, exclude) {
   const s1 = $(p1, root), s2 = $(p2, root), v1 = s1.value, v2 = s2.value;
@@ -129,7 +129,7 @@ function renderMailLog() {
   if (!mailLog) return;
   $('#mlQuota').textContent = mailLog.quota != null ? t('quota_left', { n: mailLog.quota }) : '';
   $('#mlBody').innerHTML = mailLog.rows.length ? mailLog.rows.map((r, i) => {
-    const when = new Date(r.sentAt || r.createdAt).toLocaleString(A.locale(), { dateStyle: 'short', timeStyle: 'short' });
+    const when = new Date(r.sentAt || r.createdAt).toLocaleDateString(A.locale(), { dateStyle: 'short' }) + ' ' + A.fmtTime(new Date(r.sentAt || r.createdAt));
     return `<tr style="--i:${Math.min(i, 12)}"><td class="num">${esc(when)}</td><td style="direction:ltr;text-align:start">${esc(r.to)}</td><td>${esc(r.subject)}${r.error ? `<div class="mnote">${esc(r.error)}</div>` : ''}</td><td><span class="badge ml${esc(String(r.status).toLowerCase())}">${esc(t('ml_' + r.status))}</span></td></tr>`;
   }).join('') : `<tr><td colspan="4"><div class="empty">${esc(t('no_mail_log'))}</div></td></tr>`;
 }

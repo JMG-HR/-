@@ -505,6 +505,22 @@ function setLang(l) {
 
 /* ------------------------------------------------ date helpers */
 const pad = n => String(n).padStart(2, '0');
+/* A clock time the way it is written on paper: 12-hour with ص / م in Arabic, AM / PM in English.
+   Takes "HH:mm" from the server, or a Date / ISO stamp. Anything else comes back untouched. */
+function fmtTime(v) {
+  if (v === null || v === undefined || v === '') return '';
+  let h, m;
+  if (v instanceof Date) { h = v.getHours(); m = v.getMinutes(); }
+  else {
+    const s = String(v).trim();
+    if (/^\d{1,2}:\d{2}/.test(s)) { const p = s.split(':'); h = Number(p[0]); m = Number(p[1]); }
+    else { const d = new Date(s); if (isNaN(d.getTime())) return s; h = d.getHours(); m = d.getMinutes(); }
+  }
+  if (!(h >= 0 && h <= 23) || !(m >= 0 && m <= 59)) return String(v);
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  const ap = State.lang === 'ar' ? (h < 12 ? 'ص' : 'م') : (h < 12 ? 'AM' : 'PM');
+  return `${h12}:${pad(m)} ${ap}`;
+}
 const isoDate = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const parseD = s => new Date(s + 'T12:00:00');
 function workingDays(s, e, days) {
@@ -643,7 +659,7 @@ const badge = st => `<span class="badge ${esc(st)}">${esc(t('st_' + st))}</span>
 function describe(r) {
   let h;
   if (r.type === 'Leave') h = esc(t('det_leave', { from: r.startDate, to: r.endDate, n: fmtNum(r.duration) }));
-  else if (r.type === 'Permission') h = esc(t('det_perm', { date: r.startDate, from: r.startTime, to: r.endTime, n: fmtNum(r.duration) }));
+  else if (r.type === 'Permission') h = esc(t('det_perm', { date: r.startDate, from: fmtTime(r.startTime), to: fmtTime(r.endTime), n: fmtNum(r.duration) }));
   else if (r.type === 'Advance') h = esc(t('det_advance', { amount: fmtNum(r.amount), n: r.installments || 1 }));
   else {
     h = esc(t('det_mission', { dest: r.mission, date: r.startDate })) + `<span class="sm">${esc(r.needsExpenses ? (r.amount > 0 ? t('exp_amt', { amount: fmtNum(r.amount) }) : t('exp_yes')) : t('exp_no'))}</span>`;
@@ -824,7 +840,7 @@ function renderBell(panelOpen) {
   const dest = k => (k === 'new_request' ? (s.user.role === 'HR' ? 'hr' : 'manager') : 'employee');
   p.innerHTML = `<h4>${esc(t('notifications'))}</h4>` + (n.items.length ? n.items.map(i => {
     const txt = t('notif_' + i.kind, { who: nm(i, 'who'), type: typeLabel(i.type) });
-    const when = new Date(i.at).toLocaleString(locale(), { dateStyle: 'medium', timeStyle: 'short' });
+    const when = new Date(i.at).toLocaleDateString(locale(), { dateStyle: 'medium' }) + ' ' + fmtTime(new Date(i.at));
     return `<a class="notif" href="${dest(i.kind)}"><span class="ni ${esc(i.kind)}">${icon(i.kind === 'rejected' ? 'x' : i.kind === 'approved' ? 'check' : 'bell', 16)}</span><span>${esc(txt)}<small>${esc(when)}</small></span></a>`;
   }).join('') : `<div class="none">${esc(t('no_notifs'))}</div>`);
 }
@@ -954,7 +970,7 @@ function showImportResult(r) {
 
 window.App = {
   CFG, $, $$, esc, icon, t, call, cache, Session, State, boot, toast, modal, confirmDialog, errMsg, applyI18n, setBusy,
-  labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, countUp, stagger, initTilt, fmtNum, fmtDur, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
+  labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, countUp, stagger, initTilt, fmtNum, fmtDur, fmtTime, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
   workingDays, restDays, dayName, hoursBetween, monthKey, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX,
   bg, watch,
   onLang: f => langListeners.push(f)

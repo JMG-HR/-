@@ -23,7 +23,7 @@ function render() {
   const view = V.compute(data, { showOvertime: true }), sh = V.shiftOf(data);          // a manager sees overtime for his own team
   $('#pick').hidden = true; $('#empView').hidden = false;
   $('#empName').textContent = A.nm(data.user) + ' (' + data.user.id + ')';
-  $('#empMeta').textContent = [data.user.jobTitle, data.user.department, sh ? `${sh.name} ${sh.start} - ${sh.end}` : '', V.periodText(data.range)].filter(Boolean).join(' - ');
+  $('#empMeta').textContent = [data.user.jobTitle, data.user.department, sh ? `${sh.name} ${A.fmtTime(sh.start)} - ${A.fmtTime(sh.end)}` : '', V.periodText(data.range)].filter(Boolean).join(' - ');
   $('#sum').innerHTML = V.summaryHTML(view.summary);
   $('#noData').hidden = view.summary.hasData;
   $('#dayHead').innerHTML = V.dayHeader(true);

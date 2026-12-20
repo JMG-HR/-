@@ -9,7 +9,7 @@ function render() {
   if (!data) return;
   const view = V.compute(data, { showOvertime: false }), sh = V.shiftOf(data);       // overtime is never shown to the employee
   $('#empName').textContent = A.nm(data.user) + ' (' + data.user.id + ')';
-  $('#empMeta').textContent = [data.user.jobTitle, data.user.department, sh ? `${sh.name} ${sh.start} - ${sh.end}` : '', V.periodText(data.range)].filter(Boolean).join(' - ');
+  $('#empMeta').textContent = [data.user.jobTitle, data.user.department, sh ? `${sh.name} ${A.fmtTime(sh.start)} - ${A.fmtTime(sh.end)}` : '', V.periodText(data.range)].filter(Boolean).join(' - ');
   $('#sum').innerHTML = V.summaryHTML(view.summary);
   $('#noData').hidden = view.summary.hasData;
   $('#dayHead').innerHTML = V.dayHeader(false);

@@ -81,7 +81,7 @@ function renderEmployee() {
   if (!view || !sel) return;
   const S = view.summary, sh = shiftFor(sel);
   $('#empName').textContent = `${nm(sel)} (${sel.id})`;
-  $('#empMeta').textContent = [sel.jobTitle, sel.department, sh ? `${sh.name} ${sh.start} - ${sh.end}` : '', V.periodText(S.range)].filter(Boolean).join(' - ');
+  $('#empMeta').textContent = [sel.jobTitle, sel.department, sh ? `${sh.name} ${A.fmtTime(sh.start)} - ${A.fmtTime(sh.end)}` : '', V.periodText(S.range)].filter(Boolean).join(' - ');
   $('#sum').innerHTML = V.summaryHTML(S);
   $('#noData').hidden = S.hasData;
   const lk = lockedNow();
@@ -265,7 +265,7 @@ function initHolidays() {
 
 /* ---------- shifts ---------- */
 function renderShifts() {
-  $('#shifts').innerHTML = meta.shifts.map((s, i) => `<div class="shift-row"><div><b>${esc(s.name)}</b>${i === 0 ? ` <span class="hint">(${esc(t('no_shift'))})</span>` : ''}<div class="tm">${esc(s.start)} - ${esc(s.end)}</div></div>
+  $('#shifts').innerHTML = meta.shifts.map((s, i) => `<div class="shift-row"><div><b>${esc(s.name)}</b>${i === 0 ? ` <span class="hint">(${esc(t('no_shift'))})</span>` : ''}<div class="tm">${esc(A.fmtTime(s.start))} - ${esc(A.fmtTime(s.end))}</div></div>
     <div class="acts"><button class="btn btn-soft btn-xs" type="button" data-sedit="${esc(s.id)}" aria-label="${esc(t('edit_shift_title'))}">${icon('edit', 14)}${esc(t('edit_shift_title'))}</button><button class="btn btn-bad btn-xs" type="button" data-sdel="${esc(s.id)}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></div></div>`).join('');
   $('#addShift').innerHTML = icon('plus', 14) + esc(t('btn_add_shift'));
 }
@@ -520,7 +520,7 @@ A.boot({
       if (!stamp) return;
       const d = new Date();
       const hh = String(d.getHours()).padStart(2, '0'), mm = String(d.getMinutes()).padStart(2, '0');
-      stamp.textContent = (A.State.lang === 'ar' ? 'آخر تحديث ' : 'Updated ') + hh + ':' + mm;
+      stamp.textContent = (A.State.lang === 'ar' ? 'آخر تحديث ' : 'Updated ') + A.fmtTime(hh + ':' + mm);
     };
     setInterval(() => {
       if (document.hidden || !sel || document.querySelector('.overlay')) return;

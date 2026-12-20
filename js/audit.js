@@ -21,7 +21,7 @@ const ACT = {
 };
 let rows = [], act = '', q = '', timer = null;
 const actName = a => (ACT[State.lang] || ACT.ar)[a] || a;
-const when = s => { const d = String(s || ''); return d ? d.slice(0, 16).replace('T', ' ') : '-'; };
+const when = s => { const d = String(s || ''); if (!d) return '-'; const tm = A.fmtTime(d.slice(11, 16)); return d.slice(0, 10) + (tm ? ' ' + tm : ''); };
 
 function head() {
   $('#audHead').innerHTML = '<tr>' + ['audit_when', 'audit_action', 'audit_who', 'audit_target', 'audit_detail'].map(k => `<th>${esc(t(k))}</th>`).join('') + '</tr>';

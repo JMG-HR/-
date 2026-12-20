@@ -88,7 +88,7 @@ A.boot({
         const err = $('#defErr'), btn = $('#defBtn');
         const paint = d => {
           $('#defBal').value = d.defaults.annualBalance;
-          $('#defShift').innerHTML = d.shifts.map(s => `<option value="${esc(s.id)}"${s.id === d.defaults.shiftId ? ' selected' : ''}>${esc(s.name)} (${esc(s.start)} - ${esc(s.end)})</option>`).join('');
+          $('#defShift').innerHTML = d.shifts.map(s => `<option value="${esc(s.id)}"${s.id === d.defaults.shiftId ? ' selected' : ''}>${esc(s.name)} (${esc(A.fmtTime(s.start))} - ${esc(A.fmtTime(s.end))})</option>`).join('');
           $('#defPerm').value = d.permHours;
         };
         try { paint(await call('hrDefaults')); } catch (ex) { toast(errMsg(ex), 'err'); }
