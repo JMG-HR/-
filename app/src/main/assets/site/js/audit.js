@@ -10,13 +10,15 @@ const ACT = {
     financeExport: 'تصدير ملخص المالية', userAdd: 'إضافة موظف', userEdit: 'تغيير كود موظف', userSalary: 'تعديل مرتب',
     userRole: 'تغيير دور', userStatus: 'إيقاف / تفعيل حساب', userDelete: 'حذف موظف', passwordReset: 'تصفير كلمة سر',
     auditAccess: 'صلاحية سجل التعديلات', deptFeature: 'صلاحيات قسم', deptAdd: 'إضافة قسم', deptRename: 'تعديل قسم',
-    deptDelete: 'حذف قسم', shiftSave: 'حفظ شيفت', shiftDelete: 'حذف شيفت', empDefaults: 'افتراضيات الموظفين', deviceBind: 'ربط تليفون بالبصمة', deviceUnbind: 'إلغاء ربط تليفون'
+    deptDelete: 'حذف قسم', shiftSave: 'حفظ شيفت', shiftDelete: 'حذف شيفت', empDefaults: 'افتراضيات الموظفين', deviceBind: 'ربط تليفون بالبصمة', deviceUnbind: 'إلغاء ربط تليفون',
+    empDbSave: 'تعديل بيانات موظف', empDbImport: 'رفع بيانات من إكسل', empDbDoc: 'رفع ملف لموظف', empDbDocDelete: 'حذف ملف موظف'
   },
   en: {
     financeExport: 'Finance export', userAdd: 'Employee added', userEdit: 'Employee code changed', userSalary: 'Salary changed',
     userRole: 'Role changed', userStatus: 'Account frozen / active', userDelete: 'Employee deleted', passwordReset: 'Password reset',
     auditAccess: 'Audit log access', deptFeature: 'Department permissions', deptAdd: 'Department added', deptRename: 'Department renamed',
-    deptDelete: 'Department deleted', shiftSave: 'Shift saved', shiftDelete: 'Shift deleted', empDefaults: 'Employee defaults', deviceBind: 'Phone bound for fingerprint', deviceUnbind: 'Phone binding removed'
+    deptDelete: 'Department deleted', shiftSave: 'Shift saved', shiftDelete: 'Shift deleted', empDefaults: 'Employee defaults', deviceBind: 'Phone bound for fingerprint', deviceUnbind: 'Phone binding removed',
+    empDbSave: 'Employee record edited', empDbImport: 'Records imported from Excel', empDbDoc: 'Employee file uploaded', empDbDocDelete: 'Employee file deleted'
   }
 };
 let rows = [], act = '', q = '', timer = null;

@@ -50,6 +50,12 @@ const ICONS = {
   pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   wallet: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3"/><circle cx="16" cy="13.5" r="1.2"/>'
+,
+  id: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5 16.5a3.8 3.8 0 0 1 7 0"/><path d="M15 10h4M15 13.5h4"/>',
+  folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+  upload: '<path d="M12 20V8M7 12l5-5 5 5"/><path d="M4 4h16"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+  phone: '<path d="M7 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v3a2 2 0 0 1-2.2 2A17 17 0 0 1 5 5.2 2 2 0 0 1 7 3z"/>'
 };
 const icon = (n, s = 18) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
 const TYPE_ICON = { Leave: 'calendar', Permission: 'clock', Mission: 'pin', Advance: 'wallet' };
@@ -476,6 +482,74 @@ Object.assign(I18N.en, {
   pw_mismatch: "The two passwords do not match",
   test_fail: "We could not send the email: {err}",
 });
+
+/* ---- employee database page (Dec 20, 2026) ---- */
+Object.assign(I18N.ar, {
+  nav_database: 'داتا بيس الموظفين', db_sub: 'بيانات كل الموظفين وملفاتهم في مكان واحد.',
+  db_search_ph: 'دوّر بالاسم أو الكود أو الرقم القومي أو الموبايل', db_all_depts: 'كل الأقسام',
+  db_tpl: 'تحميل القالب', db_import: 'رفع بيانات من إكسل',
+  db_stat_all: 'الموظفين', db_stat_done: 'بياناتهم كاملة', db_stat_missing: 'ناقصة بيانات', db_stat_docs: 'ملفات مرفوعة',
+  db_group: '{n} موظف', db_no_dept: 'من غير قسم', db_empty: 'مفيش نتايج مطابقة للبحث.',
+  db_open: 'افتح الملف', db_col_name: 'الموظف', db_col_dept: 'القسم', db_col_title: 'المسمى الوظيفي', db_col_mobile: 'الموبايل', db_col_nid: 'الرقم القومي', db_col_docs: 'الملفات', db_col_state: 'البيانات',
+  db_state_ok: 'كاملة', db_state_part: 'ناقصة', db_state_none: 'من غير بيانات', db_orphan: 'مش في الحسابات',
+  db_sec_basic: 'البيانات الأساسية', db_sec_contact: 'بيانات الاتصال', db_sec_personal: 'البيانات الشخصية', db_sec_qual: 'المؤهل والخدمة العسكرية',
+  f_hire: 'تاريخ التعيين', f_mobile: 'رقم الموبايل', f_mobile2: 'رقم احتياطي', f_emergency: 'رقم الطوارئ', f_address: 'العنوان',
+  f_religion: 'الديانة', f_gender: 'الجنس', f_marital: 'الحالة الاجتماعية', f_nid: 'الرقم القومي', f_id_issue: 'تاريخ إصدار البطاقة',
+  f_id_expiry: 'تاريخ انتهاء البطاقة', f_birth: 'تاريخ الميلاد', f_qual: 'المؤهل', f_military: 'الموقف من الخدمة العسكرية',
+  g_male: 'ذكر', g_female: 'أنثى', r_muslim: 'الإسلام', r_christian: 'المسيحية', r_other: 'أخرى',
+  m_single: 'أعزب', m_married: 'متزوج', m_divorced: 'مطلق', m_widowed: 'أرمل',
+  mil_done: 'أدى الخدمة', mil_exempt: 'معفى', mil_postponed: 'مؤجل', mil_na: 'غير مطلوب',
+  db_nid_hint: '١٤ رقم. لو كتبته، تاريخ الميلاد والجنس بيتسجلوا لوحدهم.',
+  db_nid_bad: 'الرقم القومي لازم يكون ١٤ رقم.', db_id_expired: 'البطاقة منتهية', db_id_soon: 'بتنتهي قريب', db_days_left: 'فاضل {n} يوم',
+  db_docs: 'الملفات والصور', db_docs_hint: 'العقود والأوراق المسكان بتتخزن في درايف، في فولدر باسم كود الموظف.',
+  db_upload: 'ارفع ملفات', db_no_docs: 'مفيش ملفات مرفوعة للموظف ده.', db_doc_del_confirm: 'تشيل الملف ده من درايف؟',
+  db_doc_deleted: 'الملف اتشال', db_uploading: 'بيرفع {n} من {t}…', db_uploaded: 'الملفات اترفعت',
+  db_saved: 'البيانات اتحفظت', db_need_name: 'اكتب الاسم.',
+  db_imp_title: 'رفع بيانات من إكسل', db_imp_hint: 'نزّل القالب واملا الأعمدة، أو ارفع أي ملف فيه عمود للكود. الصفوف بتتطابق بالكود (أو بالاسم لو مفيش كود).',
+  db_imp_file: 'ملف الإكسل', db_imp_rows: 'الصفوف اللي هتتسجل: {n}', db_imp_done: 'اتسجل {s} موظف',
+  db_imp_skip: 'اتخطى {n} صف', db_imp_nomatch: 'الصفوف دي مفيش موظف مطابق ليها: {list}',
+  db_imp_sheet: 'الورقة', db_imp_map: 'الأعمدة', db_imp_go: 'سجّل البيانات',
+  db_col_code: 'كود الموظف', db_col_department: 'القسم', db_col_jobtitle: 'المسمى الوظيفي', db_col_email: 'الإيميل',
+  db_col_mobile: 'الموبايل', db_col_mobile2: 'رقم احتياطي', db_col_emergency: 'رقم الطوارئ', db_col_address: 'العنوان',
+  db_col_religion: 'الديانة', db_col_gender: 'الجنس', db_col_marital: 'الحالة الاجتماعية', db_col_nid: 'الرقم القومي',
+  db_col_issue: 'تاريخ الإصدار', db_col_expiry: 'تاريخ الانتهاء', db_col_birth: 'تاريخ الميلاد', db_col_qual: 'المؤهل', db_col_military: 'الخدمة العسكرية', db_col_hire: 'تاريخ التعيين',
+  err_BAD_NID: 'الرقم القومي لازم يكون ١٤ رقم', err_BAD_DATE: 'في تاريخ مش مظبوط. اكتبه كده: 2026-12-20', err_FILE_BIG: 'الملف كبير. أقصى حجم ١٠ ميجا للملف الواحد',
+  err_BAD_FILE: 'نوع الملف ده مش مسموح. ارفع صورة أو PDF أو ملف وورد أو إكسل',
+  err_DRIVE: 'مش قادر أوصل لدرايف. لازم تدّي صلاحية Drive للسكربت: افتح Apps Script ووافق على الصلاحيات، وبعدين جرّب تاني'
+});
+Object.assign(I18N.en, {
+  nav_database: 'Employee database', db_sub: 'Every employee record and file in one place.',
+  db_search_ph: 'Search by name, code, national ID or mobile', db_all_depts: 'All departments',
+  db_tpl: 'Download the form', db_import: 'Import from Excel',
+  db_stat_all: 'Employees', db_stat_done: 'Complete records', db_stat_missing: 'Missing data', db_stat_docs: 'Files uploaded',
+  db_group: '{n} employees', db_no_dept: 'No department', db_empty: 'Nothing matches that search.',
+  db_open: 'Open record', db_col_name: 'Employee', db_col_dept: 'Department', db_col_title: 'Job title', db_col_mobile: 'Mobile', db_col_nid: 'National ID', db_col_docs: 'Files', db_col_state: 'Record',
+  db_state_ok: 'Complete', db_state_part: 'Incomplete', db_state_none: 'No record', db_orphan: 'Not in the accounts',
+  db_sec_basic: 'Basic details', db_sec_contact: 'Contact', db_sec_personal: 'Personal details', db_sec_qual: 'Qualification and military service',
+  f_hire: 'Hire date', f_mobile: 'Mobile number', f_mobile2: 'Backup number', f_emergency: 'Emergency number', f_address: 'Address',
+  f_religion: 'Religion', f_gender: 'Gender', f_marital: 'Marital status', f_nid: 'National ID', f_id_issue: 'ID issue date',
+  f_id_expiry: 'ID expiry date', f_birth: 'Date of birth', f_qual: 'Qualification', f_military: 'Military service status',
+  g_male: 'Male', g_female: 'Female', r_muslim: 'Islam', r_christian: 'Christianity', r_other: 'Other',
+  m_single: 'Single', m_married: 'Married', m_divorced: 'Divorced', m_widowed: 'Widowed',
+  mil_done: 'Served', mil_exempt: 'Exempt', mil_postponed: 'Postponed', mil_na: 'Not required',
+  db_nid_hint: '14 digits. Once typed, the date of birth and gender fill themselves.',
+  db_nid_bad: 'The national ID must be 14 digits.', db_id_expired: 'ID expired', db_id_soon: 'Expires soon', db_days_left: '{n} days left',
+  db_docs: 'Files and photos', db_docs_hint: 'Scanned contracts and papers are stored in Drive, in a folder named after the employee code.',
+  db_upload: 'Upload files', db_no_docs: 'No files uploaded for this employee yet.', db_doc_del_confirm: 'Remove this file from Drive?',
+  db_doc_deleted: 'File removed', db_uploading: 'Uploading {n} of {t}…', db_uploaded: 'Files uploaded',
+  db_saved: 'Record saved', db_need_name: 'Type a name.',
+  db_imp_title: 'Import from Excel', db_imp_hint: 'Download the form and fill it in, or upload any file with an employee-code column. Rows match on the code (or on the name when there is no code).',
+  db_imp_file: 'Excel file', db_imp_rows: 'Rows to save: {n}', db_imp_done: '{s} records saved',
+  db_imp_skip: '{n} rows skipped', db_imp_nomatch: 'These rows match no employee: {list}',
+  db_imp_sheet: 'Sheet', db_imp_map: 'Columns', db_imp_go: 'Save the records',
+  db_col_code: 'Employee code', db_col_department: 'Department', db_col_jobtitle: 'Job title', db_col_email: 'Email',
+  db_col_mobile: 'Mobile', db_col_mobile2: 'Backup number', db_col_emergency: 'Emergency number', db_col_address: 'Address',
+  db_col_religion: 'Religion', db_col_gender: 'Gender', db_col_marital: 'Marital status', db_col_nid: 'National ID',
+  db_col_issue: 'Issue date', db_col_expiry: 'Expiry date', db_col_birth: 'Date of birth', db_col_qual: 'Qualification', db_col_military: 'Military service', db_col_hire: 'Hire date',
+  err_BAD_NID: 'The national ID must be 14 digits', err_BAD_DATE: 'One of the dates is not valid. Write it as 2026-12-20', err_FILE_BIG: 'That file is too big. The limit is 10 MB per file',
+  err_BAD_FILE: 'That file type is not allowed. Upload an image, PDF, Word or Excel file',
+  err_DRIVE: 'Drive is not reachable. Give the script the Drive permission: open Apps Script, approve the permissions, then try again'
+});
 ;
 
 const State = {
@@ -772,6 +846,7 @@ function navItems(user) {
   a.push(['employee', 'home', 'nav_employee']);
   a.push(['mypay', 'wallet', 'nav_mypay']);
   if (role === 'HR') a.push(['attendance', 'clock', 'nav_attendance']);
+  if (role === 'HR') a.push(['database', 'id', 'nav_database']);                    // the employee database: HR only
   if (role === 'HR' || user.canFinance) a.push(['finance', 'wallet', 'nav_finance']);       // directly under attendance
   if (user.canAudit) a.push(['audit', 'clock', 'nav_audit']);                          // who changed what: HR, or anybody HR granted it
   if (user.owner) a.push(['brand', 'sliders', 'nav_brand']);                           // company identity: visible to the hidden owner account only

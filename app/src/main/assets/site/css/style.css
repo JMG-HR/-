@@ -824,3 +824,22 @@ tr.is-manual td { background: rgba(var(--gold-rgb), .045); }
 /* employees table: ten rows at a time, the next ten load as you scroll */
 .tbl tr.u-more td { padding: 16px 12px; }
 .tbl tr.u-more .u-more-t { display: block; text-align: center; font-size: 12.5px; color: var(--muted); }
+
+/* ------------------------------------------------ employee database (Dec 20, 2026) */
+.db-group + .db-group { margin-top: 18px; }
+.db-count { display: inline-flex; align-items: center; gap: 5px; margin-inline-start: 10px; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); font-size: 12.5px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.db-group tbody tr[data-open] { cursor: pointer; }
+.db-group tbody tr[data-open]:focus-visible { outline: 2px solid var(--gold); outline-offset: -2px; }
+.badge .ic { width: 13px; height: 13px; margin-inline-end: 2px; }
+.badge .ic::before { content: none; }
+.db-docs { display: grid; gap: 8px; }
+.db-doc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); flex-wrap: wrap; }
+.db-doc-ic { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border-radius: 11px; background: rgba(var(--gold-rgb), .16); color: var(--gold-2); }
+[data-theme="dark"] .db-doc-ic { color: var(--gold); }
+.db-doc-t { display: grid; min-width: 0; flex: 1 1 140px; }
+.db-doc-t b { font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db-doc-t small { font-size: 12px; color: var(--muted); }
+.db-doc .btn { flex: none; }
+.db-files { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--gold-2); font-variant-numeric: tabular-nums; }
+[data-theme="dark"] .db-files { color: var(--gold); }
+.db-group .card-h h3 { display: flex; align-items: baseline; gap: 8px; }

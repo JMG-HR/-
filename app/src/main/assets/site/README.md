@@ -5,15 +5,20 @@
 ## الملفات
 
 ```
-index.html  employee.html  mypay.html  manager.html  team.html  hr.html  attendance.html  finance.html  brand.html  settings.html
+index.html  employee.html  mypay.html  manager.html  team.html  hr.html  attendance.html  database.html  finance.html  brand.html  settings.html
 logo.png        لوجو بالكتابة البيضا (السايدبار وصفحة الدخول والإيميل)
 logo-dark.png   لوجو بالكتابة السودا
 logo-icon.png   أيقونة التبويب
 css/style.css
 js/config.js    <- هنا بتحط رابط الـ API
-js/brand.js  js/core.js  payroll.js  attview.js  login.js  employee.js  mypay.js  manager.js  team.js  hr.js  attendance.js  finance.js  brandadmin.js  settings.js
+js/brand.js  js/core.js  payroll.js  attview.js  login.js  employee.js  mypay.js  manager.js  team.js  hr.js  attendance.js  database.js  finance.js  brandadmin.js  settings.js
 apps-script/Code.gs  appsscript.json   <- كود الـ Backend (بيتحط في جوجل مش في GitHub)
 ```
+
+> **صلاحية جديدة:** صفحة «داتا بيس الموظفين» بترفع ملفات الموظفين على **Google Drive** (فولدر لكل كود موظف).
+> أول مرة ترفع ملف بعد ما تحط الـ Code.gs الجديد، جوجل هيطلب منك توافق على صلاحية Drive. لو رفضت،
+> الصفحة هتشتغل عادي بس الرفع هيرجع برسالة `err_DRIVE`. عشان تفكها: Apps Script > Project Settings >
+> تعمل Deploy جديد وتوافق على الصلاحيات، أو تشغّل `setup()` من المحرر وتوافق.
 
 ## التركيب خطوة بخطوة
 
