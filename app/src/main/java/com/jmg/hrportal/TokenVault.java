@@ -7,13 +7,16 @@ import androidx.security.crypto.EncryptedSharedPreferences;
 import androidx.security.crypto.MasterKey;
 
 /**
- * Stores the portal session (token + user) encrypted, so the fingerprint screen can unlock it
- * without asking for the password again. Falls back to plain preferences if the keystore is
+ * Stores the phone's binding to one employee encrypted, so the fingerprint screen can open the
+ * portal without asking for the password. Falls back to plain preferences if the keystore is
  * unavailable, so the app never crashes on launch.
+ *
+ * KEY_DEVICE holds {deviceId, deviceToken, userId}. The token is only good for asking the server
+ * for a session; it is not a session itself, and the server keeps only its hash.
  */
 final class TokenVault {
 
-    static final String KEY_SESSION = "session";
+    static final String KEY_DEVICE = "device";
     private static final String FILE = "jmg_vault";
 
     private TokenVault() { }

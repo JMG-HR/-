@@ -4,5 +4,6 @@
     <string name="press_back_again">اضغط رجوع مرة تانية للخروج من البرنامج</string>
     <string name="bio_title">الدخول ببصمة الإصبع</string>
     <string name="bio_subtitle">حط صباعك على المستشعر لفتح بوابة JMG</string>
+    <string name="bio_cancel">استخدم الباسورد</string>
     <string name="download_blob">التحميل ده بيشتغل من المتصفح. لو محتاج ملف Excel حمّله من الموقع.</string>
 </resources>

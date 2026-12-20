@@ -141,7 +141,7 @@ function visibleUsers() {
   return data.users.filter(u => (!uf.dept || u.department === uf.dept) && (!uf.role || u.role === uf.role) && (!q || [u.name, u.nameAr, u.nameEn, u.id].some(x => String(x || '').toLowerCase().indexOf(q) > -1)));
 }
 const U_PAGE = 10;                                    // rows per batch: the next ten load as you scroll
-let uShown = U_PAGE, uIO = null;
+let uShown = U_PAGE, uIO = null, uIORoot;
 
 function userRowHTML(u, i) {
     const self = u.id === me.id, frozen = u.status === 'Frozen';
@@ -189,11 +189,24 @@ function growUsers() {                                                    // app
   renderBulk(all.slice(0, uShown), all.length);
   watchMore();
 }
+function scrollRootOf(el) {                          // whichever element actually scrolls around the sentinel
+  for (let n = el.parentElement; n && n !== document.documentElement; n = n.parentElement) {
+    const st = getComputedStyle(n);
+    if (/(auto|scroll|overlay)/.test(st.overflowY) && n.scrollHeight > n.clientHeight + 1) return n;
+  }
+  return null;                                       // null = the page itself
+}
 function watchMore() {
   const el = document.getElementById('uMore');
   if (!el || typeof IntersectionObserver === 'undefined') return;         // no observer: the scroll listener in onReady does it
-  if (!uIO) uIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) growUsers(); }); }, { rootMargin: '240px 0px' });
-  uIO.disconnect(); uIO.observe(el);
+  const root = scrollRootOf(el);
+  if (!uIO || uIORoot !== root) {                    // the scroller changed (a filter, a resize): rebuild the observer on it
+    if (uIO) uIO.disconnect();
+    uIO = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) growUsers(); }); }, { root: root, rootMargin: '240px 0px' });
+    uIORoot = root;
+  }
+  uIO.disconnect();
+  uIO.observe(el);
 }
 function renderBulk(rows, total) {
   const bar = $('#bulkBar'), n = selected.size, selectable = (rows || []).filter(u => u.id !== me.id);
@@ -749,10 +762,12 @@ A.boot({
     $('#uQ').addEventListener('input', e => { uf.q = e.target.value; resetUsers(); });
     $('#uDept').addEventListener('change', e => { uf.dept = e.target.value; resetUsers(); });
     $('#uRole').addEventListener('change', e => { uf.role = e.target.value; resetUsers(); });
-    window.addEventListener('scroll', () => {                   // a second trigger for old WebViews and for any scroll the observer misses
+    // Every scroller on the page, not just the window: the event is captured at the document, so a scroll
+    // inside any container counts too, and the sentinel is measured against the viewport either way.
+    document.addEventListener('scroll', () => {
       const el = document.getElementById('uMore');
       if (el && el.getBoundingClientRect().top < (window.innerHeight || 0) + 240) growUsers();
-    }, { passive: true });
+    }, { passive: true, capture: true });
     $('#rEmp').addEventListener('change', e => { rf.emp = e.target.value; renderRequests(); });
     $('#rDept').addEventListener('change', e => { rf.dept = e.target.value; renderRequests(); });
     $('#rStat').addEventListener('change', e => { rf.status = e.target.value; renderRequests(); });
