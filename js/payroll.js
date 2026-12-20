@@ -201,7 +201,9 @@ function computeMonth(o) {
   const ADJ = o.adjustments || [];                                   // named payroll adjustments (bonus, penalty, advance, correction)
   const MAN = o.manual || {};                                          // days HR typed in by hand: { 'YYYY-MM-DD': { in, out, status, late, note } }
   const COVER = o.permCover || {};
-  const AO = P.autoOut || {}, autoCloseOn = AO.on !== false, autoCloseAt = AO.time || '00:00';   // a day with a check-in and no check-out closes itself                                     // minutes of each day's lateness the permission balance pays for (computed on the server)                                          // days HR typed in by hand: { 'YYYY-MM-DD': { in, out, status, late, note } }
+  const AO = P.autoOut || {}, autoCloseOn = AO.on !== false, autoCloseAt = AO.time || '00:00';
+  const AOP = AO.penalty || {}, penOn = AOP.on !== false, penTiers = (AOP.tiers || []).slice().sort((a, b) => b.after - a.after);
+  let forgotN = 0;                                                   // how many forgotten punches so far in this month   // a day with a check-in and no check-out closes itself                                     // minutes of each day's lateness the permission balance pays for (computed on the server)                                          // days HR typed in by hand: { 'YYYY-MM-DD': { in, out, status, late, note } }
   const hasData = Object.keys(o.punches).some(d => d >= R.from && d <= R.to) || Object.keys(MAN).some(d => d >= R.from && d <= R.to);
   const leave = {}, mission = {}, perm = {}, missionInfo = {};
   let transport = 0;
@@ -229,7 +231,7 @@ function computeMonth(o) {
   const total = o.user.annualBalance === undefined || o.user.annualBalance === null ? Infinity : Number(o.user.annualBalance);
   let leaveUsed = Number(o.user.leaveBefore) || 0;
   const rows = [];
-  const S = { salary, rate: r2(rate), basis, present: 0, absent: 0, leave: 0, late: 0, lateDays: 0, leaveDays: 0, absentDays: 0, leaveBeyond: 0, deductDays: 0, deductAmount: 0, net: salary, hasData, working,
+  const S = { salary, rate: r2(rate), basis, present: 0, absent: 0, leave: 0, late: 0, lateDays: 0, leaveDays: 0, absentDays: 0, leaveBeyond: 0, forgot: 0, forgotDays: 0, deductDays: 0, deductAmount: 0, net: salary, hasData, working,
     transport: r2(transport), advanceDed: r2(advanceDed), advanceLeft: r2(advanceLeft), overtimeMin: 0, overtimeAmount: 0, lateMin: 0, permCoverMin: 0, holidays: 0 };
   eachDate(R.from, R.to, (date, dow) => {
     const off = weekend.indexOf(dow) > -1, h = hol[date], man = MAN[date] || null;
@@ -272,18 +274,27 @@ function computeMonth(o) {
     else if (!hasData) status = 'nodata';
     else if (date < o.today) { status = 'absent'; ded = absentD; S.absent++; S.absentDays += absentD; }
     else status = 'pending';
+    /* a forgotten punch costs what the rule says for this occurrence in the month: the first one may be a
+       quarter day, the fifth a whole one. It is added to the same deduction column the day already has. */
+    let pen = 0;
+    if (autoOut && penOn) {
+      forgotN++; S.forgot++;
+      const pt = penTiers.find(x => forgotN >= x.after);
+      if (pt && pt.days > 0) { pen = pt.days; ded += pen; S.forgotDays += pen; }
+    }
     S.deductDays += ded; S.overtimeMin += ot; S.overtimeAmount += otAmt; S.lateMin += late; S.permCoverMin += cover;
-    rows.push({ date, dow, status, first, last, times, late, autoOut, permCover: cover, ded: r2(ded), amount: r2(ded * rate), info, ot, otAmount: otAmt, manual: !!man, note: man ? (man.note || '') : '' });
+    rows.push({ date, dow, status, first, last, times, late, autoOut, pen: r2(pen), forgotN, permCover: cover, ded: r2(ded), amount: r2(ded * rate), info, ot, otAmount: otAmt, manual: !!man, note: man ? (man.note || '') : '' });
   });
   S.deductDays = r2(S.deductDays); S.lateDays = r2(S.lateDays); S.leaveDays = r2(S.leaveDays); S.absentDays = r2(S.absentDays);
   S.absentAmount = r2(S.absentDays * rate); S.lateAmount = r2(S.lateDays * rate); S.leaveAmount = r2(S.leaveDays * rate);
+  S.forgotDays = r2(S.forgotDays); S.forgotAmount = r2(S.forgotDays * rate);
   S.overtimeAmount = r2(S.overtimeAmount);
   // overtime options (chosen when the payroll is produced): add it to pay or not, and whether lateness is paid back out of it
   const include = showOT && (opts.includeOvertime !== undefined ? opts.includeOvertime : OT.includeInPayroll !== false);
   const offset = include && (opts.offsetLate !== undefined ? opts.offsetLate : !!OT.offsetLate);
   S.lateEff = offset ? r2(Math.max(0, S.lateAmount - S.overtimeAmount)) : S.lateAmount;
   S.overtimeEff = include ? (offset ? r2(Math.max(0, S.overtimeAmount - S.lateAmount)) : S.overtimeAmount) : 0;
-  S.deductAmount = r2(S.absentAmount + S.lateEff + S.leaveAmount);                    // total penalties actually taken from the salary
+  S.deductAmount = r2(S.absentAmount + S.lateEff + S.leaveAmount + S.forgotAmount);                    // total penalties actually taken from the salary
   // named adjustments: the only way to correct a month that is already closed, so nothing is silently rewritten
   let adjBonus = 0, adjPenalty = 0, adjAdvance = 0, adjCorrection = 0;
   ADJ.forEach(a => { const amt = Math.abs(Number(a.amount) || 0); if (a.type === 'bonus') adjBonus += amt; else if (a.type === 'penalty') adjPenalty += amt; else if (a.type === 'advance') adjAdvance += amt; else adjCorrection += amt; });

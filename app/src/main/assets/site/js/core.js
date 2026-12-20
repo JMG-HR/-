@@ -84,6 +84,8 @@ const I18N = {
     att_auto_out: 'نسيان بصمة', att_auto_out_tip: 'مفيش بصمة خروج لليوم ده، فالنظام قفله لوحده. الخروج ده مش بيدخل في حساب الإضافي',
     autoclose_title: 'قفل اليوم بدون بصمة خروج', autoclose_hint: 'لو الموظف سجّل حضوره ونسي الخروج، اليوم بيتقفل لوحده وبيتسجل خروجه بالوقت اللي تحت. الخروج ده مش بيتحسب أوفر تايم.',
     f_ao_time: 'وقت القفل', f_ao_on: 'مفعّل',
+    pen_title: 'جزاء نسيان البصمة', pen_hint: 'اليوم اللي بيتقفل لوحده بيتحسب عليه الجزاء ده. المستويات بالعدد في الشهر: أول نسيان، ومن كام نسيان يزيد.',
+    f_pen_on: 'مفعّل (بيتخصم من المرتب)', pen_after: 'من', pen_times: 'نسيان في الشهر', att_pen_badge: 'جزاء {n} يوم', sum_forgot: 'نسيان بصمة',
     att_need_time: 'اكتب وقت حضور أو انصراف، أو اختار "غايب".', att_saved: 'اليوم اتعدل', att_deleted: 'التعديل اليدوي اتشال',
     att_delete: 'امسح التعديل', att_delete_confirm: 'تمسح التعديل اليدوي وترجع لبيانات البصمة؟', th_edit: 'تعديل',
     loading: 'بيحمّل…', btn_close: 'اقفل', btn_no: 'لأ، رجوع', btn_yes: 'أيوه، كمّل', btn_save: 'حفظ', btn_copy: 'انسخ', copied: 'اتنسخ',
@@ -153,7 +155,7 @@ const I18N = {
     ex_split: 'قسّم البيانات بالشهور (شيت لكل شهر)', btn_download: 'نزّل الملف', ex_empty: 'مفيش بيانات في الاختيار ده',
 
 
-    nav_attendance: 'الحضور والمرتبات', f_jobtitle: 'الوظيفة', no_title: 'من غير وظيفة', f_code: 'كود الموظف (اختياري)', ph_code: 'سيبه فاضي وهنولّد كود', f_salary: 'المرتب الشهري (ج.م)',
+    nav_attendance: 'الحضور والمرتبات', nav_rules: 'قواعد العمل', rules_sub: 'كل قواعد الحضور والمرتب في مكان واحد. أي تغيير هنا بيسري على كل الصفحات.', f_jobtitle: 'الوظيفة', no_title: 'من غير وظيفة', f_code: 'كود الموظف (اختياري)', ph_code: 'سيبه فاضي وهنولّد كود', f_salary: 'المرتب الشهري (ج.م)',
     f_shift: 'الشيفت (مواعيد العمل)', no_shift: 'الشيفت الافتراضي', mgr_dept_none: 'مفيش مدير للقسم ده. حدده من بيانات المدير.',
     err_BAD_CODE: 'الكود لازم يكون حروف إنجليزي أو أرقام بس، وأقصى طول 20 خانة', err_CODE_EXISTS: 'الكود ده مستخدم عند موظف تاني', err_TITLE_EXISTS: 'الوظيفة دي موجودة قبل كده',
     err_BAD_TIME: 'راجع الوقت اللي كتبته', err_LAST_SHIFT: 'لازم يفضل شيفت واحد على الأقل',
@@ -280,6 +282,8 @@ const I18N = {
     att_auto_out: 'forgot checkout', att_auto_out_tip: 'No checkout punch for this day, so the system closed it. That checkout never counts as overtime',
     autoclose_title: 'Closing a day with no checkout', autoclose_hint: 'If he checked in and forgot to check out, the day closes on its own and the checkout is recorded at the time below. That checkout never counts as overtime.',
     f_ao_time: 'Close time', f_ao_on: 'On',
+    pen_title: 'Forgotten-punch penalty', pen_hint: 'A day that closed itself costs this. The levels count the forgets in the month: the first one, and from how many it goes up.',
+    f_pen_on: 'On (deducted from the salary)', pen_after: 'From', pen_times: 'forgets in the month', att_pen_badge: '{n} day penalty', sum_forgot: 'Forgotten punch',
     att_need_time: 'Enter a time in or out, or pick "absent".', att_saved: 'Day updated', att_deleted: 'Manual correction removed',
     att_delete: 'Delete correction', att_delete_confirm: 'Delete the manual correction and go back to the device record?', th_edit: 'Edit',
     loading: 'Loading…', btn_close: 'Close', btn_no: 'No, go back', btn_yes: 'Yes, continue', btn_save: 'Save', btn_copy: 'Copy', copied: 'Copied',
@@ -349,7 +353,7 @@ const I18N = {
     ex_split: 'Split data by month (one sheet per month)', btn_download: 'Download file', ex_empty: 'No data for this selection',
 
 
-    nav_attendance: 'Attendance & payroll', f_jobtitle: 'Job title', no_title: 'No job title', f_code: 'Employee code (optional)', ph_code: 'Leave empty to auto-generate', f_salary: 'Monthly salary (EGP)',
+    nav_attendance: 'Attendance & payroll', nav_rules: 'Work rules', rules_sub: 'Every attendance and payroll rule in one place. A change here applies everywhere.', f_jobtitle: 'Job title', no_title: 'No job title', f_code: 'Employee code (optional)', ph_code: 'Leave empty to auto-generate', f_salary: 'Monthly salary (EGP)',
     f_shift: 'Shift (working hours)', no_shift: 'Default shift', mgr_dept_none: 'No manager is set for this department. Set it from the manager\'s edit screen.',
     err_BAD_CODE: 'Code must be English letters or digits only (up to 20)', err_CODE_EXISTS: 'This code already exists for another employee', err_TITLE_EXISTS: 'This job title already exists',
     err_BAD_TIME: 'Check the time you entered', err_LAST_SHIFT: 'At least one shift must remain',
@@ -505,12 +509,19 @@ Object.assign(I18N.ar, {
   db_upload: 'ارفع ملفات', db_no_docs: 'مفيش ملفات مرفوعة للموظف ده.', db_doc_del_confirm: 'تشيل الملف ده من درايف؟',
   db_doc_deleted: 'الملف اتشال', db_uploading: 'بيرفع {n} من {t}…', db_uploaded: 'الملفات اترفعت',
   db_saved: 'البيانات اتحفظت', db_need_name: 'اكتب الاسم.',
+  db_add: 'أضف موظف', db_link_ok: 'السجل ده مربوط بحساب {code} — نفس الكود هو الرابط.', db_link_none: 'السجل ده كوده مش موجود في الحسابات. بياناته وملفاته محفوظة، وبيتربط لوحده أول ما يبقى فيه حساب بنفس الكود.',
+  db_link_btn: 'اربطه بموظف', db_link_title: 'اربط السجل بموظف', db_link_hint: 'السجل كوده {code} ومفيش حساب بيه. اختار الموظف اللي السجل ده بتاعه، وهينقل بكوده وملفاته على طول.',
+  db_link_do: 'اربط', db_linked: 'السجل اتربط بالموظف', db_link_nofree: 'كل الموظفين عندهم سجلات بالفعل.', db_add_code_hint: 'سيبه فاضي وهنولّد كود جديد. لو كتبت كود موجود، هيفتح ملف الموظف ده بدل ما يعمل واحد جديد.',
+  db_creds_title: 'الموظف اتعمل', db_creds_hint: 'الكود والباسورد بتوع الدخول. الباسورد بيبان هنا مرة واحدة — نزّله وسلّمه للموظف.',
   db_imp_title: 'رفع بيانات من إكسل', db_imp_hint: 'نزّل القالب واملا الأعمدة، أو ارفع أي ملف فيه عمود للكود. الكود هو المفتاح: لو موجود بيتحدث، ولو جديد بيتسجل. الخلية الفاضية مش بتمسح اللي متخزن.',
   db_imp_file: 'ملف الإكسل', db_imp_rows: 'الصفوف اللي هتتسجل: {n}', db_imp_done: 'اتسجل {s} موظف',
   db_imp_skip: 'اتخطى {n} صف', db_imp_nomatch: 'الصفوف دي مفيش موظف مطابق ليها: {list}',
   db_imp_split: 'منهم {c} جديد و {u} اتحدثوا', db_imp_noacct: 'الكودات دي اتسجلت ولسه ملهاش حساب في «الموظفين» (هتظهر «مش في الحسابات» لحد ما تضيفهم): {list}',
   db_imp_dup: 'الكودات دي كانت مكررة في الملف واتاخد آخر صف فيها: {list}',
+  db_imp_generated: 'الصفوف دي مكنش ليها كود فاتعملها كود جديد: {list}', db_imp_noname: 'عمود الاسم مش متعرف عليه — اختار عمود الاسم من القايمة فوق قبل ما تسجل',
   db_imp_newdept: 'أقسام جديدة اتضافت: {list}', db_imp_newtitle: 'وظايف جديدة اتضافت: {list}',
+  db_imp_accounts: 'اتعمل {n} حساب دخول للموظفين الجداد', db_imp_dl_creds: 'نزّل بيانات الدخول (كود وباسورد)',
+  db_imp_acc_note: 'الحساب الجديد بيتعمل موظف عادي، من غير مدير وبمرتب ٠ ورصيد الإجازات الافتراضي — ظبطهم من صفحة الموظفين. الباسورد بيبان هنا مرة واحدة، نزّله وسلّمه للموظف.',
   db_imp_sheet: 'الورقة', db_imp_map: 'الأعمدة', db_imp_go: 'سجّل البيانات',
   db_col_code: 'كود الموظف', db_col_department: 'القسم', db_col_jobtitle: 'المسمى الوظيفي', db_col_email: 'الإيميل',
   db_col_mobile: 'الموبايل', db_col_mobile2: 'رقم احتياطي', db_col_emergency: 'رقم الطوارئ', db_col_address: 'العنوان',
@@ -541,12 +552,19 @@ Object.assign(I18N.en, {
   db_upload: 'Upload files', db_no_docs: 'No files uploaded for this employee yet.', db_doc_del_confirm: 'Remove this file from Drive?',
   db_doc_deleted: 'File removed', db_uploading: 'Uploading {n} of {t}…', db_uploaded: 'Files uploaded',
   db_saved: 'Record saved', db_need_name: 'Type a name.',
+  db_add: 'Add an employee', db_link_ok: 'This record is tied to the account {code} - the code is the link.', db_link_none: 'No account has this code. The record and its papers are safe, and it links itself as soon as an account with this code exists.',
+  db_link_btn: 'Link it to an employee', db_link_title: 'Link the record to an employee', db_link_hint: 'This record is coded {code} and no account has it. Pick the employee it belongs to; the record and its papers move to his code.',
+  db_link_do: 'Link', db_linked: 'Record linked to the employee', db_link_nofree: 'Every employee already has a file.', db_add_code_hint: 'Leave it empty and a new code is generated. If you type a code that already exists, that employee file opens instead of creating a new one.',
+  db_creds_title: 'Employee created', db_creds_hint: 'The sign-in code and password. The password shows here once: download it and hand it over.',
   db_imp_title: 'Import from Excel', db_imp_hint: 'Download the form and fill it in, or upload any file with an employee-code column. The code is the key: an existing code is updated, a new one is created. A blank cell never erases what is stored.',
   db_imp_file: 'Excel file', db_imp_rows: 'Rows to save: {n}', db_imp_done: '{s} records saved',
   db_imp_skip: '{n} rows skipped', db_imp_nomatch: 'These rows match no employee: {list}',
   db_imp_split: '{c} new and {u} updated', db_imp_noacct: 'These codes were saved and have no account in «Employees» yet (they show as "not in accounts" until you add them): {list}',
   db_imp_dup: 'These codes appeared twice in the file; the last row won: {list}',
+  db_imp_generated: 'These rows had no code, so a new code was made for them: {list}', db_imp_noname: 'The name column was not recognised - pick it from the list above before saving',
   db_imp_newdept: 'New departments added: {list}', db_imp_newtitle: 'New job titles added: {list}',
+  db_imp_accounts: '{n} sign-in accounts created for the new employees', db_imp_dl_creds: 'Download the sign-in details (code and password)',
+  db_imp_acc_note: 'A new account is a plain employee, with no manager, a salary of 0 and the default leave balance - set those on the Employees page. The password is shown here once: download it and hand it over.',
   db_imp_sheet: 'Sheet', db_imp_map: 'Columns', db_imp_go: 'Save the records',
   db_col_code: 'Employee code', db_col_department: 'Department', db_col_jobtitle: 'Job title', db_col_email: 'Email',
   db_col_mobile: 'Mobile', db_col_mobile2: 'Backup number', db_col_emergency: 'Emergency number', db_col_address: 'Address',
@@ -852,6 +870,7 @@ function navItems(user) {
   a.push(['employee', 'home', 'nav_employee']);
   a.push(['mypay', 'wallet', 'nav_mypay']);
   if (role === 'HR') a.push(['attendance', 'clock', 'nav_attendance']);
+  if (role === 'HR') a.push(['rules', 'sliders', 'nav_rules']);                      // the work rules, on their own page
   if (role === 'HR' || user.canDb) a.push(['database', 'id', 'nav_database']);            // the employee database: HR, or a department HR gave it to
   if (role === 'HR' || user.canFinance) a.push(['finance', 'wallet', 'nav_finance']);       // directly under attendance
   if (user.canAudit) a.push(['audit', 'clock', 'nav_audit']);                          // who changed what: HR, or anybody HR granted it

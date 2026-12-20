@@ -160,11 +160,14 @@ function renderDocs(box, docs) {
   box.innerHTML = docs.length ? docs.map(docRow).join('') : `<div class="empty" style="padding:18px 8px">${esc(t('db_no_docs'))}</div>`;
 }
 
-function openRecord(code) {
-  const r = data.rows.filter(x => x.code === code)[0];
+function openRecord(code, isNew) {
+  const r = isNew ? { code: '', nameAr: '', nameEn: '', jobTitle: '', department: '', status: 'New', data: null, docs: 0 }
+    : data.rows.filter(x => x.code === code)[0];
   if (!r) return;
   const d = r.data || {};
   const body = `<div class="form">
+    ${isNew ? `<div class="row2">${field('dCode', t('f_code'), '', { dir: 'ltr', max: 20 })}<div class="field"><label>&nbsp;</label><span class="hint">${esc(t('db_add_code_hint'))}</span></div></div>`
+      : `<p class="hint" id="dLinkState" style="${r.orphan ? 'color:var(--bad)' : ''}">${esc(r.orphan ? t('db_link_none') : t('db_link_ok', { code: r.code }))}</p>`}
     <div class="card-h" style="margin:0"><div><h3>${esc(t('db_sec_basic'))}</h3></div></div>
     <div class="row2">${field('dNameAr', t('f_name_ar'), d.nameAr || r.nameAr || '')}${field('dNameEn', t('f_name_en'), d.nameEn || r.nameEn || '', { dir: 'ltr' })}</div>
     <div class="row2">${field('dTitle', t('f_jobtitle'), d.jobTitle || r.jobTitle || '', { list: 'dlTitles', max: 60 })}${field('dDept', t('f_dept'), d.department || r.department || '', { list: 'dlDepts', max: 40 })}</div>
@@ -180,20 +183,22 @@ function openRecord(code) {
     <div class="row2">${selectField('dRelig', t('f_religion'), enumOpts('religion', d.religion))}${field('dIssue', t('f_id_issue'), d.idIssue, { type: 'date' })}</div>
     <div class="row2">${field('dExpiry', t('f_id_expiry'), d.idExpiry, { type: 'date' })}${field('dQual', t('f_qual'), d.qualification, { max: 120 })}</div>
     <div class="row2">${selectField('dMil', t('f_military'), enumOpts('military', d.military))}<div></div></div>
-    <div class="card-h" style="margin:10px 0 0"><div><h3>${esc(t('db_docs'))}</h3><div class="sub">${esc(t('db_docs_hint'))}</div></div></div>
+    ${isNew ? '' : `<div class="card-h" style="margin:10px 0 0"><div><h3>${esc(t('db_docs'))}</h3><div class="sub">${esc(t('db_docs_hint'))}</div></div></div>
     <div class="db-docs" id="dDocs"><div class="sk" style="height:48px"></div></div>
     <div class="add-row" style="margin-top:10px">
       <button class="btn btn-line" type="button" id="dUp">${icon('upload', 16)}${esc(t('db_upload'))}</button>
       <input type="file" id="dFile" multiple hidden accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt">
       <span class="hint" id="dUpHint"></span>
-    </div>
+    </div>`}
   </div>`;
+  const acts = [
+    { label: t('btn_close'), cls: 'btn-soft' },
+    { label: t('btn_save'), cls: 'btn-gold', onClick: () => save(r, m, isNew) }
+  ];
+  if (!isNew && r.orphan) acts.unshift({ label: t('db_link_btn'), cls: 'btn-line', close: false, onClick: () => { linkDialog(r); } });
   const m = A.modal({
-    title: (nm(r) || r.code) + ' - ' + r.code, body,
-    actions: [
-      { label: t('btn_close'), cls: 'btn-soft' },
-      { label: t('btn_save'), cls: 'btn-gold', onClick: () => save(r, m) }
-    ]
+    title: isNew ? t('db_add') : (nm(r) || r.code) + ' - ' + r.code, body,
+    actions: acts
   });
   m.el.querySelector('.modal').classList.add('wide');
   const ov = m.el, docsBox = $('#dDocs', ov);
@@ -205,6 +210,7 @@ function openRecord(code) {
     if (!$('#dBirth', ov).value) $('#dBirth', ov).value = info.birth;
     if (!$('#dGender', ov).value) $('#dGender', ov).value = info.gender;
   });
+  if (isNew) return;                                             // a new record has no code yet, so no papers folder yet
   const refreshCount = () => { r.docs = docs.length; renderList(); renderStats(); };
 
   async function loadDocs() {
@@ -251,10 +257,10 @@ function openRecord(code) {
   loadDocs();
 }
 
-async function save(r, m) {
+async function save(r, m, isNew) {
   const ov = m.el;
   const p = {
-    code: r.code,
+    code: isNew ? $('#dCode', ov).value.trim() : r.code,
     nameAr: $('#dNameAr', ov).value.trim(), nameEn: $('#dNameEn', ov).value.trim(),
     jobTitle: $('#dTitle', ov).value.trim(), department: $('#dDept', ov).value.trim(),
     hireDate: $('#dHire', ov).value, email: $('#dEmail', ov).value.trim(),
@@ -268,6 +274,14 @@ async function save(r, m) {
   if (!p.nameAr && !p.nameEn) { toast(t('db_need_name'), 'err'); return false; }
   if (p.nationalId && p.nationalId.replace(/\D/g, '').length !== 14) { toast(t('db_nid_bad'), 'err'); return false; }
   try {
+    if (isNew) {                                                       // a hand-added employee is a real account too
+      const res = await call('empDbAdd', p);
+      m.close();
+      if (res && res.account) showCreds(res.account);
+      else toast(t('db_saved'));
+      load();
+      return true;
+    }
     const out = await call('empDbSave', p);
     const i = data.rows.findIndex(x => x.code === r.code);
     if (i > -1) data.rows[i] = Object.assign({}, data.rows[i], { data: out.record, nameAr: out.record.nameAr || data.rows[i].nameAr, nameEn: out.record.nameEn || data.rows[i].nameEn, jobTitle: out.record.jobTitle || data.rows[i].jobTitle, department: out.record.department || data.rows[i].department });
@@ -275,6 +289,33 @@ async function save(r, m) {
     renderList(); renderStats();
     toast(t('db_saved'));
   } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+}
+
+/* attach a record with no account to one of the employees who has no file yet */
+function linkDialog(r) {
+  const free = data.rows.filter(x => !x.orphan && !x.data);
+  if (!free.length) { toast(t('db_link_nofree'), 'err'); return; }
+  A.modal({
+    title: t('db_link_title'),
+    body: `<p>${esc(t('db_link_hint', { code: r.code }))}</p>
+      <div class="field"><label for="lkSel">${esc(t('th_emp'))}</label>
+        <select class="input" id="lkSel">${free.map(x => opt(x.code, `${nm(x) || x.code} (${x.code})`)).join('')}</select></div>`,
+    actions: [{ label: t('btn_no'), cls: 'btn-soft' }, { label: t('db_link_do'), cls: 'btn-gold', onClick: async ov => {
+      const to = $('#lkSel', ov).value;
+      try { await call('empDbLink', { from: r.code, to }); toast(t('db_linked')); closeAll(); load(); }
+      catch (ex) { toast(errMsg(ex), 'err'); return false; }
+    } }]
+  });
+}
+function closeAll() { document.querySelectorAll('.overlay [data-x]').forEach(b => b.click()); }
+
+function showCreds(acc) {
+  const body = `<p>${esc(t('db_creds_hint'))}</p>
+    <div class="pre" dir="ltr" style="padding:12px">${esc(acc.id)}<br>${esc(acc.password)}</div>`;
+  A.modal({
+    title: t('db_creds_title'), body,
+    actions: [{ label: t('btn_close'), cls: 'btn-gold' }, { label: t('db_imp_dl_creds'), cls: 'btn-soft', close: false, onClick: () => A.downloadCreds([acc]) }]
+  });
 }
 
 /* ---------- the Excel form ---------- */
@@ -287,7 +328,7 @@ const IMP_FIELDS = [
 ];
 const KEYS = {
   code: ['كود', 'الكود', 'code', 'employee id', 'empid', 'emp id', 'id', 'رقم الموظف'],
-  nameAr: ['الاسم بالعربي', 'الاسم العربي', 'الاسم', 'arabic name', 'name ar'],
+  nameAr: ['الاسم بالعربي', 'الاسم العربي', 'الاسم بالكامل', 'الاسم كامل', 'الاسم الرباعي', 'اسم الموظف', 'الاسم', 'arabic name', 'employee name', 'full name', 'name ar'],
   nameEn: ['الاسم بالانجليزي', 'english name', 'name en', 'name'],
   jobTitle: ['المسمى الوظيفي', 'المسمي الوظيفي', 'الوظيفة', 'الوظيفه', 'job title', 'job', 'title'],
   department: ['القسم', 'الادارة', 'الاداره', 'department', 'dept'],
@@ -401,7 +442,8 @@ async function openImport() {
     const map = {};
     IMP_FIELDS.forEach(([k]) => { map[k] = Number($('#mc_' + k, ov).value); });
     rows = buildRows(aoa, hdr, map);
-    $('#dbInfo', ov).textContent = t('db_imp_rows', { n: rows.length });
+    const noName = map.nameAr < 0 && map.nameEn < 0;
+    $('#dbInfo', ov).textContent = t('db_imp_rows', { n: rows.length }) + (noName ? ' - ' + t('db_imp_noname') : '');
     const pre = $('#dbPre', ov);
     pre.hidden = !rows.length;
     pre.innerHTML = rows.length ? `<table><thead><tr><th>${esc(t('db_col_code'))}</th><th>${esc(t('f_name_ar'))}</th><th>${esc(t('db_col_department'))}</th><th>${esc(t('db_col_nid'))}</th></tr></thead><tbody>${rows.slice(0, 6).map(r => `<tr><td>${esc(r.code)}</td><td>${esc(r.nameAr || r.nameEn)}</td><td>${esc(r.department)}</td><td>${esc(r.nationalId)}</td></tr>`).join('')}</tbody></table>` : '';
@@ -424,24 +466,31 @@ async function openImport() {
     if (!rows.length) { toast(t('err_MISSING'), 'err'); return false; }
     const prog = $('#dbProg', box), bar = $('i', prog);
     prog.hidden = false;
-    const tot = { saved: 0, created: 0, updated: 0, skipped: [], nomatch: [], dup: [], newDepts: [], newTitles: [], noAccount: [] };
+    const tot = { saved: 0, created: 0, updated: 0, skipped: [], nomatch: [], dup: [], newDepts: [], newTitles: [], noAccount: [], accounts: [], generated: [] };
     try {
       for (let i = 0; i < rows.length; i += 40) {
         const d = await call('empDbImport', { rows: rows.slice(i, i + 40) });
         tot.saved += d.saved || 0; tot.created += d.created || 0; tot.updated += d.updated || 0;
-        ['skipped', 'nomatch', 'dup', 'newDepts', 'newTitles', 'noAccount'].forEach(k => { tot[k] = tot[k].concat(d[k] || []); });
+        ['skipped', 'nomatch', 'dup', 'newDepts', 'newTitles', 'noAccount', 'accounts', 'generated'].forEach(k => { tot[k] = tot[k].concat(d[k] || []); });
         bar.style.width = Math.min(100, Math.round((i + 40) / rows.length * 100)) + '%';
       }
     } catch (ex) { toast(errMsg(ex), 'err'); prog.hidden = true; return false; }
     const lines = [t('db_imp_done', { s: tot.saved })];
     if (tot.created || tot.updated) lines.push(t('db_imp_split', { c: tot.created || 0, u: tot.updated || 0 }));
-    if (tot.noAccount && tot.noAccount.length) lines.push(t('db_imp_noacct', { list: tot.noAccount.slice(0, 12).join(', ') + (tot.noAccount.length > 12 ? ' …' : '') }));
+    if (tot.accounts && tot.accounts.length) {
+      lines.push(t('db_imp_accounts', { n: tot.accounts.length }) + ' - ' + tot.accounts.slice(0, 12).map(a => a.id).join(', ') + (tot.accounts.length > 12 ? ' …' : ''));
+      lines.push(t('db_imp_acc_note'));
+    }
+    if (tot.noAccount && tot.noAccount.length) lines.push(t('db_imp_noacct', { list: tot.noAccount.slice(0, 12).join(', ') }));
+    if (tot.generated && tot.generated.length) lines.push(t('db_imp_generated', { list: tot.generated.slice(0, 12).map(g => `${g.code} ${g.name}`).join('، ') + (tot.generated.length > 12 ? ' …' : '') }));
     if (tot.newDepts && tot.newDepts.length) lines.push(t('db_imp_newdept', { list: tot.newDepts.slice(0, 12).join(', ') }));
     if (tot.newTitles && tot.newTitles.length) lines.push(t('db_imp_newtitle', { list: tot.newTitles.slice(0, 12).join(', ') }));
     if (tot.dup && tot.dup.length) lines.push(t('db_imp_dup', { list: tot.dup.slice(0, 12).join(', ') }));
-    if (tot.skipped.length) lines.push(t('db_imp_skip', { n: tot.skipped.length }) + ' - ' + tot.skipped.slice(0, 5).map(s => `#${s.row} ${s.name} (${t('err_' + s.code) || s.code})`).join(', '));
+    if (tot.skipped.length) lines.push(t('db_imp_skip', { n: tot.skipped.length }) + ' - ' + tot.skipped.slice(0, 8).map(s => `#${s.row} ${s.name || '-'} (${t('err_' + s.code) || s.code})`).join('، '));
     if (tot.nomatch && tot.nomatch.length) lines.push(t('db_imp_nomatch', { list: tot.nomatch.slice(0, 12).join(', ') + (tot.nomatch.length > 12 ? ' …' : '') }));
-    A.modal({ title: t('db_imp_title'), body: lines.map(l => `<p>${esc(l)}</p>`).join(''), actions: [{ label: t('btn_close'), cls: 'btn-gold' }] });
+    const acts = [{ label: t('btn_close'), cls: 'btn-gold' }];
+    if (tot.accounts && tot.accounts.length) acts.unshift({ label: t('db_imp_dl_creds'), cls: 'btn-soft', close: false, onClick: () => A.downloadCreds(tot.accounts) });
+    A.modal({ title: t('db_imp_title'), body: lines.map(l => `<p>${esc(l)}</p>`).join(''), actions: acts });
     load();
   }
 }
@@ -464,6 +513,8 @@ A.boot({
       const tr = e.target.closest('tr[data-open]');
       if (tr) openRecord(tr.dataset.open);
     });
+    $('#addBtn').innerHTML = icon('plus', 18) + esc(t('db_add'));
+    $('#addBtn').addEventListener('click', () => openRecord(null, true));
     $('#tplBtn').addEventListener('click', downloadTemplate);
     $('#impBtn').addEventListener('click', openImport);
     A.onLang(() => { if (data) { renderSelects(); renderAll(); } });

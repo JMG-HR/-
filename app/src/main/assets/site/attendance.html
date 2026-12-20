@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="logo-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20261220i">
-<script src="js/config.js?v=20261220i"></script>
-<script src="js/brand.js?v=20261220i"></script>
+<link rel="stylesheet" href="css/style.css?v=20261220n">
+<script src="js/config.js?v=20261220n"></script>
+<script src="js/brand.js?v=20261220n"></script>
 <script>
   (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
 </script>
@@ -80,71 +80,13 @@
         </div>
       </section>
 
-      <div class="split even">
-        <section class="card reveal">
-          <div class="card-h"><div><h3 data-i18n="rules_title">قواعد التأخير والخصم</h3><div class="sub" data-i18n="rules_hint"></div></div></div>
-          <div id="tiers"></div>
-          <button class="btn btn-soft btn-xs" id="addTier" type="button"></button>
-          <div class="form" style="margin-top:16px">
-            <div class="field"><label for="basis" data-i18n="f_day_basis">سعر اليوم = المرتب ÷</label>
-              <select class="input" id="basis"><option value="30" data-i18n="basis_30">30 يوم</option><option value="working" data-i18n="basis_working">أيام العمل الفعلية في الشهر</option></select></div>
-            <div class="field"><label for="cycleDay" data-i18n="f_cycle_start">الشهر عندنا بيبدأ يوم</label><input class="input" id="cycleDay" type="number" min="1" max="28" step="1"><span class="hint" data-i18n="cycle_hint"></span></div>
-            <div class="card-h" style="margin:8px 0 0"><div><h3 data-i18n="autoclose_title">قفل اليوم بدون بصمة خروج</h3><div class="sub" data-i18n="autoclose_hint"></div></div></div>
-            <div class="row2">
-              <div class="field"><label for="aoTime" data-i18n="f_ao_time">وقت القفل</label><input class="input" id="aoTime" type="time" step="60" dir="ltr"></div>
-              <div class="field"><label class="check"><input type="checkbox" id="aoOn"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_ao_on">مفعّل</span></label></div>
-            </div>
-            <div class="card-h" style="margin:8px 0 0"><div><h3 data-i18n="abs_title">قواعد الغياب والإجازات</h3></div></div>
-            <div class="row2">
-              <div class="field"><label for="absDays" data-i18n="f_absent_days">غياب من غير سبب ولا إذن</label><input class="input" id="absDays" type="number" min="0" max="10" step="0.25"></div>
-              <div class="field"><label for="beyondDays" data-i18n="f_beyond_days">بعد نفاذ الرصيد</label><input class="input" id="beyondDays" type="number" min="0" max="10" step="0.25"></div>
-            </div>
-            <label class="check"><input type="checkbox" id="allowBeyond"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_allow_beyond">اسمح بطلب إجازة بعد نفاذ الرصيد (بتتخصم)</span></label>
-            <label class="check"><input type="checkbox" id="dedLeave"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_deduct_leave_all">اخصم الإجازة المعتمدة حتى لو جوه الرصيد</span></label>
-            <label class="check"><input type="checkbox" id="reqLoc"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_req_location">اطلب موقع الموظف وقت المأمورية (دبوس ثابت)</span></label>
-            <div class="card-h" style="margin:8px 0 0"><div><h3 data-i18n="adv_rules_title">قواعد السلف والمأموريات</h3><div class="sub" data-i18n="adv_rules_hint"></div></div></div>
-            <div class="row2">
-              <div class="field"><label for="advPct" data-i18n="f_adv_pct">أقصى نسبة من المرتب (%)</label><input class="input" id="advPct" type="number" min="0" max="100" step="1"></div>
-              <div class="field"><label for="advMax" data-i18n="f_adv_max">أقصى مبلغ ثابت (ج.م)</label><input class="input" id="advMax" type="number" min="0" step="1"></div>
-            </div>
-            <div class="row2">
-              <div class="field"><label for="advPer" data-i18n="f_adv_per_month">أقصى عدد طلبات سلفة في الشهر</label><input class="input" id="advPer" type="number" min="1" max="10" step="1"></div>
-              <div class="field"><label for="advInst" data-i18n="f_adv_inst">عدد الأقساط الشهرية</label><input class="input" id="advInst" type="number" min="1" max="24" step="1"></div>
-            </div>
-            <div class="card-h" style="margin:8px 0 0"><div><h3 data-i18n="ot_title">قواعد الأوفر تايم</h3><div class="sub" data-i18n="ot_hint"></div></div></div>
-            <div class="grid3">
-              <div class="field"><label for="otMin" data-i18n="f_ot_min">أقل مدة (دقيقة)</label><input class="input" id="otMin" type="number" min="0" max="600" step="5"></div>
-              <div class="field"><label for="otNormal" data-i18n="f_ot_mult_normal">أيام الشغل</label><input class="input" id="otNormal" type="number" min="0" max="5" step="0.05"></div>
-              <div class="field"><label for="otOff" data-i18n="f_ot_mult_off">يوم الراحة</label><input class="input" id="otOff" type="number" min="0" max="5" step="0.05"></div>
-            </div>
-            <div class="field"><label for="otHol" data-i18n="f_ot_mult_hol">الإجازات الرسمية</label><input class="input" id="otHol" type="number" min="0" max="5" step="0.05"></div>
-            <label class="check"><input type="checkbox" id="otInclude"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_ot_include">ضيف الأوفر تايم على المرتب</span></label>
-            <label class="check"><input type="checkbox" id="otOffset"><span class="box"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span><span data-i18n="f_ot_offset">اخصم التأخيرات من الأوفر تايم</span></label>
-            <span class="hint" data-i18n="ot_law_note"></span>
-            <button class="btn btn-gold btn-block" id="saveRules" type="button" data-i18n="btn_save_rules">ااحفظ القواعد</button>
-          </div>
-        </section>
-
-        <section class="card reveal">
-          <div class="card-h"><div><h3 data-i18n="shifts_title">الشيفتات (مواعيد العمل)</h3><div class="sub" data-i18n="shifts_hint"></div></div></div>
-          <div id="shifts"></div>
-          <button class="btn btn-gold btn-block" id="addShift" type="button" style="margin-top:8px"></button>
-        </section>
-      </div>
-      <section class="card reveal">
-        <div class="card-h"><div><h3 data-i18n="hol_title">الإجازات الرسمية</h3><div class="sub" data-i18n="hol_hint"></div></div>
-          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><input class="input" id="holYear" type="number" min="2020" max="2100" style="width:110px;height:42px" aria-label="year"><button class="btn btn-soft btn-xs" id="genHol" type="button"></button></div></div>
-        <p class="hint" data-i18n="hol_approx"></p>
-        <div id="holList"></div>
-        <form class="add-row" id="holForm"><input class="input" id="holDate" type="date" style="max-width:190px" required><input class="input" id="holName" maxlength="60" data-i18n-ph="f_hol_name" placeholder="اسم الإجازة" required><button class="btn btn-gold" type="submit" data-i18n="btn_add_holiday">ضيف إجازة</button></form>
-      </section>
     </div>
   </main>
 </div>
 
-<script src="js/core.js?v=20261220i"></script>
-<script src="js/payroll.js?v=20261220i"></script>
-<script src="js/attview.js?v=20261220i"></script>
-<script src="js/attendance.js?v=20261220i"></script>
+<script src="js/core.js?v=20261220n"></script>
+<script src="js/payroll.js?v=20261220n"></script>
+<script src="js/attview.js?v=20261220n"></script>
+<script src="js/attendance.js?v=20261220n"></script>
 </body>
 </html>

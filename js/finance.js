@@ -14,14 +14,14 @@ let meta = null, data = null, month = null, rows = [], canExport = false;
 function computeRows(src, mk) {
   const out = [];
   if (!src || !src.users) return out;
-  const dept = $('#dept').value, inc = $('#otInc').checked, off = $('#otOff').checked;
+  const dept = $('#dept').value;                     // the overtime switches live on the HR rules card, not here
   const hols = (src.holidays || []).map(h => ({ date: h.date, name: V.holName(h) }));
   const pm = {}; (src.punches || []).forEach(p => { (pm[PR.codeKey(p.code)] = pm[PR.codeKey(p.code)] || {})[p.date] = p.times ? p.times.split(',') : []; });
   const byUser = (list, id) => (list || []).filter(r => PR.codeKey(r.userId) === PR.codeKey(id));
   src.users.filter(u => !dept || (u.department || '') === dept).forEach(u => {
     const sh = (src.shifts || []).find(s => s.id === u.shiftId) || (src.shifts || [])[0] || null;
     const r = PR.computeMonth({ user: u, month: mk, punches: pm[PR.codeKey(u.id)] || {}, requests: byUser(src.requests, u.id), advances: byUser(src.advances, u.id), shift: sh, payroll: src.payroll, holidays: hols, permCover: (src.permCover || {})[PR.codeKey(u.id)] || {},
-      weekend: A.restDays(src.deptRest, u.department), today: A.isoDate(new Date()), opts: { showOvertime: true, includeOvertime: inc, offsetLate: off } });
+      weekend: A.restDays(src.deptRest, u.department), today: A.isoDate(new Date()), opts: { showOvertime: true } });   // include/offset come from the saved rules
     if (r.summary.salary > 0 || r.summary.hasData || r.summary.advanceDed || r.summary.transport) out.push({ u, S: r.summary });
   });
   return out;
@@ -71,7 +71,7 @@ async function load() {
     data = await call('financeData', { from: R.from, to: R.to });
     const ds = Array.from(new Set(data.users.map(u => u.department).filter(Boolean))).sort(), cur = $('#dept').value;
     $('#dept').innerHTML = `<option value="">${esc(t('flt_all_depts'))}</option>` + ds.map(d => `<option value="${esc(d)}"${d === cur ? ' selected' : ''}>${esc(d)}</option>`).join('');
-    if (!$('#otInc').dataset.init) { $('#otInc').checked = (data.payroll.overtime || {}).includeInPayroll !== false; $('#otOff').checked = !!(data.payroll.overtime || {}).offsetLate; $('#otInc').dataset.init = '1'; }
+
     compute(); render();
   } catch (e) { toast(errMsg(e), 'err'); }
 }
@@ -119,7 +119,7 @@ A.boot({
     const sc = document.createElement('script'); sc.src = 'js/vendor/xlsx.full.min.js'; document.head.appendChild(sc);
     $('#finExport').hidden = false; $('#finExport').addEventListener('click', exportSummary);
     $('#month').addEventListener('change', e => { if (e.target.value) { month = e.target.value; load(); } });
-    ['#dept', '#otInc', '#otOff'].forEach(id => $(id).addEventListener('change', () => { compute(); render(); }));
+    ['#dept'].forEach(id => $(id).addEventListener('change', () => { compute(); render(); }));
     A.onLang(() => { if (data) { render(); } });
     A.watch(load);
     load();

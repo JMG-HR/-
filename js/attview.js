@@ -22,7 +22,9 @@ function summaryHTML(S) {
   const cards = [
     ['sum_salary', `${money(S.salary)} ${c}`, ''], ['sum_rate', `${money(S.rate)} ${c}`, ''], ['sum_present', fmtNum(S.present), 'ok'], ['sum_absent', fmtNum(S.absent), S.absent ? 'bad' : ''],
     ['sum_holidays', fmtNum(S.holidays), ''], ['sum_leave', fmtNum(S.leaveDays), ''], ['sum_late', `${fmtNum(S.late)} (${fmtNum(S.lateDays)} ${t('u_days')})`, S.late ? 'bad' : ''], ['sum_late_dur', fmtDur(S.lateMin), S.lateMin ? 'bad' : ''],
-    ['sum_ded', `${money(S.deductAmount)} ${c}`, S.deductAmount ? 'bad' : ''], ['sum_adv', `${money(S.advanceDed)} ${c}`, S.advanceDed ? 'bad' : ''],
+    ['sum_ded', `${money(S.deductAmount)} ${c}`, S.deductAmount ? 'bad' : ''],
+    ...(S.forgot ? [['sum_forgot', `${fmtNum(S.forgot)} (${fmtNum(S.forgotDays)} ${t('u_days')}) - ${money(S.forgotAmount)} ${c}`, 'bad']] : []),
+    ['sum_adv', `${money(S.advanceDed)} ${c}`, S.advanceDed ? 'bad' : ''],
     ['sum_adv_left', `${money(S.advanceLeft)} ${c}`, ''], ['sum_transport', `${money(S.transport)} ${c}`, S.transport ? 'ok' : '']
   ];
   if (S.showOvertime) cards.push(['sum_ot', `${fmtDur(S.overtimeMin)} - ${money(S.overtimeEff)} ${c}`, S.overtimeMin ? 'ok' : '']);
@@ -36,7 +38,7 @@ function rowsHTML(rows, showOT, editable, lockedReason) {
     const tag = r.manual ? `<span class="badge manual" title="${esc(r.note || '')}">${esc(t('att_manual'))}</span>` : '';
     const btn = editable ? `<button type="button" class="btn btn-soft btn-xs" data-day="${esc(r.date)}">${A.icon('edit', 13)}${esc(t('att_edit'))}</button>`
       : (lockedReason ? `<span class="badge locked" title="${esc(lockedReason)}">${esc(t('att_locked'))}</span>` : '');
-    return `<tr class="${r.manual ? 'is-manual' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first ? A.fmtTime(r.first) : '-')}</td><td class="num">${esc(r.last ? A.fmtTime(r.last) : '-')}${r.autoOut ? ` <span class="badge" title="${esc(t('att_auto_out_tip'))}">${esc(t('att_auto_out'))}</span>` : ''}</td>
+    return `<tr class="${r.manual ? 'is-manual' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first ? A.fmtTime(r.first) : '-')}</td><td class="num">${esc(r.last ? A.fmtTime(r.last) : '-')}${r.autoOut ? ` <span class="badge" title="${esc(t('att_auto_out_tip') + (r.pen ? ' - ' + t('att_pen_badge', { n: fmtNum(r.pen) }) : ''))}">${esc(t('att_auto_out'))}</span>${r.pen ? `<span class="sm" style="color:var(--bad)">${esc(t('att_pen_badge', { n: fmtNum(r.pen) }))}</span>` : ''}` : ''}</td>
       <td class="times">${esc(r.times.map(x => A.fmtTime(x)).join('  '))}</td><td class="num">${r.late ? fmtDur(r.late) : '-'}${r.permCover ? ` <span class="badge ok" title="${esc(t('att_perm_badge_tip'))}">${esc(t('att_perm_badge', { n: r.permCover }))}</span>` : ''}</td>
       <td><span class="badge d-${esc(r.status)}">${esc(t('d_' + r.status))}</span>${r.info && r.info !== 'beyond' ? `<span class="sm">${esc(r.info)}</span>` : ''}${tag}</td>
       ${showOT ? `<td class="num">${r.ot ? fmtDur(r.ot) : '-'}</td>` : ''}<td class="num">${r.ded ? fmtNum(r.ded) : '-'}</td><td class="num">${r.amount ? money(r.amount) : '-'}</td><td class="num">${btn}</td></tr>`;
