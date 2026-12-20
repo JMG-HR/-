@@ -172,6 +172,7 @@ function openRecord(code) {
     <div class="card-h" style="margin:6px 0 0"><div><h3>${esc(t('db_sec_contact'))}</h3></div></div>
     <div class="row2">${field('dMob', t('f_mobile'), d.mobile, { type: 'tel', dir: 'ltr' })}${field('dMob2', t('f_mobile2'), d.mobile2, { type: 'tel', dir: 'ltr' })}</div>
     <div class="row2">${field('dEmg', t('f_emergency'), d.emergency, { type: 'tel', dir: 'ltr' })}${field('dAddr', t('f_address'), d.address, { max: 240 })}</div>
+    <div class="row2">${field('dAddr2', t('f_address2'), d.address2, { max: 240 })}<div></div></div>
     <div class="card-h" style="margin:6px 0 0"><div><h3>${esc(t('db_sec_personal'))}</h3></div></div>
     <div class="row2">${field('dNid', t('f_nid'), d.nationalId, { dir: 'ltr', max: 14 })}${field('dBirth', t('f_birth'), d.birthDate, { type: 'date' })}</div>
     <span class="hint">${esc(t('db_nid_hint'))}</span>
@@ -258,7 +259,7 @@ async function save(r, m) {
     jobTitle: $('#dTitle', ov).value.trim(), department: $('#dDept', ov).value.trim(),
     hireDate: $('#dHire', ov).value, email: $('#dEmail', ov).value.trim(),
     mobile: $('#dMob', ov).value.trim(), mobile2: $('#dMob2', ov).value.trim(),
-    emergency: $('#dEmg', ov).value.trim(), address: $('#dAddr', ov).value.trim(),
+    emergency: $('#dEmg', ov).value.trim(), address: $('#dAddr', ov).value.trim(), address2: $('#dAddr2', ov).value.trim(),
     nationalId: $('#dNid', ov).value.trim(), birthDate: $('#dBirth', ov).value,
     gender: $('#dGender', ov).value, marital: $('#dMarital', ov).value,
     religion: $('#dRelig', ov).value, idIssue: $('#dIssue', ov).value, idExpiry: $('#dExpiry', ov).value,
@@ -280,7 +281,7 @@ async function save(r, m) {
 const IMP_FIELDS = [
   ['code', 'db_col_code'], ['nameAr', 'f_name_ar'], ['nameEn', 'f_name_en'], ['jobTitle', 'db_col_jobtitle'], ['department', 'db_col_department'],
   ['hireDate', 'db_col_hire'], ['email', 'db_col_email'], ['mobile2', 'db_col_mobile2'], ['mobile', 'db_col_mobile'], ['emergency', 'db_col_emergency'],
-  ['address', 'db_col_address'], ['religion', 'db_col_religion'], ['gender', 'db_col_gender'], ['marital', 'db_col_marital'],
+  ['address', 'db_col_address'], ['address2', 'f_address2'], ['religion', 'db_col_religion'], ['gender', 'db_col_gender'], ['marital', 'db_col_marital'],
   ['nationalId', 'db_col_nid'], ['idIssue', 'db_col_issue'], ['idExpiry', 'db_col_expiry'], ['birthDate', 'db_col_birth'],
   ['qualification', 'db_col_qual'], ['military', 'db_col_military']
 ];
@@ -296,6 +297,7 @@ const KEYS = {
   mobile2: ['احتياطي', 'احتياطى', 'backup', 'second'],
   emergency: ['الطوارئ', 'طوارئ', 'emergency'],
   address: ['العنوان', 'address'],
+  address2: ['عنوان تاني', 'عنوان احتياطي', 'العنوان التاني', 'العنوان الاحتياطي', 'address 2', 'address2', 'second address', 'backup address', 'alt address'],
   religion: ['الديانة', 'الديانه', 'religion'],
   gender: ['الجنس', 'gender', 'sex'],
   marital: ['الحالة الاجتماعية', 'الحاله الاجتماعيه', 'marital', 'social status'],
@@ -310,14 +312,15 @@ const fold = s => PR.fold ? PR.fold(String(s)) : String(s).trim().toLowerCase().
 function detectCols(headers) {
   const h = headers.map(fold), used = [], map = {};
   IMP_FIELDS.forEach(([field]) => {
+    const keys = KEYS[field] || [];                    // a field without header synonyms can never break the mapping
     let idx = -1;
-    for (const k of KEYS[field]) {
+    for (const k of keys) {
       const fk = fold(k);
       idx = h.findIndex((x, i) => used.indexOf(i) < 0 && x === fk);
       if (idx > -1) break;
     }
     if (idx < 0) {
-      for (const k of KEYS[field]) {
+      for (const k of keys) {
         const fk = fold(k);
         idx = h.findIndex((x, i) => used.indexOf(i) < 0 && x && x.indexOf(fk) > -1);
         if (idx > -1) break;
@@ -353,11 +356,11 @@ async function downloadTemplate() {
   const ar = A.State.lang === 'ar';
   const H = IMP_FIELDS.map(([, lab]) => t(lab));
   const ex = ['', ar ? 'محمد أحمد' : 'Mohamed Ahmed', ar ? 'Mohamed Ahmed' : '', ar ? 'محاسب' : 'Accountant', ar ? 'المالية' : 'Finance',
-    '2025-03-01', 'name@company.com', '01100000000', '01200000000', '01000000000', ar ? 'الإسكندرية' : 'Alexandria',
+    '2025-03-01', 'name@company.com', '01100000000', '01200000000', '01000000000', ar ? 'الإسكندرية' : 'Alexandria', ar ? 'سموحة - شارع فؤاد' : 'Smouha - Fouad St',
     ar ? 'الإسلام' : 'Islam', ar ? 'ذكر' : 'Male', ar ? 'متزوج' : 'Married', '29812300101234', '2022-05-10', '2029-05-10', '1998-12-30',
     ar ? 'بكالوريوس تجارة' : 'BSc Commerce', ar ? 'أدى الخدمة' : 'Served'];
   const ws = XLSX.utils.aoa_to_sheet([H, ex]);
-  ws['!cols'] = [10, 22, 22, 18, 14, 13, 24, 14, 14, 14, 20, 12, 10, 14, 18, 13, 13, 13, 20, 14].map(w => ({ wch: w }));
+  ws['!cols'] = [10, 22, 22, 18, 14, 13, 24, 14, 14, 14, 20, 20, 12, 10, 14, 18, 13, 13, 13, 20, 14].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new();
   wb.Workbook = { Views: [{ RTL: ar }] };
   XLSX.utils.book_append_sheet(wb, ws, t('nav_database'));
@@ -421,17 +424,23 @@ async function openImport() {
     if (!rows.length) { toast(t('err_MISSING'), 'err'); return false; }
     const prog = $('#dbProg', box), bar = $('i', prog);
     prog.hidden = false;
-    const tot = { saved: 0, skipped: [], nomatch: [] };
+    const tot = { saved: 0, created: 0, updated: 0, skipped: [], nomatch: [], dup: [], newDepts: [], newTitles: [], noAccount: [] };
     try {
       for (let i = 0; i < rows.length; i += 40) {
         const d = await call('empDbImport', { rows: rows.slice(i, i + 40) });
-        tot.saved += d.saved; tot.skipped = tot.skipped.concat(d.skipped || []); tot.nomatch = tot.nomatch.concat(d.nomatch || []);
+        tot.saved += d.saved || 0; tot.created += d.created || 0; tot.updated += d.updated || 0;
+        ['skipped', 'nomatch', 'dup', 'newDepts', 'newTitles', 'noAccount'].forEach(k => { tot[k] = tot[k].concat(d[k] || []); });
         bar.style.width = Math.min(100, Math.round((i + 40) / rows.length * 100)) + '%';
       }
     } catch (ex) { toast(errMsg(ex), 'err'); prog.hidden = true; return false; }
     const lines = [t('db_imp_done', { s: tot.saved })];
+    if (tot.created || tot.updated) lines.push(t('db_imp_split', { c: tot.created || 0, u: tot.updated || 0 }));
+    if (tot.noAccount && tot.noAccount.length) lines.push(t('db_imp_noacct', { list: tot.noAccount.slice(0, 12).join(', ') + (tot.noAccount.length > 12 ? ' …' : '') }));
+    if (tot.newDepts && tot.newDepts.length) lines.push(t('db_imp_newdept', { list: tot.newDepts.slice(0, 12).join(', ') }));
+    if (tot.newTitles && tot.newTitles.length) lines.push(t('db_imp_newtitle', { list: tot.newTitles.slice(0, 12).join(', ') }));
+    if (tot.dup && tot.dup.length) lines.push(t('db_imp_dup', { list: tot.dup.slice(0, 12).join(', ') }));
     if (tot.skipped.length) lines.push(t('db_imp_skip', { n: tot.skipped.length }) + ' - ' + tot.skipped.slice(0, 5).map(s => `#${s.row} ${s.name} (${t('err_' + s.code) || s.code})`).join(', '));
-    if (tot.nomatch.length) lines.push(t('db_imp_nomatch', { list: tot.nomatch.slice(0, 12).join(', ') + (tot.nomatch.length > 12 ? ' …' : '') }));
+    if (tot.nomatch && tot.nomatch.length) lines.push(t('db_imp_nomatch', { list: tot.nomatch.slice(0, 12).join(', ') + (tot.nomatch.length > 12 ? ' …' : '') }));
     A.modal({ title: t('db_imp_title'), body: lines.map(l => `<p>${esc(l)}</p>`).join(''), actions: [{ label: t('btn_close'), cls: 'btn-gold' }] });
     load();
   }
@@ -440,8 +449,9 @@ async function openImport() {
 /* ---------- boot ---------- */
 A.boot({
   page: 'database',
-  roles: ['HR'],
+  roles: ['Employee', 'Manager', 'HR'],
   onReady(u) {
+    if (!u.canDb) { location.replace(A.homeFor(u.role)); return; }        // HR, or a department HR gave the database to
     me = u;
     $('#dbQ').addEventListener('input', e => { f.q = e.target.value; renderList(); });
     $('#dbDept').addEventListener('change', e => { f.dept = e.target.value; renderList(); });

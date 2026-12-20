@@ -223,7 +223,7 @@ const I18N = {
     bulk_selected: 'اتحدد {n} من {total}', u_more: 'باقي {n} موظف، بينزلوا لوحدهم وإنت بتنزل', btn_bulk_freeze: 'جمّد المحددين', btn_bulk_unfreeze: 'فك تجميد المحددين', btn_bulk_delete: 'امسح المحددين', btn_clear_sel: 'الغي التحديد', sel_all: 'حدد المعروض',
     confirm_bulk_delete: 'هتمسح {n} موظف نهائيًا ومش هتقدر ترجّعهم. متأكد؟', confirm_bulk_freeze: 'هتجمّد {n} حساب. متأكد؟', confirm_bulk_unfreeze: 'هترجّع {n} حساب للعمل. متأكد؟', toast_bulk: 'اتنفذ على {n} موظف',
     f_code_edit: 'كود الموظف', code_hint: 'لو غيّرت الكود، طلبات الموظف ورصيد أذوناته بيتنقلوا معاه. أما بصمات الجهاز فبتتربط بالكود الجديد من ساعتها بس.', code_auto_hint: 'لو سبت الكود فاضي هيتحدد تلقائي بالترتيب: 0001، 0002، 0003... وبيتخطى أي كود مستخدم.',
-    dept_fin: 'المالية', dept_fin_hint: 'أي قسم عليه علامة "المالية" بتظهر لأعضائه صفحة المالية في القايمة.', f_dept_finance: 'ده قسم المالية (أعضاؤه يشوفوا صفحة المالية)', toast_dept_feat: 'إعدادات القسم اتحفظت', btn_dept_fin: 'فعّل صفحة المالية للقسم ده',
+    dept_fin: 'المالية', dept_fin_hint: 'أي قسم عليه علامة "المالية" بتظهر لأعضائه صفحة المالية في القايمة.', f_dept_finance: 'ده قسم المالية (أعضاؤه يشوفوا صفحة المالية)', toast_dept_feat: 'إعدادات القسم اتحفظت', btn_dept_fin: 'فعّل صفحة المالية للقسم ده', btn_dept_db: 'فعّل صفحة الداتا بيس للقسم ده', dept_db: 'داتا بيس',
     fin_sub: 'مرتبات الشهر وخصوماتها والسلف والوقت الإضافي في مكان واحد.', fin_total_salaries: 'إجمالي المرتبات الأساسية', fin_penalties: 'إجمالي الخصومات', fin_absent: 'خصم الغياب', fin_late: 'خصم التأخير', fin_leave: 'خصم الإجازات',
     fin_adv: 'أقساط السلف المخصومة', fin_adv_out: 'إجمالي السلف المتبقية', fin_transport: 'بدل الانتقالات', fin_ot: 'الوقت الإضافي', fin_net: 'صافي المرتبات المستحقة', fin_emps: 'عدد الموظفين', fin_by_dept: 'حسب القسم',
     fin_top: 'أكبر الخصومات', fin_adv_table: 'السلف المتبقية', fin_ot_table: 'الوقت الإضافي', fin_all: 'كشف المرتبات', fin_no_dept: 'بدون قسم', btn_export_fin: 'صدّر ملخص المالية (Excel)', fin_readonly: 'التصدير متاح للموارد البشرية ولأي قسم عنده صلاحية المالية.', fin_export_by: 'اتصدّر بواسطة', fin_export_at: 'وقت التصدير', nav_audit: 'سجل التعديلات', audit_sub: 'كل تعديل مهم على الموظفين والمرتبات والصلاحيات: مين عمله وامتى.', audit_filter: 'تصفية', audit_action: 'نوع العملية', audit_search: 'بحث', audit_title: 'آخر التعديلات', audit_when: 'التاريخ', audit_who: 'اللي عمله', audit_target: 'على مين', audit_detail: 'التفاصيل', audit_count: '{n} حركة', audit_all: 'كل العمليات', audit_none: 'مفيش تعديلات مسجلة لحد الآن', audit_rows: '{n} صف', f_audit_access: 'يشوف سجل التعديلات', audit_access_hint: 'لما تفعّلها، الموظف ده يقدر يفتح صفحة سجل التعديلات ويشوف كل الحركات.',
@@ -419,7 +419,7 @@ const I18N = {
     bulk_selected: '{n} of {total} selected', u_more: '{n} more, loading as you scroll', btn_bulk_freeze: 'Freeze selected', btn_bulk_unfreeze: 'Unfreeze selected', btn_bulk_delete: 'Delete selected', btn_clear_sel: 'Clear selection', sel_all: 'Select the loaded rows',
     confirm_bulk_delete: 'Delete {n} employees permanently?', confirm_bulk_freeze: 'Freeze {n} accounts?', confirm_bulk_unfreeze: 'Reactivate {n} accounts?', toast_bulk: 'Done for {n} employees',
     f_code_edit: 'Employee code', code_hint: 'If you change the code, their requests and permission balance move with it. Device fingerprints link to the new code only.', code_auto_hint: 'Codes are generated automatically: 0001, 0002, 0003... skipping any code already used.',
-    dept_fin: 'Finance', dept_fin_hint: 'A department marked "Finance" gets the Finance page in its menu.', f_dept_finance: 'This is the finance department (its members get the Finance page)', toast_dept_feat: 'Department settings saved', btn_dept_fin: 'Finance page for this department',
+    dept_fin: 'Finance', dept_fin_hint: 'A department marked "Finance" gets the Finance page in its menu.', f_dept_finance: 'This is the finance department (its members get the Finance page)', toast_dept_feat: 'Department settings saved', btn_dept_fin: 'Finance page for this department', btn_dept_db: 'Employee database for this department', dept_db: 'Database',
     fin_sub: "This period's salaries, deductions, advances and overtime in one place.", fin_total_salaries: 'Total base salaries', fin_penalties: 'Total deductions & penalties', fin_absent: 'Absence deductions', fin_late: 'Lateness deductions', fin_leave: 'Leave deductions',
     fin_adv: 'Advance installments deducted', fin_adv_out: 'Total advances outstanding', fin_transport: 'Transport allowances', fin_ot: 'Overtime', fin_net: 'Net payroll due', fin_emps: 'Employees', fin_by_dept: 'By department',
     fin_top: 'Largest deductions', fin_adv_table: 'Outstanding advances', fin_ot_table: 'Overtime', fin_all: 'Payroll sheet', fin_no_dept: 'No department', btn_export_fin: 'Export finance summary (Excel)', fin_readonly: 'Export is available to HR and to any department with the finance permission.', fin_export_by: 'Exported by', fin_export_at: 'Exported at', nav_audit: 'Audit log', audit_sub: 'Every important change to people, salaries and permissions: who did it and when.', audit_filter: 'Filter', audit_action: 'Action type', audit_search: 'Search', audit_title: 'Recent changes', audit_when: 'When', audit_who: 'By', audit_target: 'On', audit_detail: 'Details', audit_count: '{n} entries', audit_all: 'All actions', audit_none: 'Nothing recorded yet', audit_rows: '{n} rows', f_audit_access: 'Can see the audit log', audit_access_hint: 'When checked, this employee can open the audit log page and see every recorded change.',
@@ -493,7 +493,7 @@ Object.assign(I18N.ar, {
   db_open: 'افتح الملف', db_col_name: 'الموظف', db_col_dept: 'القسم', db_col_title: 'المسمى الوظيفي', db_col_mobile: 'الموبايل', db_col_nid: 'الرقم القومي', db_col_docs: 'الملفات', db_col_state: 'البيانات',
   db_state_ok: 'كاملة', db_state_part: 'ناقصة', db_state_none: 'من غير بيانات', db_orphan: 'مش في الحسابات',
   db_sec_basic: 'البيانات الأساسية', db_sec_contact: 'بيانات الاتصال', db_sec_personal: 'البيانات الشخصية', db_sec_qual: 'المؤهل والخدمة العسكرية',
-  f_hire: 'تاريخ التعيين', f_mobile: 'رقم الموبايل', f_mobile2: 'رقم احتياطي', f_emergency: 'رقم الطوارئ', f_address: 'العنوان',
+  f_hire: 'تاريخ التعيين', f_mobile: 'رقم الموبايل', f_mobile2: 'رقم احتياطي', f_emergency: 'رقم الطوارئ', f_address: 'العنوان', f_address2: 'عنوان تاني / احتياطي',
   f_religion: 'الديانة', f_gender: 'الجنس', f_marital: 'الحالة الاجتماعية', f_nid: 'الرقم القومي', f_id_issue: 'تاريخ إصدار البطاقة',
   f_id_expiry: 'تاريخ انتهاء البطاقة', f_birth: 'تاريخ الميلاد', f_qual: 'المؤهل', f_military: 'الموقف من الخدمة العسكرية',
   g_male: 'ذكر', g_female: 'أنثى', r_muslim: 'الإسلام', r_christian: 'المسيحية', r_other: 'أخرى',
@@ -505,15 +505,18 @@ Object.assign(I18N.ar, {
   db_upload: 'ارفع ملفات', db_no_docs: 'مفيش ملفات مرفوعة للموظف ده.', db_doc_del_confirm: 'تشيل الملف ده من درايف؟',
   db_doc_deleted: 'الملف اتشال', db_uploading: 'بيرفع {n} من {t}…', db_uploaded: 'الملفات اترفعت',
   db_saved: 'البيانات اتحفظت', db_need_name: 'اكتب الاسم.',
-  db_imp_title: 'رفع بيانات من إكسل', db_imp_hint: 'نزّل القالب واملا الأعمدة، أو ارفع أي ملف فيه عمود للكود. الصفوف بتتطابق بالكود (أو بالاسم لو مفيش كود).',
+  db_imp_title: 'رفع بيانات من إكسل', db_imp_hint: 'نزّل القالب واملا الأعمدة، أو ارفع أي ملف فيه عمود للكود. الكود هو المفتاح: لو موجود بيتحدث، ولو جديد بيتسجل. الخلية الفاضية مش بتمسح اللي متخزن.',
   db_imp_file: 'ملف الإكسل', db_imp_rows: 'الصفوف اللي هتتسجل: {n}', db_imp_done: 'اتسجل {s} موظف',
   db_imp_skip: 'اتخطى {n} صف', db_imp_nomatch: 'الصفوف دي مفيش موظف مطابق ليها: {list}',
+  db_imp_split: 'منهم {c} جديد و {u} اتحدثوا', db_imp_noacct: 'الكودات دي اتسجلت ولسه ملهاش حساب في «الموظفين» (هتظهر «مش في الحسابات» لحد ما تضيفهم): {list}',
+  db_imp_dup: 'الكودات دي كانت مكررة في الملف واتاخد آخر صف فيها: {list}',
+  db_imp_newdept: 'أقسام جديدة اتضافت: {list}', db_imp_newtitle: 'وظايف جديدة اتضافت: {list}',
   db_imp_sheet: 'الورقة', db_imp_map: 'الأعمدة', db_imp_go: 'سجّل البيانات',
   db_col_code: 'كود الموظف', db_col_department: 'القسم', db_col_jobtitle: 'المسمى الوظيفي', db_col_email: 'الإيميل',
   db_col_mobile: 'الموبايل', db_col_mobile2: 'رقم احتياطي', db_col_emergency: 'رقم الطوارئ', db_col_address: 'العنوان',
   db_col_religion: 'الديانة', db_col_gender: 'الجنس', db_col_marital: 'الحالة الاجتماعية', db_col_nid: 'الرقم القومي',
   db_col_issue: 'تاريخ الإصدار', db_col_expiry: 'تاريخ الانتهاء', db_col_birth: 'تاريخ الميلاد', db_col_qual: 'المؤهل', db_col_military: 'الخدمة العسكرية', db_col_hire: 'تاريخ التعيين',
-  err_BAD_NID: 'الرقم القومي لازم يكون ١٤ رقم', err_BAD_DATE: 'في تاريخ مش مظبوط. اكتبه كده: 2026-12-20', err_FILE_BIG: 'الملف كبير. أقصى حجم ١٠ ميجا للملف الواحد',
+  err_BAD_NID: 'الرقم القومي لازم يكون ١٤ رقم', err_NO_CODE: 'الصف مالوش كود موظف', err_BAD_DATE: 'في تاريخ مش مظبوط. اكتبه كده: 2026-12-20', err_FILE_BIG: 'الملف كبير. أقصى حجم ١٠ ميجا للملف الواحد',
   err_BAD_FILE: 'نوع الملف ده مش مسموح. ارفع صورة أو PDF أو ملف وورد أو إكسل',
   err_DRIVE: 'مش قادر أوصل لدرايف. لازم تدّي صلاحية Drive للسكربت: افتح Apps Script ووافق على الصلاحيات، وبعدين جرّب تاني'
 });
@@ -526,7 +529,7 @@ Object.assign(I18N.en, {
   db_open: 'Open record', db_col_name: 'Employee', db_col_dept: 'Department', db_col_title: 'Job title', db_col_mobile: 'Mobile', db_col_nid: 'National ID', db_col_docs: 'Files', db_col_state: 'Record',
   db_state_ok: 'Complete', db_state_part: 'Incomplete', db_state_none: 'No record', db_orphan: 'Not in the accounts',
   db_sec_basic: 'Basic details', db_sec_contact: 'Contact', db_sec_personal: 'Personal details', db_sec_qual: 'Qualification and military service',
-  f_hire: 'Hire date', f_mobile: 'Mobile number', f_mobile2: 'Backup number', f_emergency: 'Emergency number', f_address: 'Address',
+  f_hire: 'Hire date', f_mobile: 'Mobile number', f_mobile2: 'Backup number', f_emergency: 'Emergency number', f_address: 'Address', f_address2: 'Second / backup address',
   f_religion: 'Religion', f_gender: 'Gender', f_marital: 'Marital status', f_nid: 'National ID', f_id_issue: 'ID issue date',
   f_id_expiry: 'ID expiry date', f_birth: 'Date of birth', f_qual: 'Qualification', f_military: 'Military service status',
   g_male: 'Male', g_female: 'Female', r_muslim: 'Islam', r_christian: 'Christianity', r_other: 'Other',
@@ -538,15 +541,18 @@ Object.assign(I18N.en, {
   db_upload: 'Upload files', db_no_docs: 'No files uploaded for this employee yet.', db_doc_del_confirm: 'Remove this file from Drive?',
   db_doc_deleted: 'File removed', db_uploading: 'Uploading {n} of {t}…', db_uploaded: 'Files uploaded',
   db_saved: 'Record saved', db_need_name: 'Type a name.',
-  db_imp_title: 'Import from Excel', db_imp_hint: 'Download the form and fill it in, or upload any file with an employee-code column. Rows match on the code (or on the name when there is no code).',
+  db_imp_title: 'Import from Excel', db_imp_hint: 'Download the form and fill it in, or upload any file with an employee-code column. The code is the key: an existing code is updated, a new one is created. A blank cell never erases what is stored.',
   db_imp_file: 'Excel file', db_imp_rows: 'Rows to save: {n}', db_imp_done: '{s} records saved',
   db_imp_skip: '{n} rows skipped', db_imp_nomatch: 'These rows match no employee: {list}',
+  db_imp_split: '{c} new and {u} updated', db_imp_noacct: 'These codes were saved and have no account in «Employees» yet (they show as "not in accounts" until you add them): {list}',
+  db_imp_dup: 'These codes appeared twice in the file; the last row won: {list}',
+  db_imp_newdept: 'New departments added: {list}', db_imp_newtitle: 'New job titles added: {list}',
   db_imp_sheet: 'Sheet', db_imp_map: 'Columns', db_imp_go: 'Save the records',
   db_col_code: 'Employee code', db_col_department: 'Department', db_col_jobtitle: 'Job title', db_col_email: 'Email',
   db_col_mobile: 'Mobile', db_col_mobile2: 'Backup number', db_col_emergency: 'Emergency number', db_col_address: 'Address',
   db_col_religion: 'Religion', db_col_gender: 'Gender', db_col_marital: 'Marital status', db_col_nid: 'National ID',
   db_col_issue: 'Issue date', db_col_expiry: 'Expiry date', db_col_birth: 'Date of birth', db_col_qual: 'Qualification', db_col_military: 'Military service', db_col_hire: 'Hire date',
-  err_BAD_NID: 'The national ID must be 14 digits', err_BAD_DATE: 'One of the dates is not valid. Write it as 2026-12-20', err_FILE_BIG: 'That file is too big. The limit is 10 MB per file',
+  err_BAD_NID: 'The national ID must be 14 digits', err_NO_CODE: 'The row has no employee code', err_BAD_DATE: 'One of the dates is not valid. Write it as 2026-12-20', err_FILE_BIG: 'That file is too big. The limit is 10 MB per file',
   err_BAD_FILE: 'That file type is not allowed. Upload an image, PDF, Word or Excel file',
   err_DRIVE: 'Drive is not reachable. Give the script the Drive permission: open Apps Script, approve the permissions, then try again'
 });
@@ -846,7 +852,7 @@ function navItems(user) {
   a.push(['employee', 'home', 'nav_employee']);
   a.push(['mypay', 'wallet', 'nav_mypay']);
   if (role === 'HR') a.push(['attendance', 'clock', 'nav_attendance']);
-  if (role === 'HR') a.push(['database', 'id', 'nav_database']);                    // the employee database: HR only
+  if (role === 'HR' || user.canDb) a.push(['database', 'id', 'nav_database']);            // the employee database: HR, or a department HR gave it to
   if (role === 'HR' || user.canFinance) a.push(['finance', 'wallet', 'nav_finance']);       // directly under attendance
   if (user.canAudit) a.push(['audit', 'clock', 'nav_audit']);                          // who changed what: HR, or anybody HR granted it
   if (user.owner) a.push(['brand', 'sliders', 'nav_brand']);                           // company identity: visible to the hidden owner account only
@@ -911,7 +917,10 @@ async function loadNotifs(force) {
     State.notifs = await call('notifications'); cache.set(ck, { ts: Date.now(), d: State.notifs }); renderBell(false);
     const perms = State.notifs.perms;                                   // the finance page appears / disappears when HR changes the department settings
     if (perms && !!s.user.canFingerprint !== !!perms.canFingerprint) Session.patch({ canFingerprint: perms.canFingerprint });
-    if (perms && !!s.user.canFinance !== !!perms.canFinance) { Session.patch({ canFinance: perms.canFinance }); const nv = $('.side-nav'); if (nv) nv.innerHTML = navHTML(Session.get().user); }
+    if (perms && (!!s.user.canFinance !== !!perms.canFinance || !!s.user.canDb !== !!perms.canDb)) {
+      Session.patch({ canFinance: perms.canFinance, canDb: perms.canDb });
+      const nv = $('.side-nav'); if (nv) nv.innerHTML = navHTML(Session.get().user);
+    }
   } catch (e) { /* silent */ }
 }
 function renderBell(panelOpen) {

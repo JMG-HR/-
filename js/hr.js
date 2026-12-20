@@ -59,7 +59,7 @@ const dayList = days => days.map(i => A.dayName(i, 'short')).join(A.State.lang =
 const restText = days => (days.length ? dayList(days) : t('dept_rest_none'));
 function deptChip(d) {
   const feats = data.deptFeatures || {}, rd = deptRestOf(d);
-  return `<span class="chip">${esc(d)}${(feats[d] || []).indexOf('finance') > -1 ? `<span class="finlabel">${esc(t('dept_fin'))}</span>` : ''}${rd ? `<span class="finlabel">${esc(t('dept_rest_chip', { days: restText(rd) }))}</span>` : ''}<button type="button" class="fin${(feats[d] || []).indexOf('finance') > -1 ? ' on' : ''}" data-dfin="${esc(d)}" title="${esc(t('btn_dept_fin'))}" aria-label="${esc(t('btn_dept_fin'))}">${icon('wallet', 14)}</button><button type="button" class="fin${(feats[d] || []).indexOf('fingerprint') > -1 ? ' on' : ''}" data-dfp="${esc(d)}" title="${esc(t('btn_dept_fp'))}" aria-label="${esc(t('btn_dept_fp'))}">${icon('key', 14)}</button><button type="button" data-dren="${esc(d)}" title="${esc(t('rename_dept_title'))}" aria-label="${esc(t('rename_dept_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-ddel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`;
+  return `<span class="chip">${esc(d)}${(feats[d] || []).indexOf('finance') > -1 ? `<span class="finlabel">${esc(t('dept_fin'))}</span>` : ''}${(feats[d] || []).indexOf('database') > -1 ? `<span class="finlabel">${esc(t('dept_db'))}</span>` : ''}${rd ? `<span class="finlabel">${esc(t('dept_rest_chip', { days: restText(rd) }))}</span>` : ''}<button type="button" class="fin${(feats[d] || []).indexOf('finance') > -1 ? ' on' : ''}" data-dfin="${esc(d)}" title="${esc(t('btn_dept_fin'))}" aria-label="${esc(t('btn_dept_fin'))}">${icon('wallet', 14)}</button><button type="button" class="fin${(feats[d] || []).indexOf('fingerprint') > -1 ? ' on' : ''}" data-dfp="${esc(d)}" title="${esc(t('btn_dept_fp'))}" aria-label="${esc(t('btn_dept_fp'))}">${icon('key', 14)}</button><button type="button" class="fin${(feats[d] || []).indexOf('database') > -1 ? ' on' : ''}" data-ddb="${esc(d)}" title="${esc(t('btn_dept_db'))}" aria-label="${esc(t('btn_dept_db'))}">${icon('id', 14)}</button><button type="button" data-dren="${esc(d)}" title="${esc(t('rename_dept_title'))}" aria-label="${esc(t('rename_dept_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-ddel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`;
 }
 function renderDepts() {
   const el = $('#deptList'); if (!el) return;
@@ -440,11 +440,12 @@ function initDepts() {
 }
 function bindDeptChips(el) {
   el.addEventListener('click', async e => {
-    const fin = e.target.closest('[data-dfin]'), fp = e.target.closest('[data-dfp]'), r = e.target.closest('[data-dren]'), d = e.target.closest('[data-ddel]');
-    if (fin || fp) {
-      const name = (fin || fp).dataset[fin ? 'dfin' : 'dfp'];
+    const fin = e.target.closest('[data-dfin]'), fp = e.target.closest('[data-dfp]'), db = e.target.closest('[data-ddb]'), r = e.target.closest('[data-dren]'), d = e.target.closest('[data-ddel]');
+    if (fin || fp || db) {
+      const btn = fin || fp || db;
+      const name = btn.dataset[fin ? 'dfin' : fp ? 'dfp' : 'ddb'];
       const has = ((data.deptFeatures || {})[name] || []).slice();
-      const feature = fin ? 'finance' : 'fingerprint';
+      const feature = fin ? 'finance' : fp ? 'fingerprint' : 'database';
       const next = has.indexOf(feature) > -1 ? has.filter(x => x !== feature) : has.concat([feature]);
       try { applyOv(await call('hrSetDeptFeatures', { name, features: next })); toast(t('toast_dept_feat')); } catch (ex) { toast(errMsg(ex), 'err'); }
     } else if (r) {
