@@ -33,8 +33,8 @@
         </div>
         <div class="hero-actions reveal">
           <button class="btn btn-white" id="addEmpBtn" type="button" data-i18n="btn_add_emp">ضيف موظف</button>
-          <button class="btn btn-line" id="addDeptBtn" type="button" data-i18n="btn_add_dept">ضيف قسم</button>
-          <button class="btn btn-line" id="addTitleBtn" type="button" data-i18n="btn_add_job">ضيف وظيفة</button>
+          <button class="btn btn-line" id="deptsBtn" type="button" data-i18n="dept_title">الأقسام</button>
+          <button class="btn btn-line" id="titlesBtn" type="button" data-i18n="title_title">الوظايف</button>
           <button class="btn btn-line" id="importBtn" type="button"></button>
           <button class="btn btn-line" id="exportBtn" type="button"></button>
         </div>
@@ -49,40 +49,23 @@
         <section class="card accent reveal" data-tilt="5"><div><h3 data-i18n="h_pending">طلبات مستنية</h3></div><div class="big" style="color:#fff"><span id="hPend">0</span></div></section>
       </div>
 
-      <div class="split rev">
-        <div class="stack">
-          <!-- Departments -->
-          <section class="card reveal">
-            <div class="card-h"><div><h3 data-i18n="dept_title">الأقسام</h3><div class="sub" data-i18n="dept_hint">أيام العمل بتتظبط من نافذة القسم، واللي مالوش إعداد بياخد الإعداد العام.</div></div></div>
-            <div class="chips" id="deptList"></div>
-          </section>
-
-          <!-- Job titles -->
-          <section class="card reveal">
-            <div class="card-h"><div><h3 data-i18n="title_title">الوظايف</h3><div class="sub" data-i18n="title_hint">ضيف أو عدّل أو امسح الوظايف اللي بتظهر لما تضيف موظف.</div></div></div>
-            <div class="chips" id="titleList"></div>
-          </section>
+      <section class="card reveal">
+        <div class="card-h"><h3 data-i18n="users_title">الموظفين</h3></div>
+        <div class="filters">
+          <input class="input" id="uQ" type="search" data-i18n-ph="flt_search" placeholder="دوّر بالاسم أو الكود" aria-label="دوّر بالاسم أو الكود">
+          <select class="input" id="uDept" aria-label="القسم"></select>
+          <select class="input" id="uRole" aria-label="الدور"></select>
         </div>
-
-        <!-- Users -->
-        <section class="card reveal">
-          <div class="card-h"><h3 data-i18n="users_title">الموظفين</h3></div>
-          <div class="filters">
-            <input class="input" id="uQ" type="search" data-i18n-ph="flt_search" placeholder="دوّر بالاسم أو الكود" aria-label="دوّر بالاسم أو الكود">
-            <select class="input" id="uDept" aria-label="القسم"></select>
-            <select class="input" id="uRole" aria-label="الدور"></select>
-          </div>
-          <div class="bulk-bar" id="bulkBar" hidden></div>
-          <div class="tbl-wrap">
-            <table class="tbl tbl-wide tbl-card">
-              <thead><tr>
-                <th style="width:34px"><input type="checkbox" class="rowchk" id="selAll" data-i18n-title="sel_all" title="حدد الكل"></th><th data-i18n="th_name">الاسم</th><th data-i18n="th_dept">القسم</th><th data-i18n="th_manager">المدير</th><th data-i18n="th_balance">رصيد الإجازات</th><th data-i18n="th_status">الحالة</th><th data-i18n="th_action">تعمل إيه</th>
-              </tr></thead>
-              <tbody id="uBody"><tr><td colspan="7"><div class="sk" style="height:44px"></div></td></tr></tbody>
-            </table>
-          </div>
-        </section>
-      </div>
+        <div class="bulk-bar" id="bulkBar" hidden></div>
+        <div class="tbl-wrap">
+          <table class="tbl tbl-wide tbl-card">
+            <thead><tr>
+              <th style="width:34px"><input type="checkbox" class="rowchk" id="selAll" data-i18n-title="sel_all" title="حدد الكل"></th><th data-i18n="th_name">الاسم</th><th data-i18n="th_dept">القسم</th><th data-i18n="th_manager">المدير</th><th data-i18n="th_balance">رصيد الإجازات</th><th data-i18n="th_status">الحالة</th><th data-i18n="th_action">تعمل إيه</th>
+            </tr></thead>
+            <tbody id="uBody"><tr><td colspan="7"><div class="sk" style="height:44px"></div></td></tr></tbody>
+          </table>
+        </div>
+      </section>
 
       <section class="card reveal">
         <div class="card-h"><h3 data-i18n="all_reqs_title">كل الطلبات</h3></div>

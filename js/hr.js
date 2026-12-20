@@ -62,7 +62,8 @@ function deptChip(d) {
   return `<span class="chip">${esc(d)}${(feats[d] || []).indexOf('finance') > -1 ? `<span class="finlabel">${esc(t('dept_fin'))}</span>` : ''}${rd ? `<span class="finlabel">${esc(t('dept_rest_chip', { days: restText(rd) }))}</span>` : ''}<button type="button" class="fin${(feats[d] || []).indexOf('finance') > -1 ? ' on' : ''}" data-dfin="${esc(d)}" title="${esc(t('btn_dept_fin'))}" aria-label="${esc(t('btn_dept_fin'))}">${icon('wallet', 14)}</button><button type="button" class="fin${(feats[d] || []).indexOf('fingerprint') > -1 ? ' on' : ''}" data-dfp="${esc(d)}" title="${esc(t('btn_dept_fp'))}" aria-label="${esc(t('btn_dept_fp'))}">${icon('key', 14)}</button><button type="button" data-dren="${esc(d)}" title="${esc(t('rename_dept_title'))}" aria-label="${esc(t('rename_dept_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-ddel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`;
 }
 function renderDepts() {
-  $('#deptList').innerHTML = data.departments.map(deptChip).join('');
+  const el = $('#deptList'); if (!el) return;
+  el.innerHTML = data.departments.map(deptChip).join('');
 }
 /* One dialog for adding and for editing a department. The working days are ticked here and the weekly rest days
    are whatever is left over. Nothing ticked means "no setting": the department keeps the general one, exactly
@@ -104,8 +105,24 @@ function deptDialog(name) {
   $('#dpDays', m.el).addEventListener('change', () => paint(m.el));
 }
 
+/* The departments are a dialog now, not a card on the page: the same chips, with add, rename and delete inside it. */
+function deptListDialog() {
+  const m = A.modal({
+    title: t('dept_title'),
+    body: `<div class="hint" style="margin-bottom:12px">${esc(t('dept_hint'))}</div><div class="chips" id="deptList"></div>`,
+    actions: [
+      { label: t('btn_add_dept'), cls: 'btn-gold', close: false, onClick: () => { deptDialog(null); } },
+      { label: t('btn_close'), cls: 'btn-soft' }
+    ]
+  });
+  m.el.querySelector('.modal').classList.add('wide');
+  bindDeptChips($('#deptList', m.el));
+  renderDepts();
+}
+
 function renderTitles() {
-  $('#titleList').innerHTML = data.titles.map(d => `<span class="chip">${esc(d)}<button type="button" data-tren="${esc(d)}" title="${esc(t('rename_title_title'))}" aria-label="${esc(t('rename_title_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-tdel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`).join('');
+  const el = $('#titleList'); if (!el) return;
+  el.innerHTML = data.titles.map(d => `<span class="chip">${esc(d)}<button type="button" data-tren="${esc(d)}" title="${esc(t('rename_title_title'))}" aria-label="${esc(t('rename_title_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-tdel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`).join('');
 }
 let mailLog = null;
 function renderMailLog() {
@@ -375,8 +392,10 @@ function initAddUser() {
 
 /* ---------- departments ---------- */
 function initDepts() {
-  $('#addDeptBtn').addEventListener('click', () => deptDialog(null));
-  $('#deptList').addEventListener('click', async e => {
+  $('#deptsBtn').addEventListener('click', () => deptListDialog());
+}
+function bindDeptChips(el) {
+  el.addEventListener('click', async e => {
     const fin = e.target.closest('[data-dfin]'), fp = e.target.closest('[data-dfp]'), r = e.target.closest('[data-dren]'), d = e.target.closest('[data-ddel]');
     if (fin || fp) {
       const name = (fin || fp).dataset[fin ? 'dfin' : 'dfp'];
@@ -411,9 +430,25 @@ function titleDialog() {
     ]
   });
 }
+/* The job titles are a dialog too, opened from the button at the top of the page. */
+function titleListDialog() {
+  const m = A.modal({
+    title: t('title_title'),
+    body: `<div class="hint" style="margin-bottom:12px">${esc(t('title_hint'))}</div><div class="chips" id="titleList"></div>`,
+    actions: [
+      { label: t('btn_add_job'), cls: 'btn-gold', close: false, onClick: () => { titleDialog(); } },
+      { label: t('btn_close'), cls: 'btn-soft' }
+    ]
+  });
+  m.el.querySelector('.modal').classList.add('wide');
+  bindTitleChips($('#titleList', m.el));
+  renderTitles();
+}
 function initTitles() {
-  $('#addTitleBtn').addEventListener('click', () => titleDialog());
-  $('#titleList').addEventListener('click', async e => {
+  $('#titlesBtn').addEventListener('click', () => titleListDialog());
+}
+function bindTitleChips(el) {
+  el.addEventListener('click', async e => {
     const r = e.target.closest('[data-tren]'), d = e.target.closest('[data-tdel]');
     if (r) {
       const old = r.dataset.tren;
