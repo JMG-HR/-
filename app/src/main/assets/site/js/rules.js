@@ -47,6 +47,7 @@ function renderRules() {
   $('#aoPenAdd').innerHTML = icon('plus', 14) + esc(t('btn_add_tier'));
   $('#basis').value = P.dayBasis; $('#dedLeave').checked = P.deductApprovedLeave; $('#reqLoc').checked = P.requireLocation !== false;
   const AO = P.autoOut || {}; $('#aoOn').checked = AO.on !== false; $('#aoTime').value = AO.time || '00:00';
+  if ($('#graceFrom')) $('#graceFrom').value = P.graceFrom || '';
   $('#cycleDay').value = P.cycleStartDay || 1; $('#absDays').value = P.absentNoExcuseDays === undefined ? 1 : P.absentNoExcuseDays; $('#beyondDays').value = P.leaveBeyondBalanceDays === undefined ? 1 : P.leaveBeyondBalanceDays; $('#allowBeyond').checked = P.allowBeyondBalance !== false;
   const OT = P.overtime || {}; $('#otMin').value = OT.minMinutes || 0; $('#otNormal').value = OT.multNormal === undefined ? 1 : OT.multNormal; $('#otOff').value = OT.multOff === undefined ? 1 : OT.multOff; $('#otHol').value = OT.multHoliday === undefined ? 1 : OT.multHoliday; $('#otInclude').checked = OT.includeInPayroll !== false; $('#otOffset').checked = !!OT.offsetLate;
   const AD = P.advance || { maxPercent: 50, maxAmount: 0, perMonth: 1, installments: 1 };
@@ -73,7 +74,7 @@ function initRules() {
   $('#saveRules').addEventListener('click', async e => {
     const btn = e.currentTarget; setBusy(btn, true);
     try {
-      const d = await call('hrSaveSettings', { payroll: { lateTiers: collectTiers(), dayBasis: $('#basis').value, deductApprovedLeave: $('#dedLeave').checked, requireLocation: $('#reqLoc').checked, cycleStartDay: Number($('#cycleDay').value) || 1, absentNoExcuseDays: Number($('#absDays').value), leaveBeyondBalanceDays: Number($('#beyondDays').value), allowBeyondBalance: $('#allowBeyond').checked,
+      const d = await call('hrSaveSettings', { payroll: { lateTiers: collectTiers(), dayBasis: $('#basis').value, deductApprovedLeave: $('#dedLeave').checked, requireLocation: $('#reqLoc').checked, cycleStartDay: Number($('#cycleDay').value) || 1, graceFrom: ($('#graceFrom') ? $('#graceFrom').value : ''), absentNoExcuseDays: Number($('#absDays').value), leaveBeyondBalanceDays: Number($('#beyondDays').value), allowBeyondBalance: $('#allowBeyond').checked,
         overtime: { minMinutes: Number($('#otMin').value) || 0, multNormal: Number($('#otNormal').value), multOff: Number($('#otOff').value), multHoliday: Number($('#otHol').value), includeInPayroll: $('#otInclude').checked, offsetLate: $('#otOffset').checked },
         autoOut: { on: $('#aoOn').checked, time: $('#aoTime').value || '00:00', penalty: { on: $('#aoPenOn').checked, tiers: collectPen() } },
         advance: { maxPercent: Number($('#advPct').value) || 0, maxAmount: Number($('#advMax').value) || 0, perMonth: Number($('#advPer').value) || 1, installments: Number($('#advInst').value) || 1 } } });
@@ -116,7 +117,7 @@ function initHolidays() {
 
 /* ---------- shifts ---------- */
 function renderShifts() {
-  $('#shifts').innerHTML = meta.shifts.map((s, i) => `<div class="shift-row"><div><b>${esc(s.name)}</b>${i === 0 ? ` <span class="hint">(${esc(t('no_shift'))})</span>` : ''}<div class="tm">${esc(A.fmtTime(s.start))} - ${esc(A.fmtTime(s.end))}</div></div>
+  $('#shifts').innerHTML = meta.shifts.map((s, i) => `<div class="shift-row"><div><b>${esc(s.name)}</b>${i === 0 ? ` <span class="hint">(${esc(t('no_shift'))})</span>` : ''}<div class="tm">${esc(A.fmtTime(s.start))} - ${esc(A.fmtTime(s.end))}${s.grace ? ` · ${esc(t('shift_grace_chip', { n: s.grace }))}` : ''}</div></div>
     <div class="acts"><button class="btn btn-soft btn-xs" type="button" data-sedit="${esc(s.id)}" aria-label="${esc(t('edit_shift_title'))}">${icon('edit', 14)}${esc(t('edit_shift_title'))}</button><button class="btn btn-bad btn-xs" type="button" data-sdel="${esc(s.id)}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></div></div>`).join('');
   $('#addShift').innerHTML = icon('plus', 14) + esc(t('btn_add_shift'));
 }
@@ -125,11 +126,13 @@ function shiftModal(s) {
     title: t('edit_shift_title'),
     body: `<div class="form"><div class="field"><label for="shName">${esc(t('f_shift_name'))}</label><input class="input" id="shName" maxlength="40" value="${esc(s ? s.name : '')}"></div>
       <div class="row2"><div class="field"><label for="shStart">${esc(t('f_shift_start'))}</label><input class="input" id="shStart" type="time" value="${esc(s ? s.start : '09:00')}"></div>
-      <div class="field"><label for="shEnd">${esc(t('f_shift_end'))}</label><input class="input" id="shEnd" type="time" value="${esc(s ? s.end : '17:00')}"></div></div></div>`,
+      <div class="field"><label for="shEnd">${esc(t('f_shift_end'))}</label><input class="input" id="shEnd" type="time" value="${esc(s ? s.end : '17:00')}"></div></div>
+      <div class="field"><label for="shGrace">${esc(t('f_shift_grace'))}</label><input class="input" id="shGrace" type="number" min="0" max="120" step="1" value="${esc(s ? s.grace : 15)}">
+        <span class="hint">${esc(t('shift_grace_hint'))}</span></div></div>`,
     actions: [
       { label: t('btn_no'), cls: 'btn-soft' },
       { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
-        const p = { id: s ? s.id : '', name: $('#shName', ov).value.trim(), start: $('#shStart', ov).value, end: $('#shEnd', ov).value };
+        const p = { id: s ? s.id : '', name: $('#shName', ov).value.trim(), start: $('#shStart', ov).value, end: $('#shEnd', ov).value, grace: Number($('#shGrace', ov).value) };
         if (!p.name || !p.start || !p.end) { toast(t('err_MISSING'), 'err'); return false; }
         try { const d = await call('hrSaveShift', p); meta.shifts = d.overview.shifts; renderShifts(); toast(t('toast_shift_saved'));  } catch (ex) { toast(errMsg(ex), 'err'); return false; }
       } }

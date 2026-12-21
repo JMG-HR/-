@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="logo-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20261221c">
-<script src="js/config.js?v=20261221c"></script>
-<script src="js/brand.js?v=20261221c"></script>
+<link rel="stylesheet" href="css/style.css?v=20261221f">
+<script src="js/config.js?v=20261221f"></script>
+<script src="js/brand.js?v=20261221f"></script>
 <script>
   (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
 </script>
@@ -43,6 +43,7 @@
             <div class="field"><label for="basis" data-i18n="f_day_basis">سعر اليوم = المرتب ÷</label>
               <select class="input" id="basis"><option value="30" data-i18n="basis_30">30 يوم</option><option value="working" data-i18n="basis_working">أيام العمل الفعلية في الشهر</option></select></div>
             <div class="field"><label for="cycleDay" data-i18n="f_cycle_start">الشهر عندنا بيبدأ يوم</label><input class="input" id="cycleDay" type="number" min="1" max="28" step="1"><span class="hint" data-i18n="cycle_hint"></span></div>
+            <div class="field"><label for="graceFrom" data-i18n="f_grace_from">سماح التأخير يسري من تاريخ</label><input class="input" id="graceFrom" type="date" dir="ltr"><span class="hint" data-i18n="grace_from_hint">التواريخ اللي قبل التاريخ ده بتفضل بأرقامها القديمة، ومن التاريخ ده التأخير بيتحسب بعد خصم السماح.</span></div>
             <div class="card-h" style="margin:8px 0 0"><div><h3 data-i18n="autoclose_title">قفل اليوم بدون بصمة خروج</h3><div class="sub" data-i18n="autoclose_hint"></div></div></div>
             <div class="row2">
               <div class="field"><label for="aoTime" data-i18n="f_ao_time">وقت القفل</label><input class="input" id="aoTime" type="time" step="60" dir="ltr"></div>
@@ -100,9 +101,9 @@
   </main>
 </div>
 
-<script src="js/core.js?v=20261221c"></script>
-<script src="js/payroll.js?v=20261221c"></script>
-<script src="js/attview.js?v=20261221c"></script>
-<script src="js/rules.js?v=20261221c"></script>
+<script src="js/core.js?v=20261221f"></script>
+<script src="js/payroll.js?v=20261221f"></script>
+<script src="js/attview.js?v=20261221f"></script>
+<script src="js/rules.js?v=20261221f"></script>
 </body>
 </html>
