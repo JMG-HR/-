@@ -203,6 +203,13 @@ function computeMonth(o) {
   const COVER = o.permCover || {};
   const AO = P.autoOut || {}, autoCloseOn = AO.on !== false, autoCloseAt = AO.time || '00:00';
   const AOP = AO.penalty || {}, penOn = AOP.on !== false, penTiers = (AOP.tiers || []).slice().sort((a, b) => b.after - a.after);
+  /* A day is closed when it is behind us, or when today's shift has ended. Until then a single check-in is just a
+     day in progress: no «نسيان بصمة» row, no penalty, and no invented checkout. */
+  const nowD = new Date();
+  const todayIso = o.today || (nowD.getFullYear() + '-' + String(nowD.getMonth() + 1).padStart(2, '0') + '-' + String(nowD.getDate()).padStart(2, '0'));
+  const nowMin = nowD.getHours() * 60 + nowD.getMinutes();
+  const closeMin = () => (o.shift && toMin(o.shift.end) >= 0) ? toMin(o.shift.end) : toMin(autoCloseAt);   // the shift's end, else the auto-close time
+  const dayClosed = d => d < todayIso || (d === todayIso && nowMin >= closeMin());
   let forgotN = 0;                                                   // how many forgotten punches so far in this month   // a day with a check-in and no check-out closes itself                                     // minutes of each day's lateness the permission balance pays for (computed on the server)                                          // days HR typed in by hand: { 'YYYY-MM-DD': { in, out, status, late, note } }
   const hasData = Object.keys(o.punches).some(d => d >= R.from && d <= R.to) || Object.keys(MAN).some(d => d >= R.from && d <= R.to);
   const leave = {}, mission = {}, perm = {}, missionInfo = {};
@@ -240,7 +247,7 @@ function computeMonth(o) {
       times = [man.in, man.out].filter(Boolean);
       first = man.in || ''; last = man.out || '';
     }
-    const autoOut = autoCloseOn && !man && times.length === 1 && toMin(times[0]) >= 240;   // one check-in and no check-out: the day closes itself
+    const autoOut = autoCloseOn && !man && times.length === 1 && toMin(times[0]) >= 240 && dayClosed(date);   // one check-in and no check-out: only once the day has closed
     if (autoOut) last = autoCloseAt;                                                      // shown as the checkout, never counted as overtime
     const manLate = !!(man && man.late !== undefined && man.late !== null && man.late !== '');
     let status, late = 0, cover = 0, ded = 0, info = '', ot = 0, otAmt = 0;

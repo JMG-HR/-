@@ -171,6 +171,8 @@ const I18N = {
 
 
     nav_attendance: 'الحضور والمرتبات', nav_rules: 'قواعد العمل', rules_sub: 'كل قواعد الحضور والمرتب في مكان واحد. أي تغيير هنا بيسري على كل الصفحات.', f_jobtitle: 'الوظيفة', no_title: 'من غير وظيفة', f_code: 'كود الموظف (اختياري)', ph_code: 'سيبه فاضي وهنولّد كود', f_salary: 'المرتب الشهري (ج.م)',
+    archive_note: 'سبب الأرشفة (اختياري)', archive_note_ph: 'مثال: انتهاء العقد', btn_bulk_archive: 'أرشفة المحدد', bulk_archive_title: 'أرشفة {n} موظف', bulk_archive_hint: 'هيتأرشفوا كلهم مرة واحدة بنفس الملاحظة. حسابهم بيتقفل وبيختفوا من القوايم، وسجلاتهم وملفاتهم بتفضل زي ما هي — وتقدر ترجّعهم في أي وقت.', confirm_bulk_archive: 'هتأرشف {n} موظف؟ حسابهم هيتقفل وهما يختفوا من كل القوايم، وسجلاتهم بتبقى محفوظة في الأرشيف.', toast_bulk_archive: 'اتأرشف {n} موظف ({skip} اتخطى)', btn_bulk_restore: 'رجّع المحدد', confirm_bulk_restore: 'هترجّع {n} موظف من الأرشيف؟ حساباتهم هتتفتح تاني ويرجعوا في القوايم.', toast_bulk_restore: 'اترجّع {n} موظف ({skip} اتخطى)',
+    arch_exp_empty: 'مفيش حاجة في الأرشيف تتصدّر', arch_exp_done: 'اتصدّر {n} سجل من الأرشيف',
     f_grace_from: 'سماح التأخير يسري من تاريخ', grace_from_hint: 'التواريخ اللي قبل التاريخ ده بتفضل بأرقامها القديمة، ومن التاريخ ده التأخير بيتحسب بعد خصم السماح.',
     f_shift_grace: 'سماح التأخير (دقائق)', shift_grace_hint: 'أول المدة دي من التأخير مش بتتحسب، واللي بعدها بس هو التأخير — بيطبق على رصيد الأذونات والحضور والمرتب.', shift_grace_chip: 'سماح {n} د',
     f_shift: 'الشيفت (مواعيد العمل)', no_shift: 'الشيفت الافتراضي', mgr_dept_none: 'مفيش مدير للقسم ده. حدده من بيانات المدير.',
@@ -262,7 +264,7 @@ const I18N = {
     archive_sub: 'الموظفين اللي مشيوا. حسابهم مقفول وبياناتهم وملفاتهم محفوظة زي ما هي، وتقدر ترجّع أي حد في أي وقت.',
     archive_hint: 'اللي بيتأرشف: حسابه بيتقفل، وبيختفي من الموظفين والحضور والمرتبات والطلبات والداتا بيس. اللي بيفضل: سجله وملفاته وفولدر درايف بتاعه — حرف ما بيتمسحش.',
     archive_empty: 'مفيش موظفين في الأرشيف', archive_no_match: 'مفيش حد مطابق للبحث',
-    archive_col_at: 'اتأرشف في', archive_col_by: 'بواسطة', archive_no_account: 'من غير حساب', archive_open: 'افتح السجل',
+    archive_col_at: 'اتأرشف في', archive_col_by: 'بواسطة', archive_col_note: 'ملاحظة', archive_no_account: 'من غير حساب', archive_open: 'افتح السجل',
     archive_search_ph: 'دوّر بالاسم أو الكود', archive_stat_all: 'في الأرشيف', archive_stat_files: 'ملفاتهم',
     archive_stat_restore: 'أي حد فيهم يرجع', archive_stat_restore_v: 'بضغطة',
     archive_record_hint: 'سجل {code} جوه الأرشيف — تقراه وتعدّله من هنا من غير ما ترجّعه.',
@@ -413,6 +415,8 @@ const I18N = {
 
 
     nav_attendance: 'Attendance & payroll', nav_rules: 'Work rules', rules_sub: 'Every attendance and payroll rule in one place. A change here applies everywhere.', f_jobtitle: 'Job title', no_title: 'No job title', f_code: 'Employee code (optional)', ph_code: 'Leave empty to auto-generate', f_salary: 'Monthly salary (EGP)',
+    archive_note: 'Reason for archiving (optional)', archive_note_ph: 'e.g. contract ended', btn_bulk_archive: 'Archive selected', bulk_archive_title: 'Archive {n} employees', bulk_archive_hint: 'They are archived together with the same note. Their accounts are closed and they disappear from every list; their records and files stay exactly as they are, and you can restore them at any time.', confirm_bulk_archive: 'Archive {n} employees? Their accounts close and they leave every list; their records stay in the archive.', toast_bulk_archive: 'Archived {n} ({skip} skipped)', btn_bulk_restore: 'Restore selected', confirm_bulk_restore: 'Restore {n} employees from the archive? Their accounts open again and they come back to the lists.', toast_bulk_restore: 'Restored {n} ({skip} skipped)',
+    arch_exp_empty: 'There is nothing in the archive to export', arch_exp_done: 'Exported {n} archive records',
     f_grace_from: 'Late grace applies from', grace_from_hint: 'Dates before this one keep their old numbers; from this date the grace comes off the lateness.',
     f_shift_grace: 'Late grace (minutes)', shift_grace_hint: 'The first minutes of lateness do not count; only what comes after is lateness. Applies to the permission balance, the attendance page and the payroll.', shift_grace_chip: 'grace {n}m',
     f_shift: 'Shift (working hours)', no_shift: 'Default shift', mgr_dept_none: 'No manager is set for this department. Set it from the manager\'s edit screen.',
@@ -504,7 +508,7 @@ const I18N = {
     archive_sub: 'The people who left. Their account is frozen and their data and files are kept as they are - restore anybody, any time.',
     archive_hint: 'What archiving does: freezes the account and hides him from the employee list, attendance, payroll, requests and the database. What stays: his record, his files and his Drive folder - not one byte is deleted.',
     archive_empty: 'Nobody in the archive', archive_no_match: 'No match',
-    archive_col_at: 'Archived at', archive_col_by: 'By', archive_no_account: 'no account', archive_open: 'Open record',
+    archive_col_at: 'Archived at', archive_col_by: 'By', archive_col_note: 'Note', archive_no_account: 'no account', archive_open: 'Open record',
     archive_search_ph: 'Search by name or code', archive_stat_all: 'In the archive', archive_stat_files: 'Their files',
     archive_stat_restore: 'Any of them comes back', archive_stat_restore_v: 'one click',
     archive_record_hint: 'The record of {code}, inside the archive - read it and edit it here without restoring.',
