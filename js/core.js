@@ -171,6 +171,8 @@ const I18N = {
 
 
     nav_attendance: 'الحضور والمرتبات', nav_rules: 'قواعد العمل', rules_sub: 'كل قواعد الحضور والمرتب في مكان واحد. أي تغيير هنا بيسري على كل الصفحات.', f_jobtitle: 'الوظيفة', no_title: 'من غير وظيفة', f_code: 'كود الموظف (اختياري)', ph_code: 'سيبه فاضي وهنولّد كود', f_salary: 'المرتب الشهري (ج.م)',
+    f_grace_from: 'سماح التأخير يسري من تاريخ', grace_from_hint: 'التواريخ اللي قبل التاريخ ده بتفضل بأرقامها القديمة، ومن التاريخ ده التأخير بيتحسب بعد خصم السماح.',
+    f_shift_grace: 'سماح التأخير (دقائق)', shift_grace_hint: 'أول المدة دي من التأخير مش بتتحسب، واللي بعدها بس هو التأخير — بيطبق على رصيد الأذونات والحضور والمرتب.', shift_grace_chip: 'سماح {n} د',
     f_shift: 'الشيفت (مواعيد العمل)', no_shift: 'الشيفت الافتراضي', mgr_dept_none: 'مفيش مدير للقسم ده. حدده من بيانات المدير.',
     err_BAD_CODE: 'الكود لازم يكون حروف إنجليزي أو أرقام بس، وأقصى طول 20 خانة', err_CODE_EXISTS: 'الكود ده مستخدم عند موظف تاني', err_TITLE_EXISTS: 'الوظيفة دي موجودة قبل كده',
     err_BAD_TIME: 'راجع الوقت اللي كتبته', err_LAST_SHIFT: 'لازم يفضل شيفت واحد على الأقل',
@@ -411,6 +413,8 @@ const I18N = {
 
 
     nav_attendance: 'Attendance & payroll', nav_rules: 'Work rules', rules_sub: 'Every attendance and payroll rule in one place. A change here applies everywhere.', f_jobtitle: 'Job title', no_title: 'No job title', f_code: 'Employee code (optional)', ph_code: 'Leave empty to auto-generate', f_salary: 'Monthly salary (EGP)',
+    f_grace_from: 'Late grace applies from', grace_from_hint: 'Dates before this one keep their old numbers; from this date the grace comes off the lateness.',
+    f_shift_grace: 'Late grace (minutes)', shift_grace_hint: 'The first minutes of lateness do not count; only what comes after is lateness. Applies to the permission balance, the attendance page and the payroll.', shift_grace_chip: 'grace {n}m',
     f_shift: 'Shift (working hours)', no_shift: 'Default shift', mgr_dept_none: 'No manager is set for this department. Set it from the manager\'s edit screen.',
     err_BAD_CODE: 'Code must be English letters or digits only (up to 20)', err_CODE_EXISTS: 'This code already exists for another employee', err_TITLE_EXISTS: 'This job title already exists',
     err_BAD_TIME: 'Check the time you entered', err_LAST_SHIFT: 'At least one shift must remain',

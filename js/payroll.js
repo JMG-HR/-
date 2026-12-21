@@ -267,7 +267,11 @@ function computeMonth(o) {
     else if (times.length) {
       status = 'present'; S.present++;
       if (validShift) {
-        late = manLate ? Math.max(0, Math.round(Number(man.late) || 0)) : Math.max(0, toMin(first) - toMin(o.shift.start));
+        /* the first minutes of lateness are the shift's grace and do not count; past it the grace comes off.
+           A number HR typed by hand is his own override and is taken as typed. */
+        const gFrom = (o.shift && o.shift.graceFrom) || '';
+        const grace = (gFrom && date >= gFrom) ? Math.max(0, Math.round(Number(o.shift.grace) || 0)) : 0;   // no grace before the rule's start date
+        late = manLate ? Math.max(0, Math.round(Number(man.late) || 0)) : Math.max(0, toMin(first) - toMin(o.shift.start) - grace);
         const excused = manLate ? false : (perm[date] || []).some(p => p.startTime <= o.shift.start && p.endTime >= first);
         if (excused) late = 0;
         cover = Math.min(late, Math.max(0, Math.round(Number(COVER[date] || 0))));   // the month's permission hours eat these minutes first

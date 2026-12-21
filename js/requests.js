@@ -20,11 +20,24 @@ function paintButtons() {
     `<button class="btn btn-soft req-btn" type="button" data-req="${ty}">${icon(ic, 18)}<span>${esc(t('t_' + ty))}</span></button>`).join('');
 }
 
+/* the leave and permission cards are the employee page's cards: ring, segments, three stats each */
 function renderCards() {
   if (!data) return;
-  const L = data.leave, P = data.perm;
-  A.countUp($('#lvLeft'), L.remaining); $('#lvTotal').textContent = fmtNum(L.total); $('#lvUsed').textContent = fmtNum(L.used);
-  A.countUp($('#pmLeft'), P.remaining);
+  const L = data.leave, perm = data.perm;
+  if ($('#icoLeave')) $('#icoLeave').innerHTML = icon('calendar', 22);
+  if ($('#icoPerm')) $('#icoPerm').innerHTML = icon('clock', 22);
+  A.countUp($('#lvLeft'), L.remaining); A.countUp($('#lvLeft2'), L.remaining);
+  $('#lvTotal').textContent = fmtNum(L.total); $('#lvUsed').textContent = fmtNum(L.used);
+  $('#lvPend').textContent = L.pending > 0 ? t('c_pending_n', { n: fmtNum(L.pending) }) : '';
+  const frac = L.total > 0 ? Math.max(0, Math.min(1, L.remaining / L.total)) : 0;
+  requestAnimationFrame(() => { if ($('#ringVal')) $('#ringVal').style.strokeDashoffset = String(289 * (1 - frac)); });
+
+  A.countUp($('#pmLeft'), perm.remaining); A.countUp($('#pmLeft2'), perm.remaining);
+  $('#pmTotal').textContent = fmtNum(perm.total); $('#pmUsed').textContent = fmtNum(perm.used);
+  const N = 8, step = perm.total / N;
+  const pendSegs = Math.min(Math.round(perm.pending / step), Math.round(perm.remaining / step));
+  const leftSegs = Math.max(0, Math.round(perm.remaining / step) - pendSegs);
+  if ($('#segs')) $('#segs').innerHTML = Array.from({ length: N }, (_, k) => `<i style="--k:${k}" class="${k < leftSegs ? 'left' : k < leftSegs + pendSegs ? 'pend' : ''}"></i>`).join('');
   $('#reqCount').textContent = data.requests.length ? t('req_count', { n: data.requests.length }) : '';
 }
 
