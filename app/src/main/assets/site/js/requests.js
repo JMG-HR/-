@@ -17,7 +17,7 @@ const LETTERS = ['lk_salary', 'lk_work', 'lk_exp', 'lk_bank'];
 
 function paintButtons() {
   $('#reqActions').innerHTML = TYPES.map(([ty, ic]) =>
-    `<button class="btn btn-soft req-btn" type="button" data-req="${ty}">${icon(ic, 18)}<span>${esc(t('t_' + ty))}</span></button>`).join('');
+    `<button class="btn btn-soft req-btn" type="button" data-req="${ty}">${icon(ic, 21)}<span>${esc(t('t_' + ty))}</span></button>`).join('');
 }
 
 /* the leave and permission cards are the employee page's cards: ring, segments, three stats each */

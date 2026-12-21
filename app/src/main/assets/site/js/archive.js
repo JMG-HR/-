@@ -45,13 +45,17 @@ function renderStats() {
   $('#aDocs').textContent = A.fmtNum(all.reduce((n, r) => n + (r.docs || 0), 0));
 }
 
+const picked = new Set();                          // archived people ticked for a group restore
+
 function renderList() {
   const list = rows(), box = $('#aList');
+  Array.from(picked).forEach(c => { if (!list.some(r => r.code === c)) picked.delete(c); });
   if (!list.length) { box.innerHTML = `<section class="card reveal"><div class="empty">${esc(t(data.rows && data.rows.length ? 'archive_no_match' : 'archive_empty'))}</div></section>`; return; }
   box.innerHTML = `<section class="card reveal">
     <div class="tbl-wrap"><table class="tbl tbl-wide tbl-card">
-      <thead><tr><th data-i18n="db_col_name">الموظف</th><th data-i18n="db_col_department">القسم</th><th data-i18n="archive_col_at">اتأرشف في</th><th data-i18n="archive_col_by">بواسطة</th><th data-i18n="db_col_docs">الملفات</th><th data-i18n="th_action">تعمل إيه</th></tr></thead>
+      <thead><tr><th style="width:34px"><input type="checkbox" class="rowchk" id="aSelAll" title="${esc(t('sel_all'))}" aria-label="${esc(t('sel_all'))}"></th><th data-i18n="db_col_name">الموظف</th><th data-i18n="db_col_department">القسم</th><th data-i18n="archive_col_at">اتأرشف في</th><th data-i18n="archive_col_by">بواسطة</th><th data-i18n="db_col_docs">الملفات</th><th data-i18n="th_action">تعمل إيه</th></tr></thead>
       <tbody>${list.map((r, i) => `<tr style="--i:${Math.min(i, 10)}">
+        <td><input type="checkbox" class="rowchk" data-pick="${esc(r.code)}"${picked.has(r.code) ? ' checked' : ''} aria-label="${esc(r.name || r.code)}"></td>
         <td><span class="nm">${esc(r.name || r.code)}</span><span class="sm">${esc(r.code)}${r.jobTitle ? ' - ' + esc(r.jobTitle) : ''}${r.hasAccount ? '' : ' - ' + esc(t('archive_no_account'))}</span></td>
         <td>${esc(r.department || '-')}</td>
         <td class="num">${esc(dateTxt(r.at).replace('T', ' '))}</td>
@@ -64,6 +68,18 @@ function renderList() {
       </tr>`).join('')}</tbody>
     </table></div>
   </section>`;
+  renderBulkRestore(list);
+}
+
+/* the bar that appears once rows are ticked: how many, and one «رجّع» that puts them all back */
+function renderBulkRestore(list) {
+  const bar = $('#aBulk'); if (!bar) return;
+  const n = picked.size;
+  bar.hidden = n === 0;
+  if (!n) { bar.innerHTML = ''; return; }
+  bar.innerHTML = `<b>${esc(t('bulk_selected', { n: n, total: list.length }))}</b>
+    <button class="btn btn-gold btn-xs" data-bulkrestore="1">${icon('play', 14)}${esc(t('btn_bulk_restore'))}</button>
+    <button class="btn btn-soft btn-xs" data-bulkclear="1">${icon('x', 14)}${esc(t('btn_clear_sel'))}</button>`;
 }
 
 function renderAll() { renderStats(); renderList(); }
@@ -138,6 +154,25 @@ async function restore(code) {
   } catch (ex) { toast(errMsg(ex), 'err'); }
 }
 
+/* The archive as a sheet: what HR hands over when somebody asks who left and when. */
+async function exportArchive() {
+  if (!data) return;
+  const list = rows();
+  if (!list.length) { toast(t('arch_exp_empty'), 'err'); return; }
+  let XLSX;
+  try { XLSX = await A.loadXLSX(); } catch (e) { toast(errMsg(e), 'err'); return; }
+  const ar = A.State.lang === 'ar';
+  const H = [t('col_code'), t('col_name'), t('col_dept'), t('col_title'), t('archive_col_at'), t('archive_col_by'), t('archive_stat_files'), t('archive_col_note')];
+  const body = list.map(r => [r.code, r.name || r.nameAr || r.nameEn || '', r.department || '', r.jobTitle || '', String(r.at || '').slice(0, 10), r.by || '', Number(r.docs) || 0, r.note || '']);
+  const ws = XLSX.utils.aoa_to_sheet([H].concat(body));
+  ws['!cols'] = [12, 26, 18, 20, 14, 20, 10, 30].map(w => ({ wch: w }));
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: ar }] };
+  XLSX.utils.book_append_sheet(wb, ws, t('nav_archive'));
+  XLSX.writeFile(wb, A.Brand.slug() + '-archive-' + A.isoDate(new Date()) + '.xlsx');
+  toast(t('arch_exp_done', { n: list.length }));
+}
+
 async function load() {
   try {
     data = await call('archiveList', {});
@@ -155,8 +190,31 @@ A.boot({
   onReady(u) {
     me = u;
     if (!u.canArchive) { location.replace('./'); return; }
+    if ($('#archExp')) {
+      $('#archExp').innerHTML = icon('download', 16) + '<span>' + esc(t('btn_export')) + '</span>';
+      $('#archExp').addEventListener('click', exportArchive);
+    }
     $('#aQ').addEventListener('input', e => { f.q = e.target.value; renderList(); });
     $('#aDept').addEventListener('change', e => { f.dept = e.target.value; renderList(); });
+    $('#aList').addEventListener('change', e => {
+      if (e.target && e.target.id === 'aSelAll') {                       // «حدد الكل» on the filtered list
+        rows().forEach(r => { if (e.target.checked) picked.add(r.code); else picked.delete(r.code); });
+        renderList();
+        return;
+      }
+      const c = e.target.closest('[data-pick]'); if (!c) return;
+      if (c.checked) picked.add(c.dataset.pick); else picked.delete(c.dataset.pick);
+      renderList();
+    });
+    if ($('#aBulk')) $('#aBulk').addEventListener('click', async e => {
+      const go = e.target.closest('[data-bulkrestore]'), cl = e.target.closest('[data-bulkclear]');
+      if (cl) { picked.clear(); renderList(); return; }
+      if (!go) return;
+      const codes = Array.from(picked), n = codes.length;
+      if (!(await A.confirmDialog(t('confirm_bulk_restore', { n: n })))) return;
+      try { const d = await call('archiveBulk', { codes: codes, restore: true }); picked.clear(); toast(t('toast_bulk_restore', { n: d.done, skip: d.skipped })); load(); }
+      catch (ex) { toast(errMsg(ex), 'err'); }
+    });
     $('#aList').addEventListener('click', e => {
       const b = e.target.closest('button'); if (!b) return;
       if (b.dataset.open) openRecord(b.dataset.open);

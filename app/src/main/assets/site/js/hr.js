@@ -219,16 +219,40 @@ function renderBulk(rows, total) {
   const label = t('bulk_selected', { n, total: total == null ? n : total });
   const count = bar.querySelector('b');                      // one more tick only changes the number: no rebuild, so nothing blinks
   if (count && bar.querySelector('[data-bulk]')) { count.textContent = label; return; }
-  bar.innerHTML = `<b>${esc(label)}</b><button class="btn btn-soft btn-xs" data-bulk="freeze">${icon('snow', 14)}${esc(t('btn_bulk_freeze'))}</button><button class="btn btn-ok btn-xs" data-bulk="unfreeze">${icon('play', 14)}${esc(t('btn_bulk_unfreeze'))}</button><button class="btn btn-bad btn-xs" data-bulk="delete">${icon('trash', 14)}${esc(t('btn_bulk_delete'))}</button><button class="btn btn-soft btn-xs" data-bulk="clear">${icon('x', 14)}${esc(t('btn_clear_sel'))}</button>`;
+  bar.innerHTML = `<b>${esc(label)}</b><button class="btn btn-soft btn-xs" data-bulk="freeze">${icon('snow', 14)}${esc(t('btn_bulk_freeze'))}</button><button class="btn btn-ok btn-xs" data-bulk="unfreeze">${icon('play', 14)}${esc(t('btn_bulk_unfreeze'))}</button><button class="btn btn-soft btn-xs" data-bulk="archive">${icon('archive', 14)}${esc(t('btn_bulk_archive'))}</button><button class="btn btn-soft btn-xs" data-bulk="clear">${icon('x', 14)}${esc(t('btn_clear_sel'))}</button>`;
 }
 async function bulkAction(action) {
   if (action === 'clear') { selected.clear(); renderUsers(); return; }
   const ids = Array.from(selected), n = ids.length;
-  if (!(await A.confirmDialog(t(action === 'delete' ? 'confirm_bulk_delete' : action === 'freeze' ? 'confirm_bulk_freeze' : 'confirm_bulk_unfreeze', { n }), { danger: action === 'delete' }))) return;
-  if (action === 'delete') data.users = data.users.filter(u => !selected.has(u.id));                              // instant
-  else data.users.forEach(u => { if (selected.has(u.id)) u.status = action === 'freeze' ? 'Frozen' : 'Active'; });
+  if (action === 'archive') { await bulkArchive(ids); return; }                                                    // one door, same as the single archive
+  if (!(await A.confirmDialog(t(action === 'freeze' ? 'confirm_bulk_freeze' : 'confirm_bulk_unfreeze', { n })))) return;
+  data.users.forEach(u => { if (selected.has(u.id)) u.status = action === 'freeze' ? 'Frozen' : 'Active'; });
   selected.clear(); renderUsers(); renderStats();
   try { const d = await call('hrBulk', { ids, action }); applyOv(d); toast(t('toast_bulk', { n: d.done })); } catch (ex) { toast(errMsg(ex), 'err'); load(); }
+}
+
+/* A group leaves together: the note is asked once and goes on every record, the confirmation says how many,
+   and each person still gets his own archive entry and his own audit line. */
+async function bulkArchive(ids) {
+  const n = ids.length;
+  A.modal({
+    title: t('bulk_archive_title', { n: n }),
+    body: `<p class="hint">${esc(t('bulk_archive_hint', { n: n }))}</p>
+      <div class="field"><label for="baNote">${esc(t('archive_note'))}</label><input class="input" id="baNote" maxlength="200" placeholder="${esc(t('archive_note_ph'))}"></div>`,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      { label: t('btn_bulk_archive'), cls: 'btn-gold', onClick: async ov => {
+        const note = $('#baNote', ov).value.trim();
+        if (!(await A.confirmDialog(t('confirm_bulk_archive', { n: n }), { danger: true }))) return false;
+        try {
+          const d = await call('archiveBulk', { codes: ids, note: note });
+          selected.clear();
+          toast(t('toast_bulk_archive', { n: d.done, skip: d.skipped }));
+          load();
+        } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+      } }
+    ]
+  });
 }
 
 function renderRequests() {
