@@ -14,18 +14,21 @@ const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
 const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
 const deptOpts = (sel, label) => opt('', label, !sel) + data.departments.map(d => opt(d, d, d === sel)).join('');
 // Only managers who run the chosen department (their own department or one added to "departments they manage")
-function managersFor(dept, exclude, keep) {
-  return data.managers.filter(m => m.id !== exclude && (!dept || m.department === dept || (m.approvalDepts || []).indexOf(dept) > -1 || m.id === keep));
+function managersFor(dept, exclude, keep, title) {
+  const tm = (data.titleManagers || {})[title || ''];
+  const pool = (data.managers || []).slice();
+  if (tm && !pool.some(m => m.id === tm)) { const u = (data.users || []).find(x => x.id === tm); if (u) pool.push(u); }   // the position's manager is always choosable
+  return pool.filter(m => m.id !== exclude && (!dept || m.id === tm || m.department === dept || (m.approvalDepts || []).indexOf(dept) > -1 || m.id === keep));
 }
-const mgrOpts = (sel, dept, exclude) => opt('', t('none_opt'), !sel) + managersFor(dept, exclude, sel).map(m => opt(m.id, nm(m), m.id === sel)).join('');
+const mgrOpts = (sel, dept, exclude, title) => opt('', t('none_opt'), !sel) + managersFor(dept, exclude, sel, title).map(m => opt(m.id, nm(m), m.id === sel)).join('');
 const titleOpts = sel => opt('', t('no_title'), !sel) + data.titles.map(x => opt(x, x, x === sel)).join('');
 const shiftOpts = sel => opt('', t('no_shift'), !sel) + data.shifts.map(s => opt(s.id, `${s.name} (${A.fmtTime(s.start)} - ${A.fmtTime(s.end)})`, s.id === sel)).join('');
 // rebuild the two manager lists for a department, keeping the current choice only if it is still allowed
-function fillManagers(root, p1, p2, dept, exclude) {
+function fillManagers(root, p1, p2, dept, exclude, title) {
   const s1 = $(p1, root), s2 = $(p2, root), v1 = s1.value, v2 = s2.value;
-  const allowed = managersFor(dept, exclude, '').map(m => m.id);
-  s1.innerHTML = mgrOpts(allowed.indexOf(v1) > -1 ? v1 : '', dept, exclude);
-  s2.innerHTML = mgrOpts(allowed.indexOf(v2) > -1 ? v2 : '', dept, exclude);
+  const allowed = managersFor(dept, exclude, '', title).map(m => m.id);
+  s1.innerHTML = mgrOpts(allowed.indexOf(v1) > -1 ? v1 : '', dept, exclude, title);
+  s2.innerHTML = mgrOpts(allowed.indexOf(v2) > -1 ? v2 : '', dept, exclude, title);
   return !dept || allowed.length > 0;
 }
 const roleOpts = (sel, withAll) => (withAll ? opt('', t('flt_all_roles'), !sel) : '') + ['Employee', 'Manager', 'HR'].map(r => opt(r, t('role_' + r), r === sel)).join('');
@@ -59,7 +62,13 @@ const dayList = days => days.map(i => A.dayName(i, 'short')).join(A.State.lang =
 const restText = days => (days.length ? dayList(days) : t('dept_rest_none'));
 function deptChip(d) {
   const feats = data.deptFeatures || {}, rd = deptRestOf(d);
-  return `<span class="chip">${esc(d)}${(feats[d] || []).indexOf('finance') > -1 ? `<span class="finlabel">${esc(t('dept_fin'))}</span>` : ''}${(feats[d] || []).indexOf('database') > -1 ? `<span class="finlabel">${esc(t('dept_db'))}</span>` : ''}${rd ? `<span class="finlabel">${esc(t('dept_rest_chip', { days: restText(rd) }))}</span>` : ''}<button type="button" class="fin${(feats[d] || []).indexOf('finance') > -1 ? ' on' : ''}" data-dfin="${esc(d)}" title="${esc(t('btn_dept_fin'))}" aria-label="${esc(t('btn_dept_fin'))}">${icon('wallet', 14)}</button><button type="button" class="fin${(feats[d] || []).indexOf('fingerprint') > -1 ? ' on' : ''}" data-dfp="${esc(d)}" title="${esc(t('btn_dept_fp'))}" aria-label="${esc(t('btn_dept_fp'))}">${icon('key', 14)}</button><button type="button" class="fin${(feats[d] || []).indexOf('database') > -1 ? ' on' : ''}" data-ddb="${esc(d)}" title="${esc(t('btn_dept_db'))}" aria-label="${esc(t('btn_dept_db'))}">${icon('id', 14)}</button><button type="button" data-dren="${esc(d)}" title="${esc(t('rename_dept_title'))}" aria-label="${esc(t('rename_dept_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-ddel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`;
+  const tags = [
+    (feats[d] || []).indexOf('finance') > -1 ? `<span class="finlabel">${esc(t('dept_fin'))}</span>` : '',
+    (feats[d] || []).indexOf('database') > -1 ? `<span class="finlabel">${esc(t('dept_db'))}</span>` : '',
+    (feats[d] || []).indexOf('fingerprint') > -1 ? `<span class="finlabel">${esc(t('dept_fp'))}</span>` : '',
+    rd ? `<span class="finlabel">${esc(t('dept_rest_chip', { days: restText(rd) }))}</span>` : ''
+  ].join('');
+  return `<span class="chip">${esc(d)}${tags}<button type="button" data-ded="${esc(d)}" title="${esc(t('dept_settings_title'))}" aria-label="${esc(t('dept_settings_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-ddel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`;
 }
 function renderDepts() {
   const el = $('#deptList'); if (!el) return;
@@ -79,14 +88,19 @@ function deptDialog(name) {
     line.textContent = rest === null ? t('dept_days_unset', { days: general }) : t('dept_days_rest', { days: restText(rest) });
     line.classList.toggle('pend', rest === null);
   };
+  const curFeats = isNew ? [] : ((data.deptFeatures || {})[name] || []);
+  const featBox = (k, label) => `<label class="check chk-sm"><input type="checkbox" value="${k}"${curFeats.indexOf(k) > -1 ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(label)}</span></label>`;
   const m = A.modal({
-    title: t(isNew ? 'dept_add_title' : 'rename_dept_title'),
+    title: t(isNew ? 'dept_add_title' : 'dept_settings_title'),
     body: `<div class="form">
         <div class="field"><label for="dpName">${esc(t('f_dept_name'))}</label><input class="input" id="dpName" maxlength="40" value="${esc(isNew ? '' : name)}" autocomplete="off"></div>
         <div class="field"><label for="dpNameEn">${esc(t('f_name_en'))}</label><input class="input" id="dpNameEn" maxlength="40" dir="ltr" value="${esc(isNew ? '' : ((data.deptEn || {})[name] || ''))}" autocomplete="off" placeholder="Finance"></div>
         <div class="field"><label>${esc(t('dept_work_days'))}</label>
           <div class="rest-days" id="dpDays">${ALL_DAYS.map(i => `<label class="check chk-sm"><input type="checkbox" value="${i}"${work && work.indexOf(i) > -1 ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(A.dayName(i, 'short'))}</span></label>`).join('')}</div>
           <div class="hint" id="dpRest"></div>
+        </div>
+        <div class="field"><label>${esc(t('f_dept_features'))}</label>
+          <div class="chk-grid">${featBox('finance', t('dept_fin'))}${featBox('database', t('dept_db'))}${featBox('fingerprint', t('dept_fp'))}</div>
         </div></div>`,
     actions: [
       { label: t('btn_no'), cls: 'btn-soft' },
@@ -95,9 +109,10 @@ function deptDialog(name) {
         if (!nm2) { toast(t('err_MISSING'), 'err'); return false; }
         const picked = $$('#dpDays input:checked', ov).map(i => Number(i.value));
         const workDays = picked.length ? picked : null;
+        const features = $$('.chk-grid input:checked', ov).map(i => i.value);
         try {
-          if (isNew) { applyOv(await call('hrAddDept', { name: nm2, nameEn: nmEn, workDays })); toast(t('toast_dept_added')); }
-          else { applyOv(await call('hrRenameDept', { old: name, name: nm2, nameEn: nmEn, workDays })); toast(t('toast_dept_renamed')); }
+          applyOv(await call('hrSaveDept', { old: isNew ? '' : name, name: nm2, nameEn: nmEn, features, workDays }));
+          toast(t(isNew ? 'toast_dept_added' : 'toast_dept_saved'));
         } catch (ex) { toast(errMsg(ex), 'err'); return false; }
       } }
     ]
@@ -123,7 +138,11 @@ function deptListDialog() {
 
 function renderTitles() {
   const el = $('#titleList'); if (!el) return;
-  el.innerHTML = data.titles.map(d => `<span class="chip">${esc(d)}<button type="button" data-tren="${esc(d)}" title="${esc(t('rename_title_title'))}" aria-label="${esc(t('rename_title_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-tdel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`).join('');
+  const tm = data.titleManagers || {};
+  el.innerHTML = data.titles.map(d => {
+    const m = tm[d] ? (data.users || []).find(u => u.id === tm[d]) : null;
+    return `<span class="chip">${esc(d)}<span class="finlabel">${esc(m ? t('title_mgr_chip', { name: nm(m) }) : t('title_no_mgr'))}</span><button type="button" data-tren="${esc(d)}" title="${esc(t('title_settings_title'))}" aria-label="${esc(t('title_settings_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-tdel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`;
+  }).join('');
 }
 let mailLog = null;
 function renderMailLog() {
@@ -333,8 +352,8 @@ function editEmp(u) {
       <div class="field"><label for="eShift">${esc(t('f_shift'))}</label><select class="input" id="eShift">${shiftOpts(u.shiftId)}</select></div>
     </div>
     <div class="row2">
-      <div class="field"><label for="eMgr">${esc(t('f_manager'))}</label><select class="input" id="eMgr">${mgrOpts(u.manager, u.department, u.id)}</select></div>
-      <div class="field"><label for="eMgr2">${esc(t('f_manager2'))}</label><select class="input" id="eMgr2">${mgrOpts(u.manager2, u.department, u.id)}</select></div>
+      <div class="field"><label for="eMgr">${esc(t('f_manager'))}</label><select class="input" id="eMgr">${mgrOpts(u.manager, u.department, u.id, u.jobTitle)}</select></div>
+      <div class="field"><label for="eMgr2">${esc(t('f_manager2'))}</label><select class="input" id="eMgr2">${mgrOpts(u.manager2, u.department, u.id, u.jobTitle)}</select></div>
     </div>
     <span class="hint" id="eMgrHint" hidden>${esc(t('mgr_dept_none'))}</span>
     <div class="field"><label for="eRole">${esc(t('f_role'))}</label><select class="input" id="eRole"${u.id === me.id ? ' disabled' : ''}>${roleOpts(u.role, false)}</select></div>
@@ -397,11 +416,12 @@ function editEmp(u) {
     $('#eApprWrap', m.el).hidden = !isMgr;
     $('#eTeamWrap', m.el).hidden = !isMgr;
   });
-  const onDept = e => {                                            // only the managers who run the chosen department
-    const ok = fillManagers(m.el, '#eMgr', '#eMgr2', e.target.value.trim(), u.id);
+  const onDept = () => {                                           // the managers of the chosen department or position
+    const ok = fillManagers(m.el, '#eMgr', '#eMgr2', $('#eDept', m.el).value.trim(), u.id, $('#eTitle', m.el).value.trim());
     $('#eMgrHint', m.el).hidden = ok;
   };
   $('#eDept', m.el).addEventListener('input', onDept); $('#eDept', m.el).addEventListener('change', onDept);
+  $('#eTitle', m.el).addEventListener('input', onDept); $('#eTitle', m.el).addEventListener('change', onDept);
   $('#eName', m.el).addEventListener('input', () => { $('#eNameAr', m.el).value = ''; $('#eNameEn', m.el).value = ''; });   // renaming => translate again
 }
 
@@ -478,16 +498,17 @@ function addUserDialog() {
   });
   const ov = m.el;
   $('#aShift', ov).innerHTML = shiftOpts(data.defaults ? data.defaults.shiftId : '');
-  fillManagers(ov, '#aMgr', '#aMgr2', '', '');
+  fillManagers(ov, '#aMgr', '#aMgr2', '', '', $('#aTitle', ov).value.trim());
   $('#aAppr', ov).innerHTML = apprChecks([]);
   $('#aRole', ov).addEventListener('change', () => { $('#aApprWrap', ov).hidden = $('#aRole', ov).value !== 'Manager'; });
   const onADept = () => {
     const typed = $('#aDept', ov).value.trim();
     $('#aDeptFinWrap', ov).hidden = !typed || data.departments.some(d => d.toLowerCase() === typed.toLowerCase());
-    const ok = fillManagers(ov, '#aMgr', '#aMgr2', typed, '');
+    const ok = fillManagers(ov, '#aMgr', '#aMgr2', typed, '', $('#aTitle', ov).value.trim());
     $('#aMgrHint', ov).hidden = ok; $('#aMgrHint', ov).textContent = t('mgr_dept_none');
   };
   $('#aDept', ov).addEventListener('input', onADept); $('#aDept', ov).addEventListener('change', onADept);
+  $('#aTitle', ov).addEventListener('input', onADept); $('#aTitle', ov).addEventListener('change', onADept);
   $('#addForm', ov).addEventListener('submit', e => { e.preventDefault(); saveUser(ov, m); });
 }
 async function saveUser(ov, m) {
@@ -514,16 +535,9 @@ function initDepts() {
 }
 function bindDeptChips(el) {
   el.addEventListener('click', async e => {
-    const fin = e.target.closest('[data-dfin]'), fp = e.target.closest('[data-dfp]'), db = e.target.closest('[data-ddb]'), r = e.target.closest('[data-dren]'), d = e.target.closest('[data-ddel]');
-    if (fin || fp || db) {
-      const btn = fin || fp || db;
-      const name = btn.dataset[fin ? 'dfin' : fp ? 'dfp' : 'ddb'];
-      const has = ((data.deptFeatures || {})[name] || []).slice();
-      const feature = fin ? 'finance' : fp ? 'fingerprint' : 'database';
-      const next = has.indexOf(feature) > -1 ? has.filter(x => x !== feature) : has.concat([feature]);
-      try { applyOv(await call('hrSetDeptFeatures', { name, features: next })); toast(t('toast_dept_feat')); } catch (ex) { toast(errMsg(ex), 'err'); }
-    } else if (r) {
-      deptDialog(r.dataset.dren);
+    const r = e.target.closest('[data-ded]'), d = e.target.closest('[data-ddel]');
+    if (r) {
+      deptDialog(r.dataset.ded);
     } else if (d) {
       const name = d.dataset.ddel;
       if (!(await A.confirmDialog(t('confirm_del_dept', { name }), { danger: true }))) return;
@@ -535,17 +549,26 @@ function bindDeptChips(el) {
 
 /* ---------- job titles ---------- */
 /* Adding a job title is a dialog too, opened from the button at the top of the page. */
-function titleDialog() {
+/* The pencil on a position opens its settings: the name, the English name, and who runs that position.
+   Everyone holding the position inherits that manager, so it is set once here instead of per employee. */
+function titleDialog(name) {
+  const isNew = !name;
+  const curMgr = isNew ? '' : ((data.titleManagers || {})[name] || '');
+  const mgrPool = (data.users || []).filter(u => u.role === 'Manager' || u.role === 'HR' || u.id === curMgr);
   A.modal({
-    title: t('btn_add_job'),
-    body: `<div class="field"><label for="tName">${esc(t('f_jobtitle'))}</label><input class="input" id="tName" maxlength="40" placeholder="${esc(t('ph_title_new'))}" autocomplete="off"></div>
-      <div class="field"><label for="tNameEn">${esc(t('f_name_en'))}</label><input class="input" id="tNameEn" maxlength="40" dir="ltr" placeholder="Accountant" autocomplete="off"></div>`,
+    title: t(isNew ? 'btn_add_job' : 'title_settings_title'),
+    body: `<div class="field"><label for="tName">${esc(t('f_jobtitle'))}</label><input class="input" id="tName" maxlength="40" placeholder="${esc(t('ph_title_new'))}" autocomplete="off" value="${esc(isNew ? '' : name)}"></div>
+      <div class="field"><label for="tNameEn">${esc(t('f_name_en'))}</label><input class="input" id="tNameEn" maxlength="40" dir="ltr" placeholder="Accountant" autocomplete="off" value="${esc(isNew ? '' : ((data.titleEn || {})[name] || ''))}"></div>
+      <div class="field"><label for="tMgr">${esc(t('f_title_manager'))}</label>
+        <select class="input" id="tMgr">${opt('', t('title_mgr_none'), !curMgr)}${mgrPool.map(u => opt(u.id, nm(u) + (u.department ? ' - ' + u.department : ''), u.id === curMgr)).join('')}</select>
+        <span class="hint">${esc(t('title_mgr_hint'))}</span>
+      </div>`,
     actions: [
       { label: t('btn_no'), cls: 'btn-soft' },
       { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
-        const name = $('#tName', ov).value.trim(), nameEn = $('#tNameEn', ov).value.trim();
-        if (!name) { toast(t('err_MISSING'), 'err'); return false; }
-        try { applyOv(await call('hrAddTitle', { name, nameEn })); toast(t('toast_title_added')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+        const nm2 = $('#tName', ov).value.trim(), nmEn = $('#tNameEn', ov).value.trim();
+        if (!nm2) { toast(t('err_MISSING'), 'err'); return false; }
+        try { applyOv(await call('hrSaveTitle', { old: isNew ? '' : name, name: nm2, nameEn: nmEn, managerId: $('#tMgr', ov).value })); toast(t(isNew ? 'toast_title_added' : 'toast_title_saved')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
       } }
     ]
   });
@@ -571,19 +594,7 @@ function bindTitleChips(el) {
   el.addEventListener('click', async e => {
     const r = e.target.closest('[data-tren]'), d = e.target.closest('[data-tdel]');
     if (r) {
-      const old = r.dataset.tren;
-      A.modal({
-        title: t('rename_title_title'),
-        body: `<div class="field"><label for="rtName">${esc(t('f_jobtitle'))}</label><input class="input" id="rtName" maxlength="40" value="${esc(old)}"></div>
-          <div class="field"><label for="rtNameEn">${esc(t('f_name_en'))}</label><input class="input" id="rtNameEn" maxlength="40" dir="ltr" value="${esc((data.titleEn || {})[old] || '')}"></div>`,
-        actions: [
-          { label: t('btn_no'), cls: 'btn-soft' },
-          { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
-            const name = $('#rtName', ov).value.trim(), nameEn = $('#rtNameEn', ov).value.trim(); if (!name) return false;
-            try { applyOv(await call('hrRenameTitle', { old, name, nameEn })); toast(t('toast_title_renamed')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
-          } }
-        ]
-      });
+      titleDialog(r.dataset.tren);
     } else if (d) {
       const name = d.dataset.tdel;
       if (!(await A.confirmDialog(t('confirm_del_title', { name }), { danger: true }))) return;
