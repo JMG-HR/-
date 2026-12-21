@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>بوابة الموارد البشرية</title>
+<title>الرئيسية | JMG</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="logo-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20261220n">
-<script src="js/config.js?v=20261220n"></script>
-<script src="js/brand.js?v=20261220n"></script>
+<link rel="stylesheet" href="css/style.css?v=20261221c">
+<script src="js/config.js?v=20261221c"></script>
+<script src="js/brand.js?v=20261221c"></script>
 <script>
   (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
 </script>
@@ -31,9 +31,19 @@
           <p data-i18n="emp_sub">ده ملخص رصيدك وطلباتك. كل حاجة قدامك في مكان واحد.</p>
         </div>
         <div class="hero-actions reveal">
+          <a class="btn btn-gold" href="requests" data-i18n="nav_requests">طلباتي</a>
           <a class="btn btn-line" href="#reqTable" data-i18n="btn_my_reqs">طلباتي</a>
           <a class="btn btn-white" href="#newReq" data-i18n="btn_new_req">طلب جديد</a>
         </div>
+      </div>
+      <div class="req-actions reveal">
+        <a class="btn btn-soft req-btn" href="requests?type=Leave"><span data-i18n="t_Leave">إجازة</span></a>
+        <a class="btn btn-soft req-btn" href="requests?type=Permission"><span data-i18n="t_Permission">إذن</span></a>
+        <a class="btn btn-soft req-btn" href="requests?type=Mission"><span data-i18n="t_Mission">مأمورية</span></a>
+        <a class="btn btn-soft req-btn" href="requests?type=Advance"><span data-i18n="t_Advance">سلفة</span></a>
+        <a class="btn btn-soft req-btn" href="requests?type=Resignation"><span data-i18n="t_Resignation">استقالة</span></a>
+        <a class="btn btn-soft req-btn" href="requests?type=HrLetter"><span data-i18n="t_HrLetter">خطاب HR</span></a>
+        <a class="btn btn-soft req-btn" href="requests?type=Document"><span data-i18n="t_Document">أصل ورقة</span></a>
       </div>
     </section>
 
@@ -169,7 +179,7 @@
   </main>
 </div>
 
-<script src="js/core.js?v=20261220n"></script>
-<script src="js/employee.js?v=20261220n"></script>
+<script src="js/core.js?v=20261221c"></script>
+<script src="js/employee.js?v=20261221c"></script>
 </body>
 </html>

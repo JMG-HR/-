@@ -83,6 +83,7 @@ function deptDialog(name) {
     title: t(isNew ? 'dept_add_title' : 'rename_dept_title'),
     body: `<div class="form">
         <div class="field"><label for="dpName">${esc(t('f_dept_name'))}</label><input class="input" id="dpName" maxlength="40" value="${esc(isNew ? '' : name)}" autocomplete="off"></div>
+        <div class="field"><label for="dpNameEn">${esc(t('f_name_en'))}</label><input class="input" id="dpNameEn" maxlength="40" dir="ltr" value="${esc(isNew ? '' : ((data.deptEn || {})[name] || ''))}" autocomplete="off" placeholder="Finance"></div>
         <div class="field"><label>${esc(t('dept_work_days'))}</label>
           <div class="rest-days" id="dpDays">${ALL_DAYS.map(i => `<label class="check chk-sm"><input type="checkbox" value="${i}"${work && work.indexOf(i) > -1 ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(A.dayName(i, 'short'))}</span></label>`).join('')}</div>
           <div class="hint" id="dpRest"></div>
@@ -90,13 +91,13 @@ function deptDialog(name) {
     actions: [
       { label: t('btn_no'), cls: 'btn-soft' },
       { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
-        const nm2 = $('#dpName', ov).value.trim();
+        const nm2 = $('#dpName', ov).value.trim(), nmEn = $('#dpNameEn', ov).value.trim();
         if (!nm2) { toast(t('err_MISSING'), 'err'); return false; }
         const picked = $$('#dpDays input:checked', ov).map(i => Number(i.value));
         const workDays = picked.length ? picked : null;
         try {
-          if (isNew) { applyOv(await call('hrAddDept', { name: nm2, workDays })); toast(t('toast_dept_added')); }
-          else { applyOv(await call('hrRenameDept', { old: name, name: nm2, workDays })); toast(t('toast_dept_renamed')); }
+          if (isNew) { applyOv(await call('hrAddDept', { name: nm2, nameEn: nmEn, workDays })); toast(t('toast_dept_added')); }
+          else { applyOv(await call('hrRenameDept', { old: name, name: nm2, nameEn: nmEn, workDays })); toast(t('toast_dept_renamed')); }
         } catch (ex) { toast(errMsg(ex), 'err'); return false; }
       } }
     ]
@@ -137,8 +138,10 @@ async function loadMailLog() { try { mailLog = await call('hrMailLog'); renderMa
 
 const mgrName = id => { const x = data.users.find(u => u.id === id); return x ? nm(x) : ''; };
 function visibleUsers() {
-  const q = uf.q.trim().toLowerCase();
-  return data.users.filter(u => (!uf.dept || u.department === uf.dept) && (!uf.role || u.role === uf.role) && (!q || [u.name, u.nameAr, u.nameEn, u.id].some(x => String(x || '').toLowerCase().indexOf(q) > -1)));
+  const q = uf.q.trim().toLowerCase(), qk = q.replace(/\s+/g, '');
+  const rank = id => { if (!qk) return 0; const c = String(id || '').toLowerCase().replace(/\s+/g, ''); return c === qk ? 0 : c.indexOf(qk) === 0 ? 1 : 2; };
+  return data.users.filter(u => (!uf.dept || u.department === uf.dept) && (!uf.role || u.role === uf.role) && (!q || [u.name, u.nameAr, u.nameEn, u.id].some(x => String(x || '').toLowerCase().indexOf(q) > -1)))
+    .sort((a, b) => rank(a.id) - rank(b.id));
 }
 const U_PAGE = 10;                                    // rows per batch: the next ten load as you scroll
 let uShown = U_PAGE, uIO = null, uIORoot;
@@ -149,7 +152,7 @@ function userRowHTML(u, i) {
       <button class="btn btn-soft btn-xs" data-edit="${esc(u.id)}">${icon('edit', 14)}${esc(t('btn_edit_emp'))}</button>
       <button class="btn btn-soft btn-xs" data-bal="${esc(u.id)}" title="${esc(t('btn_edit_bal'))}" aria-label="${esc(t('btn_edit_bal'))}">${icon('wallet', 14)}</button>
       ${self ? '' : `<button class="btn ${frozen ? 'btn-ok' : 'btn-soft'} btn-xs" data-freeze="${esc(u.id)}">${icon(frozen ? 'play' : 'snow', 14)}${esc(t(frozen ? 'btn_unfreeze' : 'btn_freeze'))}</button>`}
-      ${self ? '' : `<button class="btn btn-bad btn-xs" data-del="${esc(u.id)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button>`}
+      ${self ? '' : `<button class="btn btn-soft btn-xs" data-arch="${esc(u.id)}" title="${esc(t('btn_archive'))}" aria-label="${esc(t('btn_archive'))}">${icon('archive', 14)}</button>`}
       <button class="btn btn-soft btn-xs" data-pw="${esc(u.id)}" title="${esc(t('btn_reset_pw'))}" aria-label="${esc(t('btn_reset_pw'))}">${icon('key', 14)}</button>
     </div>`;
     const appr = u.approvalDepts && u.approvalDepts.length ? `<span class="sm">${esc(t('appr_label', { list: u.approvalDepts.join(', ') }))}</span>` : '';
@@ -272,6 +275,11 @@ function showCreds(title, id, password) {
   });
 }
 
+/* the department filter of the team picker: every department, then «all departments» */
+function teamDeptOpts(sel) {
+  return `<option value="*"${sel === '*' ? ' selected' : ''}>${esc(t('team_all_depts'))}</option>` +
+    (data.departments || []).map(d => `<option value="${esc(d)}"${d === sel ? ' selected' : ''}>${esc(d)}</option>`).join('');
+}
 function editEmp(u) {
   const body = `<div class="form">
     <div class="field"><label for="eName">${esc(t('f_name'))}</label><input class="input" id="eName" maxlength="80" value="${esc(u.name)}"></div>
@@ -303,11 +311,18 @@ function editEmp(u) {
     <div class="field"><label for="eRole">${esc(t('f_role'))}</label><select class="input" id="eRole"${u.id === me.id ? ' disabled' : ''}>${roleOpts(u.role, false)}</select></div>
     ${u.id === me.id ? '' : checkBox('eFrozen', t('f_frozen'), u.status === 'Frozen')}
     ${u.id === me.id ? '' : checkBox('eAudit', t('f_audit_access'), !!u.auditAccess)}
+    ${u.id === me.id ? '' : checkBox('eArchivePerm', t('f_archive_access'), !!u.archiveAccess)}
     ${u.id === me.id ? '' : `<span class="hint">${esc(t('audit_access_hint'))}</span>`}
     <div class="field" id="eApprWrap"${u.role === 'Manager' ? '' : ' hidden'}>
       <label>${esc(t('f_approval_depts'))}</label>
       <div class="chk-grid" id="eAppr">${apprChecks(u.approvalDepts || [])}</div>
       <span class="hint">${esc(t('approval_hint'))}</span>
+    </div>
+    <div class="field" id="eTeamWrap"${u.role === 'Manager' ? '' : ' hidden'}>
+      <label>${esc(t('f_team'))}</label>
+      <select class="input" id="eTeamDept">${teamDeptOpts('*')}</select>
+      <div class="chk-grid" id="eTeamList" style="margin-top:8px"></div>
+      <span class="hint">${esc(t('team_hint'))}</span>
     </div></div>`;
   const m = A.modal({
     title: t('edit_emp_title', { name: nm(u) }), body,
@@ -318,14 +333,41 @@ function editEmp(u) {
           id: u.id, newCode: $('#eCode', ov).value.trim(), name: $('#eName', ov).value.trim(), nameAr: $('#eNameAr', ov).value.trim(), nameEn: $('#eNameEn', ov).value.trim(), jobTitle: $('#eTitle', ov).value.trim(), email: $('#eEmail', ov).value.trim(), emailOptIn: $('#eOpt', ov).checked,
           salary: Number($('#eSalary', ov).value) || 0, annualBalance: Number($('#eBal', ov).value), department: $('#eDept', ov).value.trim(), shiftId: $('#eShift', ov).value, status: $('#eFrozen', ov) && $('#eFrozen', ov).checked ? 'Frozen' : 'Active',
           manager: $('#eMgr', ov).value, manager2: $('#eMgr2', ov).value, role: $('#eRole', ov).value, approvalDepts: $$('#eAppr input:checked', ov).map(i => i.value),
-          auditAccess: $('#eAudit', ov) ? $('#eAudit', ov).checked : u.auditAccess
+          auditAccess: $('#eAudit', ov) ? $('#eAudit', ov).checked : u.auditAccess,
+          archiveAccess: $('#eArchivePerm', ov) ? $('#eArchivePerm', ov).checked : !!u.archiveAccess
         };
         if (!p.name) { toast(t('err_MISSING'), 'err'); return false; }
-        try { applyOv(await call('hrUpdateUser', p)); toast(t('toast_emp_saved')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+        try {
+          applyOv(await call('hrUpdateUser', p));
+          if (p.role === 'Manager') {                                  // the people he picked become his team straight away
+            const t2 = await call('hrSetTeam', { managerId: p.newCode || p.id, codes: [...team] });
+            if (t2 && (t2.added || t2.removed)) toast(t('toast_team', { add: t2.added, del: t2.removed }));
+            load();                                                    // the page's copy of who reports to whom is stale now
+          }
+          toast(t('toast_emp_saved'));
+        } catch (ex) { toast(errMsg(ex), 'err'); return false; }
       } }
     ]
   });
-  $('#eRole', m.el).addEventListener('change', e => { $('#eApprWrap', m.el).hidden = e.target.value !== 'Manager'; });
+  /* his team: the people who already report to him stay ticked, the department select only filters the list, so
+     ticking a few in one department and a few in another keeps both sets */
+  const team = new Set(data.users.filter(x => x.id !== u.id && x.manager === u.id).map(x => x.id));
+  const renderTeam = () => {
+    const dep = $('#eTeamDept', m.el).value, box = $('#eTeamList', m.el);
+    const list = data.users.filter(x => x.status === 'Active' && x.id !== u.id && (dep === '*' || x.department === dep))
+      .sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')));
+    box.innerHTML = list.length
+      ? list.map(x => `<label class="check"><input type="checkbox" value="${esc(x.id)}"${team.has(x.id) ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(nm(x))}<span class="mnote">${esc(x.department || '')}</span></span></label>`).join('')
+      : `<p class="note">${esc(t('team_empty'))}</p>`;
+    $$('#eTeamList input', m.el).forEach(i => i.addEventListener('change', () => { if (i.checked) team.add(i.value); else team.delete(i.value); }));
+  };
+  $('#eTeamDept', m.el).addEventListener('change', renderTeam);
+  renderTeam();
+  $('#eRole', m.el).addEventListener('change', e => {
+    const isMgr = e.target.value === 'Manager';
+    $('#eApprWrap', m.el).hidden = !isMgr;
+    $('#eTeamWrap', m.el).hidden = !isMgr;
+  });
   const onDept = e => {                                            // only the managers who run the chosen department
     const ok = fillManagers(m.el, '#eMgr', '#eMgr2', e.target.value.trim(), u.id);
     $('#eMgrHint', m.el).hidden = ok;
@@ -336,7 +378,7 @@ function editEmp(u) {
 
 async function onUserClick(e) {
   const b = e.target.closest('button'); if (!b) return;
-  const id = b.dataset.edit || b.dataset.bal || b.dataset.freeze || b.dataset.del || b.dataset.pw;
+  const id = b.dataset.edit || b.dataset.bal || b.dataset.freeze || b.dataset.arch || b.dataset.del || b.dataset.pw;
   const u = id && findUser(id); if (!u) return;
 
   if (b.dataset.edit) editEmp(u);
@@ -356,6 +398,9 @@ async function onUserClick(e) {
     if (!(await A.confirmDialog(t(frozen ? 'confirm_unfreeze' : 'confirm_freeze', { name: nm(u) })))) return;
     u.status = frozen ? 'Active' : 'Frozen'; renderUsers(); renderStats();
     try { applyOv(await call('hrSetStatus', { id: u.id, status: frozen ? 'Active' : 'Frozen' })); toast(t(frozen ? 'toast_unfrozen' : 'toast_frozen')); } catch (ex) { toast(errMsg(ex), 'err'); load(); }
+  } else if (b.dataset.arch) {                                   // leaving the company is an archive, never a delete
+    if (!(await A.confirmDialog(t('confirm_archive', { name: nm(u), code: u.id }), { danger: true }))) return;
+    try { await call('archiveAdd', { code: u.id }); toast(t('toast_archived')); load(); } catch (ex) { toast(errMsg(ex), 'err'); }
   } else if (b.dataset.del) {
     if (!(await A.confirmDialog(t('confirm_delete', { name: nm(u) }), { danger: true }))) return;
     data.users = data.users.filter(x => x.id !== u.id); renderUsers(); renderStats();
@@ -464,13 +509,14 @@ function bindDeptChips(el) {
 function titleDialog() {
   A.modal({
     title: t('btn_add_job'),
-    body: `<div class="field"><label for="tName">${esc(t('f_jobtitle'))}</label><input class="input" id="tName" maxlength="40" placeholder="${esc(t('ph_title_new'))}" autocomplete="off"></div>`,
+    body: `<div class="field"><label for="tName">${esc(t('f_jobtitle'))}</label><input class="input" id="tName" maxlength="40" placeholder="${esc(t('ph_title_new'))}" autocomplete="off"></div>
+      <div class="field"><label for="tNameEn">${esc(t('f_name_en'))}</label><input class="input" id="tNameEn" maxlength="40" dir="ltr" placeholder="Accountant" autocomplete="off"></div>`,
     actions: [
       { label: t('btn_no'), cls: 'btn-soft' },
       { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
-        const name = $('#tName', ov).value.trim();
+        const name = $('#tName', ov).value.trim(), nameEn = $('#tNameEn', ov).value.trim();
         if (!name) { toast(t('err_MISSING'), 'err'); return false; }
-        try { applyOv(await call('hrAddTitle', { name })); toast(t('toast_title_added')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+        try { applyOv(await call('hrAddTitle', { name, nameEn })); toast(t('toast_title_added')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
       } }
     ]
   });
@@ -499,12 +545,13 @@ function bindTitleChips(el) {
       const old = r.dataset.tren;
       A.modal({
         title: t('rename_title_title'),
-        body: `<div class="field"><label for="rtName">${esc(t('f_jobtitle'))}</label><input class="input" id="rtName" maxlength="40" value="${esc(old)}"></div>`,
+        body: `<div class="field"><label for="rtName">${esc(t('f_jobtitle'))}</label><input class="input" id="rtName" maxlength="40" value="${esc(old)}"></div>
+          <div class="field"><label for="rtNameEn">${esc(t('f_name_en'))}</label><input class="input" id="rtNameEn" maxlength="40" dir="ltr" value="${esc((data.titleEn || {})[old] || '')}"></div>`,
         actions: [
           { label: t('btn_no'), cls: 'btn-soft' },
           { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
-            const name = $('#rtName', ov).value.trim(); if (!name) return false;
-            try { applyOv(await call('hrRenameTitle', { old, name })); toast(t('toast_title_renamed')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+            const name = $('#rtName', ov).value.trim(), nameEn = $('#rtNameEn', ov).value.trim(); if (!name) return false;
+            try { applyOv(await call('hrRenameTitle', { old, name, nameEn })); toast(t('toast_title_renamed')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
           } }
         ]
       });
@@ -525,16 +572,59 @@ async function decideReq(reqId, decision, note) {
   try { await call('decide', { reqId, decision, note }); toast(t(decision === 'Approved' ? 'toast_approved' : 'toast_rejected')); A.bg('flushOutbox'); A.loadNotifs(); load(); }
   catch (ex) { r.status = prev.status; r.note = prev.note; renderRequests(); renderStats(); toast(errMsg(ex), 'err'); return false; }
 }
+const isLetterReq = r => r && (r.type === 'Resignation' || r.type === 'HrLetter');
+const CHECK_MARK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+
+/* خطاب HR: HR chooses what the issued letter states, and adds a note that prints in it. */
+function approveHrLetter(r) {
+  /* the note prints in the letter as HR leaves it, so it starts with the standard sentence written in the letter's
+     own language — the same sentence the letter would print on its own when HR clears the box */
+  const STD_NOTE = { ar: 'وقد أُعطي هذا الخطاب بناءً على طلبه، ودون أدنى مسؤولية على الشركة تجاه الغرض المذكور.',
+    en: 'This letter is issued at his request and the company bears no responsibility towards the stated purpose.' };
+  const letterLang = ((data.letterLangs || {}).HrLetter) === 'en' ? 'en' : 'ar';
+  const chk = (id, label, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span class="box">${CHECK_MARK}</span><span>${esc(label)}</span></label>`;
+  A.modal({
+    title: t('approve_hr_title'),
+    body: `<p class="hint">${esc(t('approve_hr_hint', { name: A.nm(r) || r.userId, subject: r.mission || '' }))}</p>
+      <div class="field"><label>${esc(t('letter_states'))}</label><div class="chk-grid">
+        ${chk('lgSalary', t('letter_salary'), true)}${chk('lgService', t('letter_service'), true)}
+        ${chk('lgPurpose', t('letter_purpose'), true)}${chk('lgNid', t('letter_nid'), false)}
+      </div></div>
+      <div class="field"><label for="lgNote">${esc(t('letter_hr_note'))}</label><textarea class="input" id="lgNote" maxlength="400" placeholder="${esc(t('letter_hr_note_ph'))}">${esc(STD_NOTE[letterLang])}</textarea>
+        <span class="hint">${esc(t('letter_hr_note_lang', { lang: letterLang === 'ar' ? t('opt_ar') : t('opt_en') }))}</span></div>`,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      { label: t('btn_approve_issue'), cls: 'btn-gold', onClick: async ov => {
+        const opts = { salary: $('#lgSalary', ov).checked, service: $('#lgService', ov).checked, purpose: $('#lgPurpose', ov).checked, nid: $('#lgNid', ov).checked, note: $('#lgNote', ov).value.trim() };
+        const prev = { status: r.status };
+        r.status = 'Approved'; renderRequests(); renderStats();
+        try { await call('decide', { reqId: r.reqId, decision: 'Approved', letterOpts: opts }); toast(t('toast_approved')); A.bg('flushOutbox'); A.loadNotifs(); load(); }
+        catch (ex) { r.status = prev.status; renderRequests(); renderStats(); toast(errMsg(ex), 'err'); return false; }
+      } }
+    ]
+  });
+}
+
 function onReqClick(e) {
   const ok = e.target.closest('[data-ok]'), no = e.target.closest('[data-no]');
-  if (ok) decideReq(ok.dataset.ok, 'Approved');
-  else if (no) {
+  if (ok) {
+    const r = data.requests.find(x => x.reqId === ok.dataset.ok);
+    if (r && r.type === 'HrLetter') approveHrLetter(r);          // the letter needs HR's choices first
+    else decideReq(ok.dataset.ok, 'Approved');
+  } else if (no) {
+    const r = data.requests.find(x => x.reqId === no.dataset.no);
+    const must = isLetterReq(r);
     A.modal({
       title: t('reject_title'),
-      body: `<p>${esc(t('reject_hint'))}</p><div class="field"><textarea class="input" id="rejNote" maxlength="300" placeholder="${esc(t('reject_ph'))}" aria-label="${esc(t('reject_ph'))}"></textarea></div>`,
+      body: `<p>${esc(t('reject_hint'))}</p>${must ? `<p class="hint" style="color:var(--bad)">${esc(t('reject_need_reason'))}</p>` : ''}
+        <div class="field"><textarea class="input" id="rejNote" maxlength="300" placeholder="${esc(t('reject_ph'))}" aria-label="${esc(t('reject_ph'))}"></textarea></div>`,
       actions: [
         { label: t('btn_no'), cls: 'btn-soft' },
-        { label: t('btn_confirm_reject'), cls: 'btn-bad', onClick: ov => decideReq(no.dataset.no, 'Rejected', $('#rejNote', ov).value.trim()) }
+        { label: t('btn_confirm_reject'), cls: 'btn-bad', onClick: ov => {
+          const v = $('#rejNote', ov).value.trim();
+          if (must && !v) { toast(t('reject_need_reason'), 'err'); return false; }
+          return decideReq(no.dataset.no, 'Rejected', v);
+        } }
       ]
     });
   }

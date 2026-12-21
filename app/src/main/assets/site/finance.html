@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>بوابة الموارد البشرية</title>
+<title>المالية | JMG</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="logo-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20261220n">
-<script src="js/config.js?v=20261220n"></script>
-<script src="js/brand.js?v=20261220n"></script>
+<link rel="stylesheet" href="css/style.css?v=20261221c">
+<script src="js/config.js?v=20261221c"></script>
+<script src="js/brand.js?v=20261221c"></script>
 <script>
   (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
 </script>
@@ -47,7 +47,12 @@
 
       <div class="sum-grid" id="cards"></div>
 
-      <div class="split even">
+      <section class="card reveal" id="finEmpty" hidden>
+        <div class="empty" data-i18n="fin_no_salaries">المرتبات مش مسجلة</div>
+        <p class="hint" data-i18n="fin_no_sal_hint"></p>
+      </section>
+
+      <div class="split even" id="finSplit1">
         <section class="card reveal">
           <div class="card-h"><h3 data-i18n="fin_by_dept">حسب القسم</h3></div>
           <div class="tbl-wrap"><table class="tbl tbl-card"><thead id="deptHead"></thead><tbody id="deptBody"></tbody></table></div>
@@ -58,7 +63,7 @@
         </section>
       </div>
 
-      <div class="split even">
+      <div class="split even" id="finSplit2">
         <section class="card reveal">
           <div class="card-h"><h3 data-i18n="fin_adv_table">السلف الباقية</h3></div>
           <div class="tbl-wrap"><table class="tbl tbl-card"><thead id="advHead"></thead><tbody id="advBody"></tbody></table></div>
@@ -69,7 +74,7 @@
         </section>
       </div>
 
-      <section class="card reveal">
+      <section class="card reveal" id="finAllCard">
         <div class="card-h"><h3 data-i18n="fin_all">كشف المرتبات</h3></div>
         <div class="tbl-wrap"><table class="tbl tbl-card"><thead id="allHead"></thead><tbody id="allBody"></tbody></table></div>
       </section>
@@ -77,9 +82,9 @@
   </main>
 </div>
 
-<script src="js/core.js?v=20261220n"></script>
-<script src="js/payroll.js?v=20261220n"></script>
-<script src="js/attview.js?v=20261220n"></script>
-<script src="js/finance.js?v=20261220n"></script>
+<script src="js/core.js?v=20261221c"></script>
+<script src="js/payroll.js?v=20261221c"></script>
+<script src="js/attview.js?v=20261221c"></script>
+<script src="js/finance.js?v=20261221c"></script>
 </body>
 </html>

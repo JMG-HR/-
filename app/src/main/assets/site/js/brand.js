@@ -86,9 +86,12 @@ function applyFavicon(b) {
 function applyTitle(b) {
   const h = document.documentElement;
   const ar = h.getAttribute('lang') !== 'en';
-  const page = (ar ? h.getAttribute('data-page') : h.getAttribute('data-page-en')) || h.getAttribute('data-page') || '';
   const name = (ar ? (b.nameAr || b.name) : (b.name || b.nameAr)) || NEUTRAL[ar ? 'ar' : 'en'];
-  document.title = page ? page + ' · ' + name : name;
+  /* The tab shows the page's own name first: "قاعدة بيانات الموظفين | JMG", not just the company. */
+  const pg = (document.body && document.body.dataset.page) || '';
+  let label = '';
+  try { if (pg && pg !== 'login' && window.App && window.App.t) label = window.App.t('nav_' + pg) || ''; } catch (e) { label = ''; }
+  document.title = label ? label + ' | ' + name : name;
 }
 const Brand = {
   DEF, palette, mix, valid,

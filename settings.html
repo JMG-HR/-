@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>بوابة الموارد البشرية</title>
+<title>الإعدادات | JMG</title>
 <link rel="preconnect" href="https://script.google.com">
 <link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="logo-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20261220n">
-<script src="js/config.js?v=20261220n"></script>
-<script src="js/brand.js?v=20261220n"></script>
+<link rel="stylesheet" href="css/style.css?v=20261221c">
+<script src="js/config.js?v=20261221c"></script>
+<script src="js/brand.js?v=20261221c"></script>
 <script>
   (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
 </script>
@@ -90,11 +90,29 @@
           <button class="btn btn-gold btn-block" id="defBtn" type="submit" data-i18n="def_save">احفظ الافتراضيات</button>
         </form>
       </section>
+
+      <!-- Letters: which language each one is issued in (HR only) -->
+      <section class="card reveal" data-tilt="3" id="letCard" hidden>
+        <div class="card-h"><div style="display:flex;align-items:center;gap:12px"><div class="ico-chip" id="icoLet"></div><h3 data-i18n="let_title">لغة الخطابات</h3></div></div>
+        <p class="note" style="margin:0" data-i18n="let_desc">كل خطاب بيتطبع بلغته. غيّر لغة أي خطاب من هنا من غير كود، والخطابات القديمة مش بتتغير.</p>
+        <form class="form" id="letForm" novalidate>
+          <div class="row2">
+            <div class="field"><label for="letRes" data-i18n="let_res">خطاب الاستقالة</label>
+              <select class="input" id="letRes"><option value="ar" data-i18n="opt_ar">عربي</option><option value="en" data-i18n="opt_en">English</option></select></div>
+            <div class="field"><label for="letAcc" data-i18n="let_acc">خطاب قبول الاستقالة</label>
+              <select class="input" id="letAcc"><option value="ar" data-i18n="opt_ar">عربي</option><option value="en" data-i18n="opt_en">English</option></select></div>
+          </div>
+          <div class="field"><label for="letHr" data-i18n="let_hr">خطاب إلى من يهمه الأمر</label>
+            <select class="input" id="letHr"><option value="ar" data-i18n="opt_ar">عربي</option><option value="en" data-i18n="opt_en">English</option></select></div>
+          <div class="err-line" id="letErr" role="alert"></div>
+          <button class="btn btn-gold btn-block" id="letBtn" type="submit" data-i18n="let_save">احفظ لغة الخطابات</button>
+        </form>
+      </section>
     </div>
   </main>
 </div>
 
-<script src="js/core.js?v=20261220n"></script>
-<script src="js/settings.js?v=20261220n"></script>
+<script src="js/core.js?v=20261221c"></script>
+<script src="js/settings.js?v=20261221c"></script>
 </body>
 </html>

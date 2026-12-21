@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>الأرشيف | JMG</title>
+<link rel="preconnect" href="https://script.google.com">
+<link rel="preconnect" href="https://script.googleusercontent.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="logo-icon.png">
+<link rel="stylesheet" href="css/style.css?v=20261221c">
+<script src="js/config.js?v=20261221c"></script>
+<script src="js/brand.js?v=20261221c"></script>
+<script>
+  (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
+</script>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<datalist id="dlDepts"></datalist><datalist id="dlTitles"></datalist>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main class="main">
+    <div class="topbar" id="topbar"></div>
+
+    <section class="hero">
+      <div class="hero-row">
+        <div class="reveal">
+          <h1 data-i18n="nav_archive">الأرشيف</h1>
+          <p data-i18n="archive_sub">الموظفين اللي مشيوا. حسابهم مقفول وبياناتهم وملفاتهم محفوظة زي ما هي، وتقدر ترجّع أي حد في أي وقت.</p>
+        </div>
+        <div class="hero-actions reveal">
+          <button class="btn btn-white" id="archExp" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <div class="content">
+      <div class="g4 hr-stats">
+        <section class="card reveal" data-tilt><div class="card-h"><h3 data-i18n="archive_stat_all">في الأرشيف</h3></div><div class="big"><span id="aAll">0</span></div></section>
+        <section class="card reveal" data-tilt><div class="card-h"><h3 data-i18n="archive_stat_files">ملفاتهم</h3></div><div class="big"><span id="aDocs">0</span></div></section>
+        <section class="card reveal" data-tilt><div class="card-h"><h3 data-i18n="archive_stat_restore">أي حد فيهم يرجع</h3></div><div class="big" data-i18n="archive_stat_restore_v">بضغطة</div></section>
+      </div>
+
+      <section class="card reveal search-card">
+        <div class="filters" style="margin-bottom:0">
+          <input class="input" id="aQ" type="search" data-i18n-ph="archive_search_ph" placeholder="دوّر بالاسم أو الكود" aria-label="search">
+          <select class="input" id="aDept" aria-label="department"></select>
+        </div>
+        <p class="hint" data-i18n="archive_hint">اللي بيتأرشف: حسابه بيتقفل، بيختفي من الموظفين والحضور والمرتبات والطلبات والداتا بيس. اللي بيفضل: سجله وملفاته وفولدر درايف بتاعه — حرف ما بيتمسحش.</p>
+      </section>
+
+      <div id="aList"><section class="card reveal"><div class="sk" style="height:120px"></div></section></div>
+    </div>
+  </main>
+</div>
+
+<script src="js/core.js?v=20261221c"></script>
+<script src="js/payroll.js?v=20261221c"></script>
+<script src="js/archive.js?v=20261221c"></script>
+</body>
+</html>

@@ -104,6 +104,27 @@ A.boot({
       }
     }
 
+    /* ----- letters: the language each letter is issued in ----- */
+    if (user.role === 'HR') {
+      const lc = $('#letCard');
+      if (lc) {
+        lc.hidden = false;
+        if ($('#icoLet')) $('#icoLet').innerHTML = icon('file', 22);
+        const lerr = $('#letErr'), lbtn = $('#letBtn');
+        const paintL = L => { $('#letRes').value = L.Resignation; $('#letAcc').value = L.Acceptance; $('#letHr').value = L.HrLetter; };
+        try { paintL(await call('letterLang')); } catch (ex) { toast(errMsg(ex), 'err'); }
+        $('#letForm').addEventListener('submit', async e => {
+          e.preventDefault(); lerr.textContent = '';
+          setBusy(lbtn, true);
+          try {
+            paintL(await call('letterLangSave', { Resignation: $('#letRes').value, Acceptance: $('#letAcc').value, HrLetter: $('#letHr').value }));
+            toast(t('toast_let_lang'));
+          } catch (ex) { lerr.textContent = errMsg(ex); }
+          setBusy(lbtn, false);
+        });
+      }
+    }
+
     /* ----- email opt-in ----- */
     try {
       const me = await call('me');

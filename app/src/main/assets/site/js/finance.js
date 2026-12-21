@@ -32,6 +32,11 @@ const th = keys => '<tr>' + keys.map(k => `<th>${esc(t(k))}</th>`).join('') + '<
 
 function render() {
   if (!data) return;
+  /* Nobody has a salary recorded for this period: say so once instead of printing a row of zeros per employee. */
+  const noSal = !rows.some(x => Number(x.S.salary) > 0);
+  ['#cards', '#finSplit1', '#finSplit2', '#finAllCard'].forEach(id => { const el = $(id); if (el) el.hidden = noSal; });
+  const em = $('#finEmpty'); if (em) em.hidden = !noSal;
+  if (noSal) { $('#periodTxt').textContent = V.periodText(PR.periodRange(month, data.payroll.cycleStartDay)); A.applyI18n(em || document); if (canExport) $('#finExport').innerHTML = icon('download', 18) + esc(t('btn_export_fin')); return; }
   const c = t('cur');
   const tot = { salary: sum(rows, x => x.S.salary), pen: sum(rows, x => x.S.deductAmount), ab: sum(rows, x => x.S.absentAmount), la: sum(rows, x => x.S.lateEff), lv: sum(rows, x => x.S.leaveAmount),
     adv: sum(rows, x => x.S.advanceDed), left: sum(rows, x => x.S.advanceLeft), tr: sum(rows, x => x.S.transport), ot: sum(rows, x => x.S.overtimeEff), net: sum(rows, x => x.S.net) };

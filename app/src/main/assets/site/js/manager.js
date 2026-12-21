@@ -45,12 +45,19 @@ async function decideReq(reqId, decision, note) {
 const approve = reqId => decideReq(reqId, 'Approved');
 
 function reject(reqId) {
+  const r = (data.requests || []).find(x => x.reqId === reqId);
+  const must = r && (r.type === 'Resignation' || r.type === 'HrLetter');     // a refused letter needs a written reason
   A.modal({
     title: t('reject_title'),
-    body: `<p>${esc(t('reject_hint'))}</p><div class="field"><textarea class="input" id="rejNote" maxlength="300" placeholder="${esc(t('reject_ph'))}" aria-label="${esc(t('reject_ph'))}"></textarea></div>`,
+    body: `<p>${esc(t('reject_hint'))}</p>${must ? `<p class="hint" style="color:var(--bad)">${esc(t('reject_need_reason'))}</p>` : ''}
+      <div class="field"><textarea class="input" id="rejNote" maxlength="300" placeholder="${esc(t('reject_ph'))}" aria-label="${esc(t('reject_ph'))}"></textarea></div>`,
     actions: [
       { label: t('btn_no'), cls: 'btn-soft' },
-      { label: t('btn_confirm_reject'), cls: 'btn-bad', onClick: ov => decideReq(reqId, 'Rejected', $('#rejNote', ov).value.trim()) }   // note is optional
+      { label: t('btn_confirm_reject'), cls: 'btn-bad', onClick: ov => {
+        const v = $('#rejNote', ov).value.trim();
+        if (must && !v) { toast(t('reject_need_reason'), 'err'); return false; }
+        return decideReq(reqId, 'Rejected', v);
+      } }
     ]
   });
 }

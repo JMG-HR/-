@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>خطاب | JMG</title>
+<link rel="icon" href="logo-icon.png">
+<link rel="stylesheet" href="css/style.css?v=20261221c">
+<style>
+  /* The letter is paper: white, black, A4, and never the dark theme.
+     Margins 22mm left and right, the same on every page, and the signature block sits on one fixed baseline at
+     the bottom of the text area: signature on the RIGHT, date on the LEFT, no rules, small grey labels under
+     each space. The data block is one tinted card, not a raw grid, and the watermark stays at 4-5%. */
+  html, body { background: #eef0f4 !important; }
+  body.letter-page { margin: 0; padding: 20px 12px 60px; color: #111; font-family: "Noto Naskh Arabic", "Cairo", serif; }
+  .letter-tools { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .letter-tools .lang-btn { min-width: 92px; }
+  .letter-tools .lang-btn.on { background: #C8A24A; color: #111; border-color: #C8A24A; }
+  #sheetWrap { display: flex; justify-content: center; }
+  .sheet { position: relative; width: 210mm; height: 297mm; background: #fff; box-shadow: 0 18px 50px -22px rgba(0,0,0,.4); overflow: hidden; }
+  .sheet .bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .sheet .body { position: absolute; top: 27mm; bottom: 46.5mm; left: 22mm; right: 22mm; display: flex; flex-direction: column; color: #111; }
+  .sheet .body.ar { font-family: "Noto Naskh Arabic", serif; font-size: 14.6px; line-height: 1.92; text-align: right; direction: rtl; }
+  .sheet .body.en { font-family: "Noto Serif", "DejaVu Serif", serif; font-size: 13.2px; line-height: 1.78; text-align: left; direction: ltr; }
+  .sheet .h { text-align: center; font-weight: 700; margin: 0 0 8px; flex: 0 0 auto; }
+  .sheet .body.ar .h { font-size: 21px; }
+  .sheet .body.en .h { font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
+  .sheet .hr { width: 64px; height: 2px; min-height: 2px; flex: 0 0 auto; background: #C8A24A; margin: 0 auto 18px; }
+  .sheet .date { font-size: 11.8px; color: #4a4a4a; margin-bottom: 14px; text-align: left; flex: 0 0 auto; }
+  .sheet .to { font-weight: 700; margin: 0 0 6px; flex: 0 0 auto; }
+  .sheet .greet { margin: 0 0 10px; flex: 0 0 auto; }
+  .sheet .subj { font-weight: 700; margin: 0 0 14px; flex: 0 0 auto; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: #C8A24A; }
+  .sheet p { margin: 0 0 10px; text-align: justify; text-justify: inter-word; flex: 0 0 auto; }
+  .sheet .body.en p { text-align: left; }
+  .sheet .card { background: #FAF8F3; border: 1px solid #EDE6D8; border-radius: 10px; box-shadow: none; padding: 10px 14px; margin: 0 0 18px; flex: 0 0 auto; }
+  .sheet .card .row { display: flex; align-items: baseline; min-height: 23px; gap: 10px; }
+  .sheet .card .k { width: 150px; color: #8a7f68; font-size: 11.8px; flex: none; }
+  .sheet .body.en .card .k { width: 130px; }
+  .sheet .card .v { flex: 1; min-width: 0; font-weight: 600; font-size: 12.4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sheet .sign { margin-top: auto; padding-top: 8px; display: flex; justify-content: space-between; gap: 36px; flex: 0 0 auto; align-items: flex-end; }
+  .sheet .sign .side { flex: 1; min-width: 0; }
+  .sheet .sign .side.r { text-align: right; }
+  .sheet .sign .side.l { text-align: left; }
+  .sheet .sign .who { font-weight: 700; font-size: 13.4px; line-height: 1.6; }
+  .sheet .sign .sub { color: #4a4a4a; font-size: 11.8px; line-height: 1.5; }
+  .sheet .sign .space { height: 34px; }
+  .sheet .sign .cap { font-size: 10.8px; color: #8a8a8a; letter-spacing: .3px; }
+  @media print {
+    html, body { background: #fff !important; }
+    body.letter-page { padding: 0; }
+    .no-print { display: none !important; }
+    #sheetWrap { display: block; }
+    .sheet { box-shadow: none; margin: 0; }
+    @page { size: A4; margin: 0; }
+  }
+</style>
+</head>
+<body class="letter-page">
+  <div class="letter-tools no-print">
+    <button class="btn btn-soft lang-btn" data-lang="ar" type="button">عربي</button>
+    <button class="btn btn-soft lang-btn" data-lang="en" type="button">English</button>
+    <button class="btn btn-gold" id="prBtn" type="button" data-i18n="btn_print">طباعة</button>
+    <button class="btn btn-white" id="pdfBtn" type="button" data-i18n="btn_pdf">تنزيل PDF</button>
+    <button class="btn btn-soft" id="backBtn" type="button" data-i18n="btn_back">رجوع</button>
+  </div>
+  <div id="sheetWrap"></div>
+<script src="js/config.js?v=20261221c"></script>
+<script src="js/brand.js?v=20261221c"></script>
+<script src="js/core.js?v=20261221c"></script>
+<script src="js/letter.js?v=20261221c"></script>
+</body>
+</html>

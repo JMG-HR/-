@@ -58,15 +58,22 @@ const fill = d => {
 const stateOf = r => (!r.data || !fill(r.data) ? 'none' : fill(r.data) >= 1 ? 'ok' : 'part');
 
 /* ---------- render ---------- */
+/* Searching "18" must not bury employee 18 under 118: an exact code wins, then a code that starts with it. */
+function codeRank(code, q) {
+  if (!q) return 0;
+  const c = String(code || '').toLowerCase().replace(/\s+/g, '');
+  return c === q ? 0 : c.indexOf(q) === 0 ? 1 : 2;
+}
 function visible() {
   const q = f.q.trim().toLowerCase();
+  const qk = q.replace(/\s+/g, '');
   return data.rows.filter(r => {
     if (f.dept && r.department !== f.dept) return false;
     if (!q) return true;
     const d = r.data || {};
-    return [r.name, r.nameAr, r.nameEn, r.code, r.jobTitle, d.nationalId, d.mobile, d.mobile2, d.emergency, d.email, d.address]
+    return [r.name, r.nameAr, r.nameEn, r.code, r.jobTitle, d.nationalId, d.mobile, d.mobile2, d.emergency, d.email, d.address, d.address2, d.qualification, d.simNote, d.laptopNote, d.pcNote, d.equipNotes]
       .some(x => String(x || '').toLowerCase().indexOf(q) > -1);
-  });
+  }).sort((a, b) => (qk ? codeRank(a.code, qk) - codeRank(b.code, qk) : 0));
 }
 function renderStats() {
   const rows = data.rows;
@@ -76,6 +83,13 @@ function renderStats() {
   A.countUp($('#sMiss'), rows.length - done);
   A.countUp($('#sDocs'), rows.reduce((n, r) => n + (r.docs || 0), 0));
 }
+const EQ = [['sim', 'eq_sim', 'Sim'], ['laptop', 'eq_laptop', 'Laptop'], ['pc', 'eq_pc', 'Pc']];
+const eqList = d => EQ.filter(([k]) => d && d[k]).map(([, lab]) => t(lab)).join('، ');
+const eqLine = d => { const s = eqList(d); return s ? `<span class="sm eq-line">${esc(s)}</span>` : ''; };
+const eqRow = (key, lab, on, note) => `<div class="eq-row">
+  <label class="check"><input type="checkbox" id="d${key}"${on ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(t(lab))}</span></label>
+  <input class="input" id="d${key}Note" maxlength="200" placeholder="${esc(t('eq_note_ph'))}" value="${esc(note || '')}">
+</div>`;
 function rowHTML(r, i) {
   const st = stateOf(r), d = r.data || {};
   const ids = idState(d.idExpiry);
@@ -83,7 +97,7 @@ function rowHTML(r, i) {
     : st === 'part' ? `<span class="badge Pending">${esc(t('db_state_part'))}</span>`
     : `<span class="badge moff">${esc(t('db_state_none'))}</span>`;
   return `<tr style="--i:${Math.min(i, 10)}" data-open="${esc(r.code)}" tabindex="0">
-    <td><span class="nm">${esc(nm(r) || r.code)}</span><span class="sm">${esc(r.code)}${r.jobTitle ? ' - ' + esc(r.jobTitle) : ''}${r.orphan ? ' - ' + esc(t('db_orphan')) : ''}</span></td>
+    <td><span class="nm">${esc(nm(r) || r.code)}</span><span class="sm">${esc(r.code)}${r.jobTitle ? ' - ' + esc(r.jobTitle) : ''}${r.orphan ? ' - ' + esc(t('db_orphan')) : ''}</span>${eqLine(d)}</td>
     <td>${esc(d.mobile || '-')}${d.mobile2 ? `<span class="sm">${esc(d.mobile2)}</span>` : ''}</td>
     <td class="num">${esc(nidTxt(d.nationalId) || '-')}</td>
     <td>${d.idExpiry ? `<span class="num">${esc(dateTxt(d.idExpiry))}</span>${ids ? `<span class="sm" style="color:var(--${ids.kind === 'bad' ? 'bad' : 'warn'})">${esc(ids.label)}${ids.days != null ? ' - ' + esc(t('db_days_left', { n: ids.days })) : ''}</span>` : ''}` : '-'}</td>
@@ -103,7 +117,8 @@ function renderList() {
   });
   order.sort((a, b) => (a === '' ? 1 : b === '' ? -1 : a.localeCompare(b)));
   box.innerHTML = order.map((k, gi) => {
-    const list = groups[k].sort((a, b) => String(nm(a)).localeCompare(String(nm(b))));
+    const qk = f.q.trim().toLowerCase().replace(/\s+/g, '');
+    const list = groups[k].sort((a, b) => (qk ? codeRank(a.code, qk) - codeRank(b.code, qk) : 0) || String(nm(a)).localeCompare(String(nm(b))));
     return `<section class="card reveal db-group">
       <div class="card-h"><div><h3>${esc(k || t('db_no_dept'))}<span class="db-count">${icon('users', 13)}${list.length}</span></h3></div></div>
       <div class="tbl-wrap">
@@ -183,6 +198,13 @@ function openRecord(code, isNew) {
     <div class="row2">${selectField('dRelig', t('f_religion'), enumOpts('religion', d.religion))}${field('dIssue', t('f_id_issue'), d.idIssue, { type: 'date' })}</div>
     <div class="row2">${field('dExpiry', t('f_id_expiry'), d.idExpiry, { type: 'date' })}${field('dQual', t('f_qual'), d.qualification, { max: 120 })}</div>
     <div class="row2">${selectField('dMil', t('f_military'), enumOpts('military', d.military))}<div></div></div>
+    <div class="card-h" style="margin:6px 0 0"><div><h3>${esc(t('eq_sec'))}</h3><div class="sub">${esc(t('eq_hint'))}</div></div></div>
+    <div class="eq-grid">
+      ${eqRow('Sim', 'eq_sim', d.sim, d.simNote)}
+      ${eqRow('Laptop', 'eq_laptop', d.laptop, d.laptopNote)}
+      ${eqRow('Pc', 'eq_pc', d.pc, d.pcNote)}
+    </div>
+    <div class="field"><label for="dEqNotes">${esc(t('eq_more'))}</label><textarea class="input" id="dEqNotes" rows="2" maxlength="500">${esc(d.equipNotes || '')}</textarea></div>
     ${isNew ? '' : `<div class="card-h" style="margin:10px 0 0"><div><h3>${esc(t('db_docs'))}</h3><div class="sub">${esc(t('db_docs_hint'))}</div></div></div>
     <div class="db-docs" id="dDocs"><div class="sk" style="height:48px"></div></div>
     <div class="add-row" style="margin-top:10px">
@@ -196,6 +218,17 @@ function openRecord(code, isNew) {
     { label: t('btn_save'), cls: 'btn-gold', onClick: () => save(r, m, isNew) }
   ];
   if (!isNew && r.orphan) acts.unshift({ label: t('db_link_btn'), cls: 'btn-line', close: false, onClick: () => { linkDialog(r); } });
+  if (!isNew && !r.orphan) acts.unshift({ label: t('btn_archive'), cls: 'btn-line', close: false, onClick: async () => {   // no record is ever deleted: it moves to the archive
+    if (!(await A.confirmDialog(t('confirm_archive', { name: nm(r) || r.code, code: r.code }), { danger: true }))) return;
+    try {
+      await call('archiveAdd', { code: r.code });
+      data.rows = data.rows.filter(x => x.code !== r.code);
+      A.cache.set('db_' + me.id, data);
+      m.close();
+      renderAll();
+      toast(t('toast_archived'));
+    } catch (ex) { toast(errMsg(ex), 'err'); }
+  } });
   const m = A.modal({
     title: isNew ? t('db_add') : (nm(r) || r.code) + ' - ' + r.code, body,
     actions: acts
@@ -269,7 +302,10 @@ async function save(r, m, isNew) {
     nationalId: $('#dNid', ov).value.trim(), birthDate: $('#dBirth', ov).value,
     gender: $('#dGender', ov).value, marital: $('#dMarital', ov).value,
     religion: $('#dRelig', ov).value, idIssue: $('#dIssue', ov).value, idExpiry: $('#dExpiry', ov).value,
-    qualification: $('#dQual', ov).value.trim(), military: $('#dMil', ov).value
+    qualification: $('#dQual', ov).value.trim(), military: $('#dMil', ov).value,
+    sim: $('#dSim', ov).checked, laptop: $('#dLaptop', ov).checked, pc: $('#dPc', ov).checked,
+    simNote: $('#dSimNote', ov).value.trim(), laptopNote: $('#dLaptopNote', ov).value.trim(), pcNote: $('#dPcNote', ov).value.trim(),
+    equipNotes: $('#dEqNotes', ov).value.trim()
   };
   if (!p.nameAr && !p.nameEn) { toast(t('db_need_name'), 'err'); return false; }
   if (p.nationalId && p.nationalId.replace(/\D/g, '').length !== 14) { toast(t('db_nid_bad'), 'err'); return false; }
@@ -419,6 +455,7 @@ async function openImport() {
       <div id="dbSheetWrap" class="field" hidden><label for="dbSheet">${esc(t('db_imp_sheet'))}</label><select class="input" id="dbSheet"></select></div>
       <div id="dbMap" hidden></div>
       <div id="dbInfo" class="note"></div>
+      <div id="dbDup" hidden></div>
       <div class="pre" id="dbPre" hidden></div>
       <div class="progress" id="dbProg" hidden><i></i></div>`,
     actions: [
@@ -444,6 +481,23 @@ async function openImport() {
     rows = buildRows(aoa, hdr, map);
     const noName = map.nameAr < 0 && map.nameEn < 0;
     $('#dbInfo', ov).textContent = t('db_imp_rows', { n: rows.length }) + (noName ? ' - ' + t('db_imp_noname') : '');
+    /* A code that appears twice in the file used to overwrite silently: the last row won. Show it before the save. */
+    const seen = {}, dups = [];
+    rows.forEach(r => {
+      const k = String(r.code || '').trim().toLowerCase().replace(/\s+/g, '');
+      if (!k) return;
+      if (seen[k]) { if (dups.indexOf(seen[k]) < 0) dups.push(seen[k]); } else seen[k] = String(r.code).trim();
+    });
+    const have = {}; (data ? data.rows : []).forEach(x => { have[String(x.code || '').trim().toLowerCase().replace(/\s+/g, '')] = 1; });
+    const exist = []; rows.forEach(r => { const k = String(r.code || '').trim().toLowerCase().replace(/\s+/g, ''); if (have[k] && exist.indexOf(String(r.code).trim()) < 0) exist.push(String(r.code).trim()); });
+    const dw = $('#dbDup', ov);
+    dw.hidden = !dups.length && !exist.length;
+    dw.innerHTML = (dups.length ? `<div class="err-line" style="display:block;margin:8px 0">${esc(t('db_imp_dup_pre', { list: dups.slice(0, 12).join('، ') }))}</div>` : '') +
+      (exist.length ? `<div class="note">${esc(t('db_imp_exist_pre', { list: exist.slice(0, 12).join('، ') + (exist.length > 12 ? ' …' : '') }))}</div>` : '');
+    if (dups.length) {                                                 // impossible to miss: jump to it and say it out loud
+      try { dw.scrollIntoView({ block: 'center' }); } catch (e) { /* old browser */ }
+      toast(t('db_imp_dup_pre', { list: dups.slice(0, 6).join('، ') }), 'err');
+    }
     const pre = $('#dbPre', ov);
     pre.hidden = !rows.length;
     pre.innerHTML = rows.length ? `<table><thead><tr><th>${esc(t('db_col_code'))}</th><th>${esc(t('f_name_ar'))}</th><th>${esc(t('db_col_department'))}</th><th>${esc(t('db_col_nid'))}</th></tr></thead><tbody>${rows.slice(0, 6).map(r => `<tr><td>${esc(r.code)}</td><td>${esc(r.nameAr || r.nameEn)}</td><td>${esc(r.department)}</td><td>${esc(r.nationalId)}</td></tr>`).join('')}</tbody></table>` : '';
