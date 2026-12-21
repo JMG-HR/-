@@ -258,8 +258,13 @@ async function bulkArchive(ids) {
 function renderRequests() {
   const rows = data.requests.filter(r => (!rf.emp || r.userId === rf.emp) && (!rf.dept || r.department === rf.dept) && (!rf.status || r.status === rf.status)).slice(0, 150);
   $('#rBody').innerHTML = rows.length ? rows.map((r, i) => {
+    /* An advance takes two approvals, so its buttons appear only for the approver whose stage is open — HR
+       decides it only where HR is one of the two (an employee with no manager or no account manager set). */
+    const mine = A.canDecideNow(r, me);
     const act = r.status === 'Pending'
-      ? `<div class="acts"><button class="btn btn-ok btn-xs" data-ok="${esc(r.reqId)}">${icon('check', 14)}${esc(t('btn_approve'))}</button><button class="btn btn-bad btn-xs" data-no="${esc(r.reqId)}">${icon('x', 14)}${esc(t('btn_reject'))}</button></div>`
+      ? (mine
+        ? `<div class="acts"><button class="btn btn-ok btn-xs" data-ok="${esc(r.reqId)}">${icon('check', 14)}${esc(t('btn_approve'))}</button><button class="btn btn-bad btn-xs" data-no="${esc(r.reqId)}">${icon('x', 14)}${esc(t('btn_reject'))}</button></div>`
+        : `<span class="locked">${icon('clock', 14)}${esc(A.advStateText(r) || t('adv_stage_other'))}</span>`)
       : A.lockedCell();
     const note = r.status === 'Rejected' && r.note ? `<div class="mnote">${esc(t('mgr_note', { note: r.note }))}</div>` : '';
     return `<tr style="--i:${Math.min(i, 12)}"><td><span class="nm">${esc(nm(r, 'userName'))}</span><span class="sm">${esc(r.reqId)}${r.department ? ' - ' + esc(r.department) : ''}</span></td><td>${A.typeCell(r.type)}</td><td class="dt">${A.describe(r)}${note}</td><td>${A.badge(r.status)}</td><td>${act}</td></tr>`;

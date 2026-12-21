@@ -16,8 +16,12 @@ function render() {
 
   const rows = tab === 'pending' ? pend : all;
   $('#body').innerHTML = rows.length ? rows.map((r, i) => {
+    /* An advance needs two approvals: its buttons appear only for the approver whose stage is open. */
+    const mine = A.canDecideNow(r, user);
     const act = r.status === 'Pending'
-      ? `<div class="acts"><button class="btn btn-ok btn-xs" data-ok="${esc(r.reqId)}">${icon('check', 14)}${esc(t('btn_approve'))}</button><button class="btn btn-bad btn-xs" data-no="${esc(r.reqId)}">${icon('x', 14)}${esc(t('btn_reject'))}</button></div>`
+      ? (mine
+        ? `<div class="acts"><button class="btn btn-ok btn-xs" data-ok="${esc(r.reqId)}">${icon('check', 14)}${esc(t('btn_approve'))}</button><button class="btn btn-bad btn-xs" data-no="${esc(r.reqId)}">${icon('x', 14)}${esc(t('btn_reject'))}</button></div>`
+        : `<span class="locked">${icon('clock', 14)}${esc(A.advStateText(r) || t('adv_stage_other'))}</span>`)
       : A.lockedCell();
     const note = r.status === 'Rejected' && r.note ? `<div class="mnote">${esc(t('mgr_note', { note: r.note }))}</div>` : '';
     return `<tr style="--i:${i}"><td><span class="nm">${esc(A.nm(r, 'userName'))}</span><span class="sm">${esc(r.reqId)}</span></td><td>${A.typeCell(r.type)}</td><td class="dt">${A.describe(r)}${note}</td><td>${A.badge(r.status)}</td><td>${act}</td></tr>`;

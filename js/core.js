@@ -226,7 +226,20 @@ const I18N = {
     err_PAST_MONTH: 'تقدر تختار تاريخ قديم بس لو هو جوه الشهر الحالي', err_BAD_AMOUNT: 'اكتب مبلغ صحيح أكبر من صفر', err_NO_LOCATION: 'لازم نسجّل موقعك وقت المأمورية. شغّل خدمة الموقع في المتصفح وجرّب تاني',
     err_ADV_MAX: 'المبلغ أكبر من الحد الأقصى المسموح للسلفة', err_ADV_LIMIT: 'وصلت للحد الأقصى لعدد طلبات السلفة في الشهر ده', err_ADV_NO_SALARY: 'لسه مفيش مرتب متسجل ليك',
     err_geo_denied: 'لازم تسمح للموقع بالوصول لمكانك عشان نسجّل المأمورية. افتح إعدادات المتصفح، واسمح بالموقع، وجرّب تاني.', err_geo_unavailable: 'مش قادرين نحدد موقعك. اتأكد إن خدمة الموقع (GPS) شغّالة وجرّب تاني.',
-    det_advance: 'سلفة بمبلغ {amount} ج.م، بتتخصم على {n} قسط', exp_amt: 'مصاريف انتقالات: {amount} ج.م', note_label: 'ملاحظات: {note}', view_location: 'شوف الموقع على الخريطة',
+    det_advance: 'سلفة بمبلغ {amount} ج.م، بتتخصم على {n} قسط',
+    det_advance_inst: 'سلفة على أقساط: {amount} ج.م على {nw} ({monthly} ج.م كل شهر)',
+    adv_kind: 'نوع السلفة', adv_one: 'سلفة', adv_inst: 'سلفة على أقساط', adv_months: 'على كام شهر',
+    adv_monthly: 'هتدفع {monthly} ج.م كل شهر، لمدة {nw}', adv_monthly_off: 'السلفة بتتخصم مرة واحدة من مرتب الشهر الجاي',
+    adv_monthly_after: 'أول قسط بيتخصم من مرتب شهر {month}', adv_cap: 'أقصى مبلغ مسموح {max} ج.م، ولك {left} طلب سلفة في الشهر.',
+    adv_two: 'السلفة بتتقبل لما مديرك والـ account manager يوافقوا الاتنين.',
+    adv_wait_mgr: 'مستني موافقة مديرك', adv_wait_acc: 'مستني موافقة الـ account manager', adv_wait_hr: 'مستني موافقة الموارد البشرية',
+    st_adv_payout: 'اتوافق عليها — مستنية الصرف من المحاسب', st_adv_paid: 'اتصرفت',
+    adv_stage_mine: 'دورك في الموافقة', adv_stage_other: 'مستني موافقة حد تاني', adv_mgr_ok: 'المدير وافق',
+    payout_title: 'طلبات صرف سلف مستنية', payout_empty: 'مفيش طلبات صرف مستنية', btn_payout_done: 'اتصرفت',
+    pay_emp: 'الموظف', pay_amount: 'المبلغ', pay_inst: 'الأقساط',
+    payout_confirm: 'تأكد إن سلفة {name} ({amount} ج.م) اتصرفت؟', toast_payout: 'اتسجل إن السلفة اتصرفت',
+    notif_payout: 'سلفة {who} مستنية الصرف',
+    f_adv_maxmonths: 'أقصى عدد شهور لسلفة الأقساط', adv_flow_hint: 'السلفة بتروح لمديرك والـ account manager والموارد البشرية، وبتتقبل لما الاتنين يوافقوا.', exp_amt: 'مصاريف انتقالات: {amount} ج.م', note_label: 'ملاحظات: {note}', view_location: 'شوف الموقع على الخريطة',
     sum_transport: 'بدل الانتقالات (بيتضاف)', sum_adv: 'قسط السلفة المخصوم', sum_adv_left: 'المتبقي من السلف', msn_title: 'المأموريات', col_notes: 'ملاحظات', col_area: 'المنطقة / المشروع', col_amount: 'المبلغ', col_link: 'رابط الموقع',
     col_adv: 'قسط السلفة (خصم)', col_adv_left: 'المتبقي من السلفة', col_transport: 'بدل الانتقالات (إضافة)',
     adv_rules_title: 'قواعد السلف والمأموريات', adv_rules_hint: 'أقصى مبلغ للسلفة هو الأقل بين نسبة من المرتب ومبلغ ثابت تحدده. والقسط بيتخصم من المرتب تلقائي كل شهر.', f_adv_pct: 'أقصى نسبة من المرتب (%) — اكتب 0 لو مفيش حد', f_adv_max: 'أقصى مبلغ ثابت (ج.م) — اكتب 0 لو مفيش حد',
@@ -470,7 +483,20 @@ const I18N = {
     err_PAST_MONTH: 'Past dates are only allowed inside the current month', err_BAD_AMOUNT: 'Enter a valid amount above zero', err_NO_LOCATION: 'We need your current location for a mission. Turn location on in the browser and try again',
     err_ADV_MAX: 'The amount is above the allowed advance limit', err_ADV_LIMIT: 'You reached the maximum number of advance requests this month', err_ADV_NO_SALARY: 'No salary is recorded for you',
     err_geo_denied: 'Please allow location so the mission can be recorded. Open the browser settings, allow location for this site and try again.', err_geo_unavailable: "We couldn't get your location. Make sure GPS/location is on and try again.",
-    det_advance: 'Advance of {amount} EGP over {n} installment(s)', exp_amt: 'Transport: {amount} EGP', note_label: 'Notes: {note}', view_location: 'View location on the map',
+    det_advance: 'Advance of {amount} EGP over {n} installment(s)',
+    det_advance_inst: 'Instalment advance: {amount} EGP over {nw} ({monthly} EGP a month)',
+    adv_kind: 'Advance type', adv_one: 'Advance', adv_inst: 'Instalments', adv_months: 'Over how many months',
+    adv_monthly: 'You pay {monthly} EGP a month for {nw}', adv_monthly_off: 'Deducted once, from next month\'s pay',
+    adv_monthly_after: 'The first instalment comes off {month} pay', adv_cap: 'Up to {max} EGP, and {left} advance request(s) a month.',
+    adv_two: 'An advance is accepted when your manager and the account manager both approve it.',
+    adv_wait_mgr: 'Waiting for your manager', adv_wait_acc: 'Waiting for the account manager', adv_wait_hr: 'Waiting for HR',
+    st_adv_payout: 'Approved - waiting for the accountant to pay it', st_adv_paid: 'Paid',
+    adv_stage_mine: 'Your approval', adv_stage_other: 'Waiting for someone else', adv_mgr_ok: 'Manager approved',
+    payout_title: 'Advance payouts waiting', payout_empty: 'No payouts waiting', btn_payout_done: 'Paid out',
+    pay_emp: 'Employee', pay_amount: 'Amount', pay_inst: 'Instalments',
+    payout_confirm: 'Mark {name}\'s advance ({amount} EGP) as paid out?', toast_payout: 'Recorded as paid out',
+    notif_payout: '{who}\'s advance is waiting to be paid out',
+    f_adv_maxmonths: 'Max months for an instalment advance', adv_flow_hint: 'An advance goes to your manager, the account manager and HR, and is accepted when both managers approve.', exp_amt: 'Transport: {amount} EGP', note_label: 'Notes: {note}', view_location: 'View location on the map',
     sum_transport: 'Transport allowance (+)', sum_adv: 'Advance installment deducted', sum_adv_left: 'Advance remaining', msn_title: 'Missions', col_notes: 'Notes', col_area: 'Area / project', col_amount: 'Amount', col_link: 'Location link',
     col_adv: 'Advance installment (-)', col_adv_left: 'Advance remaining', col_transport: 'Transport allowance (+)',
     adv_rules_title: 'Advance & mission rules', adv_rules_hint: 'The advance cap is taken from the salary and from a fixed amount, whichever is lower. The installment is deducted from salary automatically.', f_adv_pct: 'Max share of salary (%) — 0 = none', f_adv_max: 'Max fixed amount (EGP) — 0 = none',
@@ -752,6 +778,13 @@ function hoursBetween(a, b) {
   return r2(((h2 * 60 + m2) - (h1 * 60 + m1)) / 60);
 }
 const monthKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+const monthsWord = n => {
+  n = Number(n) || 1;
+  if (State.lang !== 'ar') return n === 1 ? 'month' : 'months';
+  if (n === 1) return 'شهر';
+  if (n === 2) return 'شهرين';
+  return n <= 10 ? 'شهور' : 'شهر';
+};
 
 /* ------------------------------------------------ session */
 const Session = {
@@ -864,11 +897,41 @@ function nm(o, base) {
 }
 const typeLabel = ty => t('t_' + ty);
 const badge = st => `<span class="badge ${esc(st)}">${esc(t('st_' + st))}</span>`;
+/* Where an advance stands: which of the two approvals it is waiting for, and whether the money has moved.
+   The pair is fixed on the request when it is submitted, so the page never has to guess who is next. */
+function advState(r) {
+  if (!r || r.type !== 'Advance' || !r.approvals) return null;      // an advance from before the two approvals keeps the plain flow
+  const ap = r.approvals || {};
+  const open = ['s1', 's2'].filter(k => ap[k] && ap[k].need && !ap[k].by);
+  return { open: open, need: open.length ? ap[open[0]].need : '', waiting: open.length > 0, payout: r.payout || '' };
+}
+function advStateText(r) {
+  const st = advState(r); if (!st) return '';
+  if (r.status === 'Pending' && st.waiting) {
+    if (st.need === 'HR') return t('adv_wait_hr');
+    return st.open[0] === 's2' ? t('adv_wait_acc') : t('adv_wait_mgr');
+  }
+  if (r.status === 'Approved') return st.payout === 'Paid' ? t('st_adv_paid') : (st.payout === 'Waiting' ? t('st_adv_payout') : '');
+  return '';
+}
+/* Can this viewer decide this request right now? Non-advances keep the single decision; an advance only shows its
+   buttons to the person whose stage is open. */
+function canDecideNow(r, user) {
+  if (!r || r.status !== 'Pending') return false;
+  if (r.type !== 'Advance' || !r.approvals) return true;
+  const st = advState(r); if (!st || !st.waiting) return false;
+  return st.need === user.id || (st.need === 'HR' && user.role === 'HR');
+}
 function describe(r) {
   let h;
   if (r.type === 'Leave') h = esc(t('det_leave', { from: r.startDate, to: r.endDate, n: fmtNum(r.duration) }));
   else if (r.type === 'Permission') h = esc(t('det_perm', { date: r.startDate, from: fmtTime(r.startTime), to: fmtTime(r.endTime), n: fmtNum(r.duration) }));
-  else if (r.type === 'Advance') h = esc(t('det_advance', { amount: fmtNum(r.amount), n: r.installments || 1 }));
+  else if (r.type === 'Advance') {
+    const n = Math.max(1, r.installments || 1), monthly = r.monthly || r2((Number(r.amount) || 0) / n);
+    h = esc(t(r.advanceKind === 'Installments' ? 'det_advance_inst' : 'det_advance', { amount: fmtNum(r.amount), n: n, nw: n + ' ' + monthsWord(n), monthly: fmtNum(monthly) }));
+    const st = advStateText(r);
+    if (st) h += `<span class="sm">${esc(st)}</span>`;
+  }
   else if (r.type === 'Resignation') h = esc(t('det_resignation', { date: r.startDate }));
   else if (r.type === 'HrLetter') h = esc(t('det_hrletter', { kind: r.mission }));
   else if (r.type === 'Document') h = esc(t('det_document', { doc: r.mission }));
@@ -1187,8 +1250,8 @@ function showImportResult(r) {
 
 window.App = {
   CFG, $, $$, esc, icon, t, call, cache, Session, State, boot, toast, modal, confirmDialog, errMsg, applyI18n, setBusy,
-  labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, countUp, stagger, initTilt, fmtNum, fmtDur, fmtTime, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
-  workingDays, restDays, dayName, hoursBetween, monthKey, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX,
+  labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, advState, advStateText, canDecideNow, countUp, stagger, initTilt, fmtNum, fmtDur, fmtTime, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
+  workingDays, restDays, dayName, hoursBetween, monthKey, monthsWord, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX,
   bg, watch,
   onLang: f => langListeners.push(f)
 };

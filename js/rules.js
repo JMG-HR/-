@@ -50,8 +50,9 @@ function renderRules() {
   if ($('#graceFrom')) $('#graceFrom').value = P.graceFrom || '';
   $('#cycleDay').value = P.cycleStartDay || 1; $('#absDays').value = P.absentNoExcuseDays === undefined ? 1 : P.absentNoExcuseDays; $('#beyondDays').value = P.leaveBeyondBalanceDays === undefined ? 1 : P.leaveBeyondBalanceDays; $('#allowBeyond').checked = P.allowBeyondBalance !== false;
   const OT = P.overtime || {}; $('#otMin').value = OT.minMinutes || 0; $('#otNormal').value = OT.multNormal === undefined ? 1 : OT.multNormal; $('#otOff').value = OT.multOff === undefined ? 1 : OT.multOff; $('#otHol').value = OT.multHoliday === undefined ? 1 : OT.multHoliday; $('#otInclude').checked = OT.includeInPayroll !== false; $('#otOffset').checked = !!OT.offsetLate;
-  const AD = P.advance || { maxPercent: 50, maxAmount: 0, perMonth: 1, installments: 1 };
+  const AD = P.advance || { maxPercent: 50, maxAmount: 0, perMonth: 1, installments: 1, maxMonths: 12 };
   $('#advPct').value = AD.maxPercent; $('#advMax').value = AD.maxAmount; $('#advPer').value = AD.perMonth; $('#advInst').value = AD.installments;
+  if ($('#advMonths')) $('#advMonths').value = AD.maxMonths || 12;
   $('#addTier').innerHTML = icon('plus', 14) + esc(t('btn_add_tier'));
 }
 function collectTiers() {
@@ -77,7 +78,7 @@ function initRules() {
       const d = await call('hrSaveSettings', { payroll: { lateTiers: collectTiers(), dayBasis: $('#basis').value, deductApprovedLeave: $('#dedLeave').checked, requireLocation: $('#reqLoc').checked, cycleStartDay: Number($('#cycleDay').value) || 1, graceFrom: ($('#graceFrom') ? $('#graceFrom').value : ''), absentNoExcuseDays: Number($('#absDays').value), leaveBeyondBalanceDays: Number($('#beyondDays').value), allowBeyondBalance: $('#allowBeyond').checked,
         overtime: { minMinutes: Number($('#otMin').value) || 0, multNormal: Number($('#otNormal').value), multOff: Number($('#otOff').value), multHoliday: Number($('#otHol').value), includeInPayroll: $('#otInclude').checked, offsetLate: $('#otOffset').checked },
         autoOut: { on: $('#aoOn').checked, time: $('#aoTime').value || '00:00', penalty: { on: $('#aoPenOn').checked, tiers: collectPen() } },
-        advance: { maxPercent: Number($('#advPct').value) || 0, maxAmount: Number($('#advMax').value) || 0, perMonth: Number($('#advPer').value) || 1, installments: Number($('#advInst').value) || 1 } } });
+        advance: { maxPercent: Number($('#advPct').value) || 0, maxAmount: Number($('#advMax').value) || 0, perMonth: Number($('#advPer').value) || 1, installments: Number($('#advInst').value) || 1, maxMonths: Number($('#advMonths') ? $('#advMonths').value : 12) || 12 } } });
       const periodChanged = meta.payroll.cycleStartDay !== d.payroll.cycleStartDay;
       meta.payroll = d.payroll; renderRules(); toast(t('toast_rules'));
       if (periodChanged) await loadMeta(true);

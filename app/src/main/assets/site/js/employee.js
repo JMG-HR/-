@@ -66,7 +66,24 @@ function renderTable() {
   }).join('') : `<tr><td colspan="5"><div class="empty">${esc(t('empty_reqs'))}</div></td></tr>`;
 }
 
-function renderAll() { renderCards(); renderTable(); }
+/* The disbursement list: only the accountant and HR get it from the server, and it is empty for everybody else. */
+function renderPayouts() {
+  const card = $('#payoutCard'); if (!card) return;
+  const rows = (data && data.payouts) || [];
+  card.hidden = !rows.length;
+  if (!rows.length) return;
+  $('#payoutCount').textContent = t('req_count', { n: rows.length });
+  $('#payoutBody').innerHTML = rows.map((r, i) => {
+    const n = Math.max(1, r.installments || 1);
+    return `<tr style="--i:${i}"><td><span class="nm">${esc(A.nm(r, 'userName'))}</span><span class="sm">${esc(r.userId)}</span></td>
+      <td class="num">${esc(fmtNum(r.amount))} ${esc(t('cur'))}</td>
+      <td class="num">${esc(String(n))} × ${esc(fmtNum(r.monthly || Math.round(r.amount / n * 100) / 100))}</td>
+      <td class="dt">${esc(r.notes || '-')}</td>
+      <td><button class="btn btn-ok btn-xs" data-paid="${esc(r.reqId)}">${icon('check', 14)}${esc(t('btn_payout_done'))}</button></td></tr>`;
+  }).join('');
+}
+
+function renderAll() { renderCards(); renderTable(); renderPayouts(); }
 
 async function load() {
   const key = 'emp_' + (user && user.id);
@@ -94,8 +111,20 @@ function formHTML(ty) {
   if (ty === 'Mission') return `<div class="row2">${field('qDate', t('f_mission_date'), 'date', `min="${monthStart}" value="${today}"`)}${field('qDest', t('f_dest'), 'text', 'maxlength="120"')}</div>
     <label class="check"><input type="checkbox" id="qExp"><span class="box">${CHECK}</span><span>${esc(t('f_exp'))}</span></label>
     <div class="field" id="qAmtWrap" hidden><label for="qAmt">${esc(t('adj_amount'))}</label><input class="input" id="qAmt" type="number" min="0" step="1"></div>`;
-  if (ty === 'Advance') return `<div class="field"><label for="qAmt">${esc(t('adj_amount'))}</label><input class="input" id="qAmt" type="number" min="0" step="1"></div>
-    <div class="field"><label for="qNotes">${esc(t('f_notes'))}</label><input class="input" id="qNotes" maxlength="300"></div>`;
+  if (ty === 'Advance') {
+    const adv = (data && data.rules && data.rules.advance) || {};
+    const maxMonths = Math.max(2, Number(adv.maxMonths) || 12);
+    const months = []; for (let n = 2; n <= maxMonths; n++) months.push(n);
+    const cap = adv.noLimit ? '' : t('adv_cap', { max: fmtNum(adv.max || 0), left: fmtNum(adv.left || 0) });
+    return `<div class="field"><label>${esc(t('adv_kind'))}</label>
+      <div class="tabs" id="qKindSel"><button type="button" class="on" data-ak="OneOff">${esc(t('adv_one'))}</button><button type="button" data-ak="Installments">${esc(t('adv_inst'))}</button></div>
+    </div>
+    <div class="field"><label for="qAmt">${esc(t('adj_amount'))}</label><input class="input" id="qAmt" type="number" min="0" step="1" inputmode="numeric"></div>
+    <div class="field" id="qMonWrap" hidden><label for="qMon">${esc(t('adv_months'))}</label><select class="input" id="qMon">${months.map(n => `<option value="${n}">${n}</option>`).join('')}</select></div>
+    <div class="calc" id="qMonthly"></div>
+    <div class="field"><label for="qNotes">${esc(t('f_notes'))}</label><input class="input" id="qNotes" maxlength="300"></div>
+    <p class="hint">${esc(t('adv_flow_hint'))}${cap ? ' ' + esc(cap) : ''}</p>`;
+  }
   if (ty === 'Resignation') return `<div class="field">${field('qDate', t('f_last_day'), 'date', `min="${today}" value="${today}"`)}</div>
     <div class="field"><label for="qNotes">${esc(t('f_reason'))}</label><input class="input" id="qNotes" maxlength="300" required></div>
     <p class="hint">${esc(t('resign_hint'))}</p>`;
@@ -133,12 +162,51 @@ function openLetter(p) {
   if (!w) location.href = 'letter.html';
 }
 
+/* '2026-12' -> «ديسمبر 2026», so the sentence reads like a date and not like a key. */
+function monthLabel(k) {
+  const p = String(k || '').split('-');
+  if (p.length < 2) return k;
+  const d = new Date(Number(p[0]), Number(p[1]) - 1, 1);
+  return isNaN(d) ? k : d.toLocaleDateString(A.locale(), { month: 'long', year: 'numeric' });
+}
+
+/* The monthly figure the employee will pay, before he sends: amount ÷ months, to the piastre. */
+function advKindOf(el) {
+  const sel = $('#qKindSel', el), on = sel && sel.querySelector('button.on');
+  return on && on.dataset.ak === 'Installments' ? 'Installments' : 'OneOff';
+}
+function paintMonthly(el) {
+  const out = $('#qMonthly', el); if (!out) return;
+  const kind = advKindOf(el);
+  const amt = Number(($('#qAmt', el) || {}).value) || 0;
+  const mon = $('#qMon', el);
+  const months = kind === 'Installments' ? (Number(mon && mon.value) || 2) : 1;
+  const first = t('adv_monthly_after', { month: monthLabel(A.monthKey()) });
+  if (!(amt > 0)) { out.textContent = ''; return; }
+  out.textContent = kind === 'Installments'
+    ? t('adv_monthly', { monthly: fmtNum(Math.round(amt / months * 100) / 100), nw: months + ' ' + A.monthsWord(months) }) + ' — ' + first
+    : t('adv_monthly_off') + ' — ' + first;
+}
+
 function openForm(ty) {
   const body = `<div class="form">${formHTML(ty)}<div class="err-line" id="qErr" role="alert"></div></div>`;
   const acts = [{ label: t('btn_no'), cls: 'btn-soft' }];
   if (LETTER_TYPES.indexOf(ty) > -1) acts.push({ label: t('btn_letter'), cls: 'btn-line', close: false, onClick: ov => openLetter(letterPayload(ty, ov)) });
   acts.push({ label: t('btn_submit'), cls: 'btn-gold', onClick: ov => submit(ty, ov) });
   const m = A.modal({ title: t('t_' + ty), body, actions: acts });
+  const kindSel = $('#qKindSel', m.el);
+  if (kindSel) {
+    const paint = () => {
+      kindSel.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.ak === advKindOf(m.el)));
+      const w = $('#qMonWrap', m.el); if (w) w.hidden = advKindOf(m.el) !== 'Installments';
+      paintMonthly(m.el);
+    };
+    kindSel.addEventListener('click', e => { const b = e.target.closest('[data-ak]'); if (!b) return; kindSel.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); paint(); });
+    const amt = $('#qAmt', m.el), mon = $('#qMon', m.el);
+    if (amt) amt.addEventListener('input', paint);
+    if (mon) mon.addEventListener('change', paint);
+    paint();
+  }
   const exp = $('#qExp', m.el);
   if (exp) exp.addEventListener('change', () => { $('#qAmtWrap', m.el).hidden = !exp.checked; });
   const kind = $('#qKind', m.el);
@@ -158,7 +226,11 @@ async function submit(ty, ov) {
     try { const pos = await getPosition(); p.lat = pos.lat; p.lng = pos.lng; }
     catch (ge) { if (!data || !data.rules || data.rules.requireLocation !== false) { err.textContent = t(ge.code === 'denied' ? 'err_geo_denied' : 'err_geo_unavailable'); return false; } }
   }
-  else if (ty === 'Advance') { p.amount = Number(val('qAmt')); p.notes = val('qNotes'); if (!(p.amount > 0)) { err.textContent = t('err_BAD_AMOUNT'); return false; } }
+  else if (ty === 'Advance') {
+    p.kind = advKindOf(ov); p.amount = Number(val('qAmt')); p.notes = val('qNotes');
+    if (p.kind === 'Installments') p.months = Number(val('qMon')) || 0;
+    if (!(p.amount > 0)) { err.textContent = t('err_BAD_AMOUNT'); return false; }
+  }
   else if (ty === 'Resignation') { p.startDate = val('qDate'); p.notes = val('qNotes'); if (!p.startDate) { err.textContent = t('err_MISSING'); return false; } if (!p.notes) { err.textContent = t('f_reason'); return false; } }
   else if (ty === 'HrLetter') { const k = val('qKind'); p.subject = k === '__other' ? val('qKindOther') : t(k); p.notes = val('qNotes'); if (!p.subject) { err.textContent = t('err_MISSING'); return false; } }
   else { p.subject = val('qDoc'); p.notes = val('qNotes'); if (!p.subject || !p.notes) { err.textContent = t('err_MISSING'); return false; } }
@@ -186,6 +258,14 @@ A.boot({
     if (!own) { const b = $('#reqActions'); if (b) b.hidden = true; const rt = $('#reqTable'); if (rt) rt.hidden = true; }
     paintButtons();
     $('#reqActions').addEventListener('click', e => { const b = e.target.closest('[data-req]'); if (b) openForm(b.dataset.req); });
+    const pb = $('#payoutBody');
+    if (pb) pb.addEventListener('click', async e => {
+      const b = e.target.closest('[data-paid]'); if (!b) return;
+      const r = (data && data.payouts || []).find(x => x.reqId === b.dataset.paid);
+      if (!(await A.confirmDialog(t('payout_confirm', { name: A.nm(r, 'userName'), amount: fmtNum(r ? r.amount : 0) }), { danger: true }))) return;
+      try { await call('payoutDone', { reqId: b.dataset.paid }); toast(t('toast_payout')); load(); }
+      catch (ex) { toast(errMsg(ex), 'err'); }
+    });
     $('#reqBody').addEventListener('click', async e => {
       const lb = e.target.closest('[data-letter]');
       if (lb) { const r = data && data.requests.find(x => x.reqId === lb.dataset.letter); if (r) openLetter({ type: r.type, mode: 'issued', subject: r.subject, lastDay: r.startDate }); return; }

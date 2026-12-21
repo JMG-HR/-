@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="logo-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20261221m">
-<script src="js/config.js?v=20261221m"></script>
-<script src="js/brand.js?v=20261221m"></script>
+<link rel="stylesheet" href="css/style.css?v=20261221n">
+<script src="js/config.js?v=20261221n"></script>
+<script src="js/brand.js?v=20261221n"></script>
 <script>
   (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
 </script>
@@ -89,6 +89,19 @@
         </section>
       </div>
 
+      <!-- The disbursement list: shown only to the accountant and to HR (the server decides who gets it) -->
+      <section class="card reveal" id="payoutCard" hidden>
+        <div class="card-h"><div><h3 data-i18n="payout_title">طلبات صرف سلف مستنية</h3><div class="sub" id="payoutCount"></div></div></div>
+        <div class="tbl-wrap">
+          <table class="tbl tbl-card">
+            <thead><tr>
+              <th data-i18n="pay_emp">الموظف</th><th data-i18n="pay_amount">المبلغ</th><th data-i18n="pay_inst">الأقساط</th><th data-i18n="th_details">التفاصيل</th><th data-i18n="th_action">تعمل إيه</th>
+            </tr></thead>
+            <tbody id="payoutBody"></tbody>
+          </table>
+        </div>
+      </section>
+
       <!-- His requests: the one place they are listed, with what he can do with each -->
       <section class="card reveal" id="reqTable">
         <div class="card-h"><div><h3 data-i18n="tbl_title">طلباتي</h3><div class="sub" id="reqCount"></div></div></div>
@@ -105,7 +118,7 @@
   </main>
 </div>
 
-<script src="js/core.js?v=20261221m"></script>
-<script src="js/employee.js?v=20261221m"></script>
+<script src="js/core.js?v=20261221n"></script>
+<script src="js/employee.js?v=20261221n"></script>
 </body>
 </html>
