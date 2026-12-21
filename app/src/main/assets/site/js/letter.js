@@ -244,7 +244,7 @@ A.boot({
     $$('.lang-btn').forEach(b => b.addEventListener('click', () => { lang = b.dataset.lang; paint(); }));
     $('#prBtn').addEventListener('click', () => window.print());
     $('#pdfBtn').addEventListener('click', () => { toast(t('pdf_hint')); setTimeout(() => window.print(), 300); });
-    $('#backBtn').addEventListener('click', () => { if (history.length > 1) history.back(); else location.replace('requests.html'); });
+    $('#backBtn').addEventListener('click', () => { if (history.length > 1) history.back(); else location.replace('employee.html'); });
   }
 });
 })();

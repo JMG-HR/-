@@ -122,12 +122,12 @@ const I18N = {
     exp_yes: 'فيه مصاريف انتقالات', exp_no: 'من غير مصاريف انتقالات', mgr_note: 'ملاحظة المدير: {note}',
     u_days: 'يوم', u_hours: 'ساعة', u_d: 'ي', u_h: 'س', u_m: 'د',
 
-    emp_sub: 'ده ملخص رصيدك وطلباتك، وكل حاجة في مكان واحد.',
+    emp_sub: 'ده ملخص رصيدك، ومن هنا بتقدّم طلباتك وتتابع حالتها.',
     btn_new_req: 'طلب جديد', btn_my_reqs: 'طلباتي',
     c_leave: 'الإجازات السنوية', c_total: 'الإجمالي', c_used: 'اللي استخدمته', c_left: 'الباقي', c_pending_n: 'منهم {n} مستنيين الرد',
     c_perm: 'رصيد الأذونات الشهري', perm_note: 'رصيد الأذونات ٤ ساعات في الشهر، بيتجدد أول الشهر ومش بيتنقل للشهر اللي بعده.',
     acc_title: 'عندك {n} طلب مستني الرد', acc_none: 'مفيش طلبات معلّقة دلوقتي',
-    acc_p: 'هنبلغك أول ما مديرك يرد.', acc_p0: 'تقدر تقدّم طلب جديد في أي وقت من هنا.',
+    acc_p: 'هنبلغك أول ما مديرك يرد.', acc_p0: 'تقدّر تقدّم طلب جديد من الأزرار اللي فوق في أي وقت.',
     form_title: 'تقديم طلب جديد', f_type: 'نوع الطلب',
     f_from_date: 'من يوم', f_to_date: 'لحد يوم', f_perm_date: 'يوم الإذن', f_from_time: 'من الساعة', f_to_time: 'إلى الساعة',
     f_mission_date: 'يوم المأمورية', f_dest: 'المأمورية فين', ph_dest: 'مثلاً: التجمع الخامس', f_exp: 'المأمورية محتاجة سلفة أو بدل انتقال؟',
@@ -366,12 +366,12 @@ const I18N = {
     exp_yes: 'Needs advance / transport allowance', exp_no: 'No advance needed', mgr_note: "Manager's note: {note}",
     u_days: 'days', u_hours: 'h', u_d: 'd', u_h: 'h', u_m: 'm',
 
-    emp_sub: "Here's your balance and requests, all in one place.",
+    emp_sub: "Your balance, and where you submit and follow your requests.",
     btn_new_req: 'New request', btn_my_reqs: 'My requests',
     c_leave: 'Annual leave', c_total: 'Total', c_used: 'Used', c_left: 'Remaining', c_pending_n: '{n} of them pending',
     c_perm: 'Monthly permission hours', perm_note: '4 hours a month. Resets on the 1st and does not carry over.',
     acc_title: 'You have {n} pending request(s)', acc_none: 'No pending requests right now',
-    acc_p: "We'll let you know as soon as your manager responds.", acc_p0: 'You can submit a new request any time from here.',
+    acc_p: "We'll let you know as soon as your manager responds.", acc_p0: 'You can submit a new request any time from the buttons above.',
     form_title: 'New request', f_type: 'Request type',
     f_from_date: 'From', f_to_date: 'To', f_perm_date: "Today's date", f_from_time: 'From time', f_to_time: 'To time',
     f_mission_date: 'Mission date', f_dest: 'Mission destination', ph_dest: 'e.g. New Cairo', f_exp: 'Does this mission need an advance or transport allowance?',
@@ -558,7 +558,7 @@ Object.assign(I18N.en, {
   acc_p: "We'll tell you as soon as your manager replies.",
   approval_hint: "A manager sees only the employees assigned to them plus the departments you pick here, and no other department. They appear in the direct-manager list once you pick their department or any department assigned to them.",
   emp_created_body: "Hand these sign-in details to the employee. The password will not be shown again.",
-  emp_sub: "Your balance and your requests, all in one place.",
+  emp_sub: "Your balance, and where you submit and follow your requests.",
   empty_team: "No requests waiting. You are all caught up.",
   err_BAD_EMAIL: "That email address is not valid",
   err_BAD_LOGIN: "Those details are not right. Check them and try again",
@@ -973,7 +973,6 @@ function navItems(user) {
   if (role === 'Manager') a.push(['manager', 'users', 'nav_manager']);
   if (role === 'Manager') a.push(['team', 'users', 'nav_team']);
   a.push(['employee', 'home', 'nav_employee']);
-  if (user.canRequests !== false) a.push(['requests', 'file', 'nav_requests']);      // his own requests: a department permission
   if (user.hasEmployee !== false) a.push(['mypay', 'wallet', 'nav_mypay']);            // an account with no employee record (the owner) has no attendance or pay to show
   if (role === 'HR') a.push(['attendance', 'clock', 'nav_attendance']);
   if (role === 'HR') a.push(['rules', 'sliders', 'nav_rules']);                      // the work rules, on their own page
