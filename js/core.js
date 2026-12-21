@@ -18,9 +18,10 @@ function fmtDur(min) {
   let n = Math.round(Number(min) || 0);
   const sign = n < 0 ? '-' : '';
   n = Math.abs(n);
+  const sp = State.lang === 'ar' ? ' ' : ':';        // Arabic reads "1س 21د", English "1h:21m"
   const d = Math.floor(n / 1440), h = Math.floor((n % 1440) / 60), m = n % 60, p2 = v => String(v).padStart(2, '0');
-  if (d) return sign + d + t('u_d') + (h || m ? ':' + h + t('u_h') : '') + (m ? ':' + p2(m) + t('u_m') : '');
-  if (h) return sign + h + t('u_h') + (m ? ':' + p2(m) + t('u_m') : '');
+  if (d) return sign + d + t('u_d') + (h || m ? sp + h + t('u_h') : '') + (m ? sp + p2(m) + t('u_m') : '');
+  if (h) return sign + h + t('u_h') + (m ? sp + p2(m) + t('u_m') : '');
   return sign + m + t('u_m');
 }
 
@@ -49,6 +50,7 @@ const ICONS = {
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   pin: '<path d="M12 21s7-6 7-11a7 7 0 0 0-14 0c0 5 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/>',
   menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+  archive: '<path d="M3 7h18v3H3z"/><path d="M5 10v10h14V10"/><path d="M10 14h4"/>',
   wallet: '<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a1 1 0 0 1-1-1z"/><path d="M4 7l11-3v3"/><circle cx="16" cy="13.5" r="1.2"/>'
 ,
   id: '<rect x="2.5" y="5" width="19" height="14" rx="3"/><circle cx="8.5" cy="11" r="2.2"/><path d="M5 16.5a3.8 3.8 0 0 1 7 0"/><path d="M15 10h4M15 13.5h4"/>',
@@ -58,13 +60,23 @@ const ICONS = {
   phone: '<path d="M7 3h3l2 5-2.5 1.5a11 11 0 0 0 5 5L16 12l5 2v3a2 2 0 0 1-2.2 2A17 17 0 0 1 5 5.2 2 2 0 0 1 7 3z"/>'
 };
 const icon = (n, s = 18) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[n] || ''}</svg>`;
-const TYPE_ICON = { Leave: 'calendar', Permission: 'clock', Mission: 'pin', Advance: 'wallet' };
+const TYPE_ICON = { Leave: 'calendar', Permission: 'clock', Mission: 'pin', Advance: 'wallet', Resignation: 'logout', HrLetter: 'file', Document: 'folder' };
 
 /* ------------------------------------------------ i18n */
 const I18N = {
   ar: {
     app_name: 'بوابة الموارد البشرية', app_sub: 'كل اللي يخص شغلك في مكان واحد',
-    nav_employee: 'حسابي', nav_manager: 'طلبات الفريق', nav_hr: 'الموارد البشرية', nav_settings: 'الإعدادات',
+    nav_employee: 'حسابي', nav_manager: 'طلبات الفريق',    nav_requests: 'طلباتي', requests_sub: 'اختار الطلب اللي محتاجه من الأزرار، وتابع حالته من هنا.', req_count: '{n} طلب',
+    t_Resignation: 'استقالة', t_HrLetter: 'خطاب HR', t_Document: 'أصل ورقة',
+    det_resignation: 'آخر يوم عمل {date}', det_hrletter: 'خطاب: {kind}', det_document: 'أصل ورقة: {doc}',
+    f_last_day: 'آخر يوم عمل', f_reason: 'السبب', f_letter_kind: 'نوع الخطاب', f_doc_name: 'اسم الورقة المطلوبة', f_purpose: 'محتاجها ليه',
+    lk_salary: 'تعريف بالراتب', lk_work: 'تعريف بالعمل', lk_exp: 'شهادة خبرة', lk_bank: 'خطاب للبنك', lk_other: 'حاجة تانية', lk_other_ph: 'اكتب نوع الخطاب',
+    resign_hint: 'الطلب بيروح لمديرك والموارد البشرية. آخر يوم عمل باقتراحك، والموارد البشرية بتأكده معاك.',
+    hrletter_hint: 'الخطاب بيتجهز بعد الموافقة، وبتستلمه من الموارد البشرية.',
+    document_hint: 'اكتب اسم الورقة والجهة اللي محتاجها عشانها، والموارد البشرية بتجهز الأصل وتقولك تستلمه امتى.', nav_hr: 'الموارد البشرية', nav_settings: 'الإعدادات',
+    let_title: 'لغة الخطابات', let_desc: 'كل خطاب بيتطبع بلغته. غيّر لغة أي خطاب من هنا من غير كود، والخطابات القديمة مش بتتغير.',
+    let_res: 'خطاب الاستقالة', let_acc: 'خطاب قبول الاستقالة', let_hr: 'خطاب إلى من يهمه الأمر',
+    let_save: 'احفظ لغة الخطابات', toast_let_lang: 'لغة الخطابات اتظبطت', opt_ar: 'عربي', opt_en: 'English',
     logout: 'خروج', theme_toggle: 'غيّر بين الليلي والنهاري', lang_label: 'English',
     notifications: 'الإشعارات', no_notifs: 'مفيش إشعارات جديدة',
     notif_new: '{who} قدّم طلب ({type}) جديد', notif_approved: 'طلبك ({type}) اتوافق عليه', notif_rejected: 'طلبك ({type}) اترفض',
@@ -108,7 +120,7 @@ const I18N = {
     th_name: 'الاسم', th_dept: 'القسم', th_manager: 'المدير', th_balance: 'رصيد الإجازات',
     det_leave: 'من {from} إلى {to} ({n} يوم عمل)', det_perm: 'يوم {date} من {from} إلى {to} ({n} ساعة)', det_mission: 'مأمورية إلى {dest} يوم {date}',
     exp_yes: 'فيه مصاريف انتقالات', exp_no: 'من غير مصاريف انتقالات', mgr_note: 'ملاحظة المدير: {note}',
-    u_days: 'يوم', u_hours: 'ساعة', u_d: 'd', u_h: 'h', u_m: 'm',
+    u_days: 'يوم', u_hours: 'ساعة', u_d: 'ي', u_h: 'س', u_m: 'د',
 
     emp_sub: 'ده ملخص رصيدك وطلباتك، وكل حاجة في مكان واحد.',
     btn_new_req: 'طلب جديد', btn_my_reqs: 'طلباتي',
@@ -146,6 +158,9 @@ const I18N = {
     no_dept: 'من غير قسم', btn_edit_emp: 'عدّل البيانات', edit_emp_title: 'عدّل بيانات {name}', f_manager2: 'مدير تاني للموافقة (اختياري)',
     f_approval_depts: 'الأقسام اللي المدير بيشوف موظفيها وبيوافق على طلباتها', approval_hint: 'المدير بيشوف الموظفين المعيّنين عليه + موظفي الأقسام اللي بتختارها هنا بس، ومبيشوفش أي قسم تاني. وبيظهر في قايمة "المدير المباشر" لما تختار قسمه أو أي قسم اتحدد له.',
     f_email_optin: 'فعّل تنبيهات الإيميل ليه', appr_label: 'بيوافق على: {list}',
+    f_team: 'فريقه (المدير المباشر)', f_team_dept: 'القسم', team_all_depts: 'كل الأقسام', team_hint: 'علّم على اللي هيبقوا فريقه — هيتضافوا عليه كمدير مباشر على طول. شيل العلامة من أي حد عايز تشيله.', team_empty: 'مفيش موظفين في القسم ده', toast_team: 'الفريق اتحدّث: {add} اتضافوا و{del} اتشالوا',
+    f_name_en: 'الاسم بالإنجليزي (اختياري — بيتطبع في الخطابات الإنجليزية)',
+    letter_hr_note_lang: 'الجملة دي بتتطبع في الخطاب بلغته ({lang}). عدّلها أو سيبها زي ما هي.',
     dept_title: 'الأقسام', dept_hint: 'أيام العمل بتتظبط من نافذة القسم، واللي مالوش إعداد بياخد الإعداد العام.', ph_dept_new: 'اسم القسم الجديد', btn_add_dept: 'ضيف قسم', btn_add_job: 'ضيف وظيفة',
     dept_add_title: 'ضيف قسم', dept_work_days: 'أيام العمل', dept_days_rest: 'أيام الراحة: {days}', dept_days_unset: 'مفيش إعداد محدد، القسم على الإعداد العام (راحة: {days})', dept_rest_chip: 'راحة: {days}', dept_rest_none: 'مفيش', dept_rest_hint_card: 'أيام العمل بتتحدد مع القسم في نافذة الإضافة أو التعديل، والراحة هي باقي الأيام. القسم اللي مالوش إعداد بياخد الإعداد العام.',
     rename_dept_title: 'غيّر اسم القسم', f_dept_name: 'اسم القسم', confirm_del_dept: 'هتمسح قسم {name}، والموظفين اللي فيه هيبقوا من غير قسم. متأكد؟',
@@ -229,7 +244,36 @@ const I18N = {
     fin_sub: 'مرتبات الشهر وخصوماتها والسلف والوقت الإضافي في مكان واحد.', fin_total_salaries: 'إجمالي المرتبات الأساسية', fin_penalties: 'إجمالي الخصومات', fin_absent: 'خصم الغياب', fin_late: 'خصم التأخير', fin_leave: 'خصم الإجازات',
     fin_adv: 'أقساط السلف المخصومة', fin_adv_out: 'إجمالي السلف المتبقية', fin_transport: 'بدل الانتقالات', fin_ot: 'الوقت الإضافي', fin_net: 'صافي المرتبات المستحقة', fin_emps: 'عدد الموظفين', fin_by_dept: 'حسب القسم',
     fin_top: 'أكبر الخصومات', fin_adv_table: 'السلف المتبقية', fin_ot_table: 'الوقت الإضافي', fin_all: 'كشف المرتبات', fin_no_dept: 'بدون قسم', btn_export_fin: 'صدّر ملخص المالية (Excel)', fin_readonly: 'التصدير متاح للموارد البشرية ولأي قسم عنده صلاحية المالية.', fin_export_by: 'اتصدّر بواسطة', fin_export_at: 'وقت التصدير', nav_audit: 'سجل التعديلات', audit_sub: 'كل تعديل مهم على الموظفين والمرتبات والصلاحيات: مين عمله وامتى.', audit_filter: 'تصفية', audit_action: 'نوع العملية', audit_search: 'بحث', audit_title: 'آخر التعديلات', audit_when: 'التاريخ', audit_who: 'اللي عمله', audit_target: 'على مين', audit_detail: 'التفاصيل', audit_count: '{n} حركة', audit_all: 'كل العمليات', audit_none: 'مفيش تعديلات مسجلة لحد الآن', audit_rows: '{n} صف', f_audit_access: 'يشوف سجل التعديلات', audit_access_hint: 'لما تفعّلها، الموظف ده يقدر يفتح صفحة سجل التعديلات ويشوف كل الحركات.',
+    btn_letter: 'معاينة الخطاب', btn_open_letter: 'افتح الخطاب', letter_ready: 'الخطاب جاهز',
+    btn_print: 'طباعة', btn_pdf: 'تنزيل PDF', btn_back: 'رجوع', pdf_hint: 'اختار "حفظ كـ PDF" من نافذة الطباعة',
+    stamp_hint: 'نزّل الخطاب أو اطبعه، وروح للـ HR عشان يختموا الخطاب.',
+    reject_need_reason: 'سبب الرفض إلزامي هنا: اكتب السبب عشان الموظف يشوفه في طلبه.',
+    approve_hr_title: 'الموافقة على خطاب HR', approve_hr_hint: '{name} — {subject}. اختار اللي الخطاب يقوله وزود ملاحظاتك.',
+    letter_states: 'الخطاب يوضّح', letter_salary: 'الراتب', letter_service: 'مدة الخدمة', letter_purpose: 'الغرض من الخطاب', letter_nid: 'الرقم القومي',
+    letter_hr_note: 'ملاحظات HR (بتتطبع في الخطاب)', letter_hr_note_ph: 'اختياري — أي كلام تحبه يظهر في الخطاب',
+    btn_approve_issue: 'موافق واعتمد الخطاب',
+    letter_issued: 'الخطاب الصادر', reject_reason: 'سبب الرفض',
+    letter_ready_body: 'الطلب اتبعت للمدير والموارد البشرية زي العادة. والخطاب جاهز — اطبعه أو نزّله PDF وسلّمه للـ HR.',
+    nav_archive: 'الأرشيف', f_archive_access: 'صلاحية الأرشيف', archive_access_hint: 'يقدر يأرشف موظف ويرجّعه من صفحة «الأرشيف».',
+    btn_archive: 'أرشف', btn_restore: 'رجّعه', toast_archived: 'اتأرشف', toast_restored: 'رجع تاني',
+    confirm_archive: 'هنأرشف {name} ({code})؟ حسابه هيتقفل ومش هيقدر يدخل، وهيختفي من الموظفين والحضور والمرتبات والطلبات والداتا بيس. بياناته وملفاته وفولدر درايف بتاعه هيفضلوا زي ما هم، وتقدر ترجّعه من «الأرشيف» في أي وقت.',
+    archive_sub: 'الموظفين اللي مشيوا. حسابهم مقفول وبياناتهم وملفاتهم محفوظة زي ما هي، وتقدر ترجّع أي حد في أي وقت.',
+    archive_hint: 'اللي بيتأرشف: حسابه بيتقفل، وبيختفي من الموظفين والحضور والمرتبات والطلبات والداتا بيس. اللي بيفضل: سجله وملفاته وفولدر درايف بتاعه — حرف ما بيتمسحش.',
+    archive_empty: 'مفيش موظفين في الأرشيف', archive_no_match: 'مفيش حد مطابق للبحث',
+    archive_col_at: 'اتأرشف في', archive_col_by: 'بواسطة', archive_no_account: 'من غير حساب', archive_open: 'افتح السجل',
+    archive_search_ph: 'دوّر بالاسم أو الكود', archive_stat_all: 'في الأرشيف', archive_stat_files: 'ملفاتهم',
+    archive_stat_restore: 'أي حد فيهم يرجع', archive_stat_restore_v: 'بضغطة',
+    archive_record_hint: 'سجل {code} جوه الأرشيف — تقراه وتعدّله من هنا من غير ما ترجّعه.',
+    archive_docs_line: 'الملفات المرفوعة: {n}',
+    archive_restore_confirm: 'نرجّع {name} ({code})؟ حسابه هيتفتح وكل بياناته وحضوره ومرتبه وطلباته هترجع زي ما كانت.',
+    eq_sec: 'عهدة تم تسليمها', eq_sim: 'شريحة', eq_laptop: 'لابتوب', eq_pc: 'جهاز كمبيوتر',
+    eq_note_ph: 'ملاحظات', eq_more: 'ملاحظات إضافية', eq_hint: 'اللي متسلّم للموظف وملاحظاته — بيتحفظ مع سجله وبيفضل معاه في الأرشيف.',
     fin_opts: 'خيارات الحساب', fin_none: 'مفيش بيانات للفترة دي', fin_cost: 'إجمالي تكلفة المرتبات',
+    fin_no_salaries: 'المرتبات مش مسجلة', fin_no_sal_hint: 'مفيش مرتبات متسجلة للفترة دي. سجّل مرتب كل موظف من بيانات الموظفين، والحساب هيظهر هنا لوحده.',
+    db_del_btn: 'احذف السجل', db_del_done: 'اتمسح السجل',
+    db_del_confirm: 'هنمسح سجل بيانات {name} ({code}) وكل الملفات اللي عليه من درايف، ومش هينفع نرجّعه. الحساب نفسه مش هيتأثر. تكمّل؟',
+    db_imp_dup_pre: 'في أكواد مكررة جوه الملف: {list}. آخر سطر هو اللي هيتسجل واللي قبله هيضيع - صحّح الملف الأول.',
+    db_imp_exist_pre: 'أكواد عندها سجل بالفعل وهيتحدث: {list}',
 
     nav_brand: 'هوية الشركة', brand_sub: 'غيّر اسم الشركة واللوجو والألوان، والموقع كله بيتغيّر. الصفحة دي لحساب المالك بس.', brand_company: 'بيانات الشركة',
     f_company_name: 'اسم الشركة', f_company_name_ar: 'اسم الشركة بالعربي (اختياري)', f_tagline: 'الجملة اللي تحت الاسم (اختياري)', f_logo_url: 'رابط اللوجو للإيميلات (اختياري)',
@@ -262,7 +306,17 @@ const I18N = {
   },
   en: {
     app_name: 'HR Portal', app_sub: 'Employee Self-Service',
-    nav_employee: 'My account', nav_manager: 'Team requests', nav_hr: 'HR admin', nav_settings: 'Settings',
+    nav_employee: 'My account', nav_manager: 'Team requests',    nav_requests: 'My requests', requests_sub: 'Pick the request you need from the buttons and follow its status here.', req_count: '{n} requests',
+    t_Resignation: 'Resignation', t_HrLetter: 'HR letter', t_Document: 'Original document',
+    det_resignation: 'Last working day {date}', det_hrletter: 'Letter: {kind}', det_document: 'Original document: {doc}',
+    f_last_day: 'Last working day', f_reason: 'Reason', f_letter_kind: 'Letter type', f_doc_name: 'Document you need', f_purpose: 'What it is for',
+    lk_salary: 'Salary certificate', lk_work: 'Employment certificate', lk_exp: 'Experience letter', lk_bank: 'Bank letter', lk_other: 'Something else', lk_other_ph: 'Type the letter',
+    resign_hint: 'This goes to your manager and HR. You propose the last working day and HR confirms it with you.',
+    hrletter_hint: 'The letter is prepared after approval; you collect it from HR.',
+    document_hint: 'Name the document and the office you need it for; HR prepares the original and tells you when to collect it.', nav_hr: 'HR admin', nav_settings: 'Settings',
+    let_title: 'Letter languages', let_desc: 'Each letter prints in its own language. Change any of them here without code; letters already issued stay as they are.',
+    let_res: 'Resignation letter', let_acc: 'Resignation acceptance letter', let_hr: 'To whom it may concern letter',
+    let_save: 'Save letter languages', toast_let_lang: 'Letter languages saved', opt_ar: 'Arabic', opt_en: 'English',
     logout: 'Sign out', theme_toggle: 'Toggle dark / light mode', lang_label: 'عربي',
     notifications: 'Notifications', no_notifs: "You're all caught up",
     notif_new: '{who} submitted a new {type} request', notif_approved: 'Your {type} request was approved', notif_rejected: 'Your {type} request was declined',
@@ -344,6 +398,9 @@ const I18N = {
     no_dept: 'No department', btn_edit_emp: 'Edit details', edit_emp_title: 'Edit {name}', f_manager2: 'Second approver (optional)',
     f_approval_depts: 'Departments this manager runs (approves requests for)', approval_hint: "A manager sees the employees assigned to him plus the employees of the departments you tick here, and nothing else. He appears in the manager list when you pick his own department or any department given to him.",
     f_email_optin: 'Turn on email alerts for them', appr_label: 'Approves: {list}',
+    f_team: 'His team (direct manager)', f_team_dept: 'Department', team_all_depts: 'All departments', team_hint: 'Tick the people who report to him: they get him as their direct manager right away. Untick anyone you want to take off his team.', team_empty: 'No employees in this department', toast_team: 'Team updated: {add} added, {del} removed',
+    f_name_en: 'Name in English (optional, printed on English letters)',
+    letter_hr_note_lang: 'This sentence prints in the letter, in its language ({lang}). Edit it or leave it as it is.',
     dept_title: 'Departments', dept_hint: 'Working days are set in the department dialog; a department with no setting uses the general one.', ph_dept_new: 'New department name', btn_add_dept: 'Add department', btn_add_job: 'Add job title',
     dept_add_title: 'Add department', dept_work_days: 'Working days', dept_days_rest: 'Weekly rest: {days}', dept_days_unset: 'No setting yet: the department follows the general one (rest: {days})', dept_rest_chip: 'Rest: {days}', dept_rest_none: 'none', dept_rest_hint_card: 'Working days are set with the department in the add or edit dialog and the rest days are whatever is left. A department with no setting keeps the general one.',
     rename_dept_title: 'Rename department', f_dept_name: 'Department name', confirm_del_dept: 'Delete the {name} department? Its employees will have no department. Continue?',
@@ -427,7 +484,36 @@ const I18N = {
     fin_sub: "This period's salaries, deductions, advances and overtime in one place.", fin_total_salaries: 'Total base salaries', fin_penalties: 'Total deductions & penalties', fin_absent: 'Absence deductions', fin_late: 'Lateness deductions', fin_leave: 'Leave deductions',
     fin_adv: 'Advance installments deducted', fin_adv_out: 'Total advances outstanding', fin_transport: 'Transport allowances', fin_ot: 'Overtime', fin_net: 'Net payroll due', fin_emps: 'Employees', fin_by_dept: 'By department',
     fin_top: 'Largest deductions', fin_adv_table: 'Outstanding advances', fin_ot_table: 'Overtime', fin_all: 'Payroll sheet', fin_no_dept: 'No department', btn_export_fin: 'Export finance summary (Excel)', fin_readonly: 'Export is available to HR and to any department with the finance permission.', fin_export_by: 'Exported by', fin_export_at: 'Exported at', nav_audit: 'Audit log', audit_sub: 'Every important change to people, salaries and permissions: who did it and when.', audit_filter: 'Filter', audit_action: 'Action type', audit_search: 'Search', audit_title: 'Recent changes', audit_when: 'When', audit_who: 'By', audit_target: 'On', audit_detail: 'Details', audit_count: '{n} entries', audit_all: 'All actions', audit_none: 'Nothing recorded yet', audit_rows: '{n} rows', f_audit_access: 'Can see the audit log', audit_access_hint: 'When checked, this employee can open the audit log page and see every recorded change.',
+    btn_letter: 'Preview letter', btn_open_letter: 'Open letter', letter_ready: 'Your letter is ready',
+    btn_print: 'Print', btn_pdf: 'Save as PDF', btn_back: 'Back', pdf_hint: 'Choose "Save as PDF" in the print window',
+    stamp_hint: 'Download or print the letter, then take it to HR to be stamped.',
+    reject_need_reason: 'A written reason is required here: the employee reads it on his request.',
+    approve_hr_title: 'Approve the HR letter', approve_hr_hint: '{name} — {subject}. Choose what the letter states and add your notes.',
+    letter_states: 'The letter states', letter_salary: 'Salary', letter_service: 'Service period', letter_purpose: 'Purpose of the letter', letter_nid: 'National ID',
+    letter_hr_note: 'HR notes (printed in the letter)', letter_hr_note_ph: 'Optional - anything you want printed in the letter',
+    btn_approve_issue: 'Approve and issue the letter',
+    letter_issued: 'Issued letter', reject_reason: 'Reason for rejection',
+    letter_ready_body: 'The request went to your manager and HR as usual. The letter is ready - print it or save it as PDF and hand it to HR.',
+    nav_archive: 'Archive', f_archive_access: 'Archive access', archive_access_hint: 'Can archive an employee and restore them from the Archive page.',
+    btn_archive: 'Archive', btn_restore: 'Restore', toast_archived: 'Archived', toast_restored: 'Restored',
+    confirm_archive: 'Archive {name} ({code})? The account is frozen, he cannot log in, and he disappears from the employee list, attendance, payroll, requests and the database. His record, files and Drive folder stay exactly as they are, and you can restore him from the Archive page at any time.',
+    archive_sub: 'The people who left. Their account is frozen and their data and files are kept as they are - restore anybody, any time.',
+    archive_hint: 'What archiving does: freezes the account and hides him from the employee list, attendance, payroll, requests and the database. What stays: his record, his files and his Drive folder - not one byte is deleted.',
+    archive_empty: 'Nobody in the archive', archive_no_match: 'No match',
+    archive_col_at: 'Archived at', archive_col_by: 'By', archive_no_account: 'no account', archive_open: 'Open record',
+    archive_search_ph: 'Search by name or code', archive_stat_all: 'In the archive', archive_stat_files: 'Their files',
+    archive_stat_restore: 'Any of them comes back', archive_stat_restore_v: 'one click',
+    archive_record_hint: 'The record of {code}, inside the archive - read it and edit it here without restoring.',
+    archive_docs_line: 'Attached files: {n}',
+    archive_restore_confirm: 'Restore {name} ({code})? His account opens again and his data, attendance, pay and requests come back exactly as they were.',
+    eq_sec: 'Equipment handed over', eq_sim: 'SIM card', eq_laptop: 'Laptop', eq_pc: 'Desktop computer',
+    eq_note_ph: 'Notes', eq_more: 'Extra notes', eq_hint: 'What was handed to the employee and its notes - stored with his record and kept with him in the archive.',
     fin_opts: 'Calculation options', fin_none: 'No data for this period', fin_cost: 'Total payroll cost',
+    fin_no_salaries: 'Salaries are not recorded', fin_no_sal_hint: 'No salaries are recorded for this period. Set each employee salary in the employee database and the totals appear here.',
+    db_del_btn: 'Delete record', db_del_done: 'Record deleted',
+    db_del_confirm: 'Delete the data record for {name} ({code}) and every file attached to it in Drive? This cannot be undone. The account itself is not affected.',
+    db_imp_dup_pre: 'Duplicate codes inside the file: {list}. The last row is saved and the earlier one is lost - fix the file first.',
+    db_imp_exist_pre: 'Codes that already have a record and will be updated: {list}',
 
     nav_brand: 'Company identity', brand_sub: 'Change the company name, logo and colours and the whole site follows. This page is for the owner account only.', brand_company: 'Company details',
     f_company_name: 'Company name', f_company_name_ar: 'Company name in Arabic (optional)', f_tagline: 'Tagline (optional)', f_logo_url: 'Logo link for emails (optional)',
@@ -597,7 +683,15 @@ function applyI18n(root = document) {
   $$('[data-i18n]', root).forEach(el => { el.textContent = t(el.dataset.i18n); });
   $$('[data-i18n-ph]', root).forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
   $$('[data-i18n-title]', root).forEach(el => { el.title = t(el.dataset.i18nTitle); el.setAttribute('aria-label', t(el.dataset.i18nTitle)); });
-  document.title = t('app_name') + ' | ' + Brand.name(State.lang);
+  document.title = pageTitle();
+}
+/* Every page carries its own name in the browser tab: "قاعدة بيانات الموظفين | JMG", not just "JMG". */
+function pageTitle() {
+  const pg = (document.body && document.body.dataset.page) || '';
+  const brand = Brand.name(State.lang);
+  if (!pg || pg === 'login') return t('app_name') + ' | ' + brand;
+  const k = 'nav_' + pg;
+  return (I18N[State.lang][k] ? t(k) : t('app_name')) + ' | ' + brand;
 }
 function setLang(l) {
   State.lang = l;
@@ -767,6 +861,9 @@ function describe(r) {
   if (r.type === 'Leave') h = esc(t('det_leave', { from: r.startDate, to: r.endDate, n: fmtNum(r.duration) }));
   else if (r.type === 'Permission') h = esc(t('det_perm', { date: r.startDate, from: fmtTime(r.startTime), to: fmtTime(r.endTime), n: fmtNum(r.duration) }));
   else if (r.type === 'Advance') h = esc(t('det_advance', { amount: fmtNum(r.amount), n: r.installments || 1 }));
+  else if (r.type === 'Resignation') h = esc(t('det_resignation', { date: r.startDate }));
+  else if (r.type === 'HrLetter') h = esc(t('det_hrletter', { kind: r.mission }));
+  else if (r.type === 'Document') h = esc(t('det_document', { doc: r.mission }));
   else {
     h = esc(t('det_mission', { dest: r.mission, date: r.startDate })) + `<span class="sm">${esc(r.needsExpenses ? (r.amount > 0 ? t('exp_amt', { amount: fmtNum(r.amount) }) : t('exp_yes')) : t('exp_no'))}</span>`;
     if (/^https:\/\/www\.google\.com\/maps/.test(r.mapUrl || '')) h += `<a class="maplink" href="${esc(r.mapUrl)}" target="_blank" rel="noopener">${icon('pin', 13)}${esc(t('view_location'))}</a>`;
@@ -868,12 +965,14 @@ function navItems(user) {
   if (role === 'Manager') a.push(['manager', 'users', 'nav_manager']);
   if (role === 'Manager') a.push(['team', 'users', 'nav_team']);
   a.push(['employee', 'home', 'nav_employee']);
-  a.push(['mypay', 'wallet', 'nav_mypay']);
+  if (user.canRequests !== false) a.push(['requests', 'file', 'nav_requests']);      // his own requests: a department permission
+  if (user.hasEmployee !== false) a.push(['mypay', 'wallet', 'nav_mypay']);            // an account with no employee record (the owner) has no attendance or pay to show
   if (role === 'HR') a.push(['attendance', 'clock', 'nav_attendance']);
   if (role === 'HR') a.push(['rules', 'sliders', 'nav_rules']);                      // the work rules, on their own page
   if (role === 'HR' || user.canDb) a.push(['database', 'id', 'nav_database']);            // the employee database: HR, or a department HR gave it to
   if (role === 'HR' || user.canFinance) a.push(['finance', 'wallet', 'nav_finance']);       // directly under attendance
-  if (user.canAudit) a.push(['audit', 'clock', 'nav_audit']);                          // who changed what: HR, or anybody HR granted it
+  if (user.canAudit) a.push(['audit', 'clock', 'nav_audit']);
+  if (user.canArchive) a.push(['archive', 'archive', 'nav_archive']);                     // the archive: who left, and one click to bring them back                          // who changed what: HR, or anybody HR granted it
   if (user.owner) a.push(['brand', 'sliders', 'nav_brand']);                           // company identity: visible to the hidden owner account only
   a.push(['settings', 'sliders', 'nav_settings']);
   return a;
@@ -936,8 +1035,8 @@ async function loadNotifs(force) {
     State.notifs = await call('notifications'); cache.set(ck, { ts: Date.now(), d: State.notifs }); renderBell(false);
     const perms = State.notifs.perms;                                   // the finance page appears / disappears when HR changes the department settings
     if (perms && !!s.user.canFingerprint !== !!perms.canFingerprint) Session.patch({ canFingerprint: perms.canFingerprint });
-    if (perms && (!!s.user.canFinance !== !!perms.canFinance || !!s.user.canDb !== !!perms.canDb)) {
-      Session.patch({ canFinance: perms.canFinance, canDb: perms.canDb });
+    if (perms && (!!s.user.canFinance !== !!perms.canFinance || !!s.user.canDb !== !!perms.canDb || !!s.user.canRequests !== !!perms.canRequests)) {
+      Session.patch({ canFinance: perms.canFinance, canDb: perms.canDb, canRequests: perms.canRequests, canArchive: perms.canArchive });
       const nv = $('.side-nav'); if (nv) nv.innerHTML = navHTML(Session.get().user);
     }
   } catch (e) { /* silent */ }
@@ -1017,7 +1116,7 @@ function paintBrand() {
     if (tx) { tx.textContent = name; tx.style.display = src ? 'none' : 'block'; }
   });
   const tg = $('#tagline'); if (tg) { const v = Brand.get().tagline; tg.textContent = v; tg.hidden = !v; }
-  document.title = t('app_name') + ' | ' + name;
+  document.title = pageTitle();
   applyI18n();
 }
 let brandBusy = false;

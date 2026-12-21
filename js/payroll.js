@@ -244,7 +244,13 @@ function computeMonth(o) {
     if (autoOut) last = autoCloseAt;                                                      // shown as the checkout, never counted as overtime
     const manLate = !!(man && man.late !== undefined && man.late !== null && man.late !== '');
     let status, late = 0, cover = 0, ded = 0, info = '', ot = 0, otAmt = 0;
-    const overtimeOn = (minutes, mult) => { if (showOT && minutes >= (OT.minMinutes || 0) && minutes > 0) { ot = minutes; otAmt = r2(minutes * minuteRate * mult); } };
+    /* Overtime is paid in whole hours: less than an hour is nothing, one full hour is one, two full hours are two,
+       and the leftover minutes are dropped. */
+    const overtimeOn = (minutes, mult) => {
+      if (!showOT || minutes < 60 || minutes < (OT.minMinutes || 0)) return;
+      const hours = Math.floor(minutes / 60), paid = hours * 60;
+      ot = paid; otAmt = r2(paid * minuteRate * mult);
+    };
     if (man && man.status === 'absent') {                               // an absence HR recorded by hand
       status = 'absent'; ded = absentD; S.absent++; S.absentDays += absentD;
     } else if (leave[date]) {
