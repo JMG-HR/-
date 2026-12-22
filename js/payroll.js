@@ -216,7 +216,7 @@ function computeMonth(o) {
   let transport = 0;
   (o.requests || []).forEach(r => {
     if (r.type === 'Leave') eachDate(r.startDate, r.endDate || r.startDate, (d, dow) => { if (d >= R.from && d <= R.to && weekend.indexOf(dow) < 0 && !hol[d]) leave[d] = 1; });
-    else if (r.type === 'Mission') { mission[r.startDate] = 1; missionInfo[r.startDate] = r.mission || ''; if (r.amount > 0 && r.startDate >= R.from && r.startDate <= R.to) transport += Number(r.amount); }
+    else if (r.type === 'Mission') { mission[r.startDate] = 1; missionInfo[r.startDate] = r.mission || ''; if (r.amount > 0 && !r.payout && r.startDate >= R.from && r.startDate <= R.to) transport += Number(r.amount); }   // expenses on the payout track are paid there, not twice here
     else if (r.type === 'Permission') (perm[r.startDate] = perm[r.startDate] || []).push(r);
   });
   // advances: the approved amount is deducted in equal monthly installments starting with the payroll month of the request

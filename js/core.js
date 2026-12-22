@@ -235,7 +235,7 @@ const I18N = {
     adv_wait_mgr: 'مستني موافقة مديرك', adv_wait_acc: 'مستني موافقة الـ account manager', adv_wait_hr: 'مستني موافقة الموارد البشرية',
     st_adv_payout: 'اتوافق عليها — مستنية الصرف من المحاسب', st_adv_paid: 'اتصرفت',
     adv_stage_mine: 'دورك في الموافقة', adv_stage_other: 'مستني موافقة حد تاني', adv_mgr_ok: 'المدير وافق',
-    payout_title: 'طلبات صرف سلف مستنية', payout_empty: 'مفيش طلبات صرف مستنية', btn_payout_done: 'اتصرفت',
+    payout_title: 'طلبات صرف مستنية', payout_empty: 'مفيش طلبات صرف مستنية', btn_payout_done: 'اتصرفت',
     pay_emp: 'الموظف', pay_amount: 'المبلغ', pay_inst: 'الأقساط',
     payout_confirm: 'تأكد إن سلفة {name} ({amount} ج.م) اتصرفت؟', toast_payout: 'اتسجل إن السلفة اتصرفت',
     notif_payout: 'سلفة {who} مستنية الصرف',
@@ -257,7 +257,12 @@ const I18N = {
     bulk_selected: 'اتحدد {n} من {total}', u_more: 'باقي {n} موظف، بينزلوا لوحدهم وإنت بتنزل', btn_bulk_freeze: 'جمّد المحددين', btn_bulk_unfreeze: 'فك تجميد المحددين', btn_bulk_delete: 'امسح المحددين', btn_clear_sel: 'الغي التحديد', sel_all: 'حدد المعروض',
     confirm_bulk_delete: 'هتمسح {n} موظف نهائيًا ومش هتقدر ترجّعهم. متأكد؟', confirm_bulk_freeze: 'هتجمّد {n} حساب. متأكد؟', confirm_bulk_unfreeze: 'هترجّع {n} حساب للعمل. متأكد؟', toast_bulk: 'اتنفذ على {n} موظف',
     f_code_edit: 'كود الموظف', code_hint: 'لو غيّرت الكود، طلبات الموظف ورصيد أذوناته بيتنقلوا معاه. أما بصمات الجهاز فبتتربط بالكود الجديد من ساعتها بس.', code_auto_hint: 'لو سبت الكود فاضي هيتحدد تلقائي بالترتيب: 0001، 0002، 0003... وبيتخطى أي كود مستخدم.',
-    dept_settings_title: 'إعدادات القسم', f_dept_features: 'الصلاحيات', toast_dept_saved: 'إعدادات القسم اتحفظت',
+    dept_settings_title: 'إعدادات القسم', f_dept_features: 'الصلاحيات', toast_dept_saved: 'إعدادات القسم اتحفظت', ph_name_en: 'إنجليزي',
+    f_dept_main: 'مدير القسم', dept_no_main: 'من غير مدير', dept_main_chip: 'مدير: {name}',
+    f_dept_subs: 'مديرين فرعيين', f_dept_leads: 'تيم ليدر',
+    dept_roles_hint: 'مدير القسم هو المسؤول الأول عن القسم. المديرين الفرعيين بيوافقوا ويصرفوا بدل عنه، والتيم ليدر بيوافق على طلبات فريقه الأول قبل مدير القسم.',
+    f_team_lead: 'تيم ليدر', team_lead_none: 'من غير تيم ليدر', team_lead_hint: 'التيم ليدر بيوافق على طلباته الأول، وبعديه مدير القسم.',
+    req_wait_stage: 'مستنية موافقة المرحلة {n} من {of}', trail_approved: 'اتوافق {at} {by}', trail_paid: 'اتصرف {at} {by}',
     title_settings_title: 'إعدادات الوظيفة', f_title_manager: 'مدير الوظيفة', title_mgr_none: 'من غير مدير',
     title_mgr_chip: 'مدير: {name}', title_no_mgr: 'من غير مدير', toast_title_saved: 'إعدادات الوظيفة اتحفظت',
     title_mgr_hint: 'مدير الوظيفة بيشوف كل اللي شغالين الوظيفة دي وبيوافق على طلباتهم، وبيبقى الـ account manager لسلفهم لو الموظف مالوش مدير تاني. بيظهر كمان في قايمة «المدير» وانت بتعدّل بيانات الموظف.',
@@ -496,7 +501,7 @@ const I18N = {
     adv_wait_mgr: 'Waiting for your manager', adv_wait_acc: 'Waiting for the account manager', adv_wait_hr: 'Waiting for HR',
     st_adv_payout: 'Approved - waiting for the accountant to pay it', st_adv_paid: 'Paid',
     adv_stage_mine: 'Your approval', adv_stage_other: 'Waiting for someone else', adv_mgr_ok: 'Manager approved',
-    payout_title: 'Advance payouts waiting', payout_empty: 'No payouts waiting', btn_payout_done: 'Paid out',
+    payout_title: 'Payouts waiting', payout_empty: 'No payouts waiting', btn_payout_done: 'Paid out',
     pay_emp: 'Employee', pay_amount: 'Amount', pay_inst: 'Instalments',
     payout_confirm: 'Mark {name}\'s advance ({amount} EGP) as paid out?', toast_payout: 'Recorded as paid out',
     notif_payout: '{who}\'s advance is waiting to be paid out',
@@ -518,7 +523,12 @@ const I18N = {
     bulk_selected: '{n} of {total} selected', u_more: '{n} more, loading as you scroll', btn_bulk_freeze: 'Freeze selected', btn_bulk_unfreeze: 'Unfreeze selected', btn_bulk_delete: 'Delete selected', btn_clear_sel: 'Clear selection', sel_all: 'Select the loaded rows',
     confirm_bulk_delete: 'Delete {n} employees permanently?', confirm_bulk_freeze: 'Freeze {n} accounts?', confirm_bulk_unfreeze: 'Reactivate {n} accounts?', toast_bulk: 'Done for {n} employees',
     f_code_edit: 'Employee code', code_hint: 'If you change the code, their requests and permission balance move with it. Device fingerprints link to the new code only.', code_auto_hint: 'Codes are generated automatically: 0001, 0002, 0003... skipping any code already used.',
-    dept_settings_title: 'Department settings', f_dept_features: 'Permissions', toast_dept_saved: 'Department settings saved',
+    dept_settings_title: 'Department settings', f_dept_features: 'Permissions', toast_dept_saved: 'Department settings saved', ph_name_en: 'English',
+    f_dept_main: 'Department manager', dept_no_main: 'No manager', dept_main_chip: 'Manager: {name}',
+    f_dept_subs: 'Sub-managers', f_dept_leads: 'Team leaders',
+    dept_roles_hint: 'The department manager is the department\'s first responsible. Sub-managers approve and disburse in his place, and a team leader approves his team\'s requests before the department manager.',
+    f_team_lead: 'Team leader', team_lead_none: 'No team leader', team_lead_hint: 'The team leader approves his requests first, then the department manager.',
+    req_wait_stage: 'Waiting for approval, stage {n} of {of}', trail_approved: 'Approved {at} {by}', trail_paid: 'Disbursed {at} {by}',
     title_settings_title: 'Position settings', f_title_manager: 'Position manager', title_mgr_none: 'No manager',
     title_mgr_chip: 'Manager: {name}', title_no_mgr: 'No manager', toast_title_saved: 'Position settings saved',
     title_mgr_hint: 'The position manager sees everyone holding this position and approves their requests, and is the account manager for their loans when the employee has no second approver of his own. He also shows in the «Manager» list when you edit an employee.',
@@ -907,28 +917,45 @@ const typeLabel = ty => t('t_' + ty);
 const badge = st => `<span class="badge ${esc(st)}">${esc(t('st_' + st))}</span>`;
 /* Where an advance stands: which of the two approvals it is waiting for, and whether the money has moved.
    The pair is fixed on the request when it is submitted, so the page never has to guess who is next. */
+/* The approval chain frozen on the request when it was submitted: [{need:[ids], by, at}]. A request from before
+   this existed carries only s1/s2 (an old advance) and keeps working. */
+function reqStages(r) {
+  const ap = r && r.approvals; if (!ap) return null;
+  if (Array.isArray(ap.st) && ap.st.length) return ap.st;
+  const out = [];
+  ['s1', 's2'].forEach(k => { if (ap[k] && ap[k].need) out.push({ need: [ap[k].need], by: ap[k].by || '', at: ap[k].at || '' }); });
+  return out.length ? out : null;
+}
 function advState(r) {
-  if (!r || r.type !== 'Advance' || !r.approvals) return null;      // an advance from before the two approvals keeps the plain flow
-  const ap = r.approvals || {};
-  const open = ['s1', 's2'].filter(k => ap[k] && ap[k].need && !ap[k].by);
-  return { open: open, need: open.length ? ap[open[0]].need : '', waiting: open.length > 0, payout: r.payout || '' };
+  const stages = reqStages(r); if (!stages) return null;
+  const open = stages.filter(s => !s.by);
+  return { stages: stages, open: open, need: open.length ? (open[0].need || [])[0] : '', waiting: open.length > 0, payout: r.payout || '' };
 }
 function advStateText(r) {
   const st = advState(r); if (!st) return '';
   if (r.status === 'Pending' && st.waiting) {
-    if (st.need === 'HR') return t('adv_wait_hr');
-    return st.open[0] === 's2' ? t('adv_wait_acc') : t('adv_wait_mgr');
+    if ((st.open[0].need || []).indexOf('HR') > -1) return t('adv_wait_hr');
+    return t('req_wait_stage', { n: st.stages.length - st.open.length + 1, of: st.stages.length });
   }
-  if (r.status === 'Approved') return st.payout === 'Paid' ? t('st_adv_paid') : (st.payout === 'Waiting' ? t('st_adv_payout') : '');
+  if (r.status === 'Approved' && (r.type === 'Advance' || (r.type === 'Mission' && r.needsExpenses))) return st.payout === 'Paid' ? t('st_adv_paid') : (st.payout === 'Waiting' ? t('st_adv_payout') : '');
   return '';
 }
-/* Can this viewer decide this request right now? Non-advances keep the single decision; an advance only shows its
-   buttons to the person whose stage is open. */
+/* The trail the request keeps: approved on, and for money disbursed on. */
+function reqTrail(r) {
+  if (!r || !r.approvals) return '';
+  const bits = [];
+  if (r.decidedAt) bits.push(t('trail_approved', { at: fmtWhen(r.decidedAt), by: r.decidedByName || '' }));
+  if (r.payoutAt) bits.push(t('trail_paid', { at: fmtWhen(r.payoutAt), by: r.payoutByName || '' }));
+  return bits.join(' · ');
+}
+function fmtWhen(iso) { try { const d = new Date(iso); return d.toLocaleDateString(State.lang === 'ar' ? 'ar-EG' : 'en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' }); } catch (e) { return String(iso || '').slice(0, 10); } }
+/* Can this viewer decide this request right now? Only the person whose stage is open sees the buttons. */
 function canDecideNow(r, user) {
   if (!r || r.status !== 'Pending') return false;
-  if (r.type !== 'Advance' || !r.approvals) return true;
-  const st = advState(r); if (!st || !st.waiting) return false;
-  return st.need === user.id || (st.need === 'HR' && user.role === 'HR');
+  const st = advState(r); if (!st) return true;              // a request from before the chain keeps the plain flow
+  if (!st.waiting) return false;
+  const need = st.open[0].need || [];
+  return need.indexOf(user.id) > -1 || (need.indexOf('HR') > -1 && user.role === 'HR');
 }
 function describe(r) {
   let h;
@@ -948,6 +975,8 @@ function describe(r) {
     if (/^https:\/\/www\.google\.com\/maps/.test(r.mapUrl || '')) h += `<a class="maplink" href="${esc(r.mapUrl)}" target="_blank" rel="noopener">${icon('pin', 13)}${esc(t('view_location'))}</a>`;
   }
   if (r.notes) h += `<span class="sm">${esc(t('note_label', { note: r.notes }))}</span>`;
+  const tr = reqTrail(r);
+  if (tr) h += `<span class="sm">${esc(tr)}</span>`;
   return h;
 }
 const typeCell = ty => `<span class="type-pill">${icon(TYPE_ICON[ty], 16)}${esc(typeLabel(ty))}</span>`;

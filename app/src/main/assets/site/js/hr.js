@@ -20,6 +20,11 @@ function managersFor(dept, exclude, keep, title) {
   if (tm && !pool.some(m => m.id === tm)) { const u = (data.users || []).find(x => x.id === tm); if (u) pool.push(u); }   // the position's manager is always choosable
   return pool.filter(m => m.id !== exclude && (!dept || m.id === tm || m.department === dept || (m.approvalDepts || []).indexOf(dept) > -1 || m.id === keep));
 }
+const leadOpts = (sel, dept, exclude) => {
+  const leads = ((data.deptRoles || {})[dept] || {}).lead || [];
+  const pool = (data.users || []).filter(u => u.status === 'Active' && (leads.indexOf(u.id) > -1 || u.id === sel) && u.id !== exclude);
+  return opt('', t('team_lead_none'), !sel) + pool.map(u => opt(u.id, nm(u), u.id === sel)).join('');
+};
 const mgrOpts = (sel, dept, exclude, title) => opt('', t('none_opt'), !sel) + managersFor(dept, exclude, sel, title).map(m => opt(m.id, nm(m), m.id === sel)).join('');
 const titleOpts = sel => opt('', t('no_title'), !sel) + data.titles.map(x => opt(x, x, x === sel)).join('');
 const shiftOpts = sel => opt('', t('no_shift'), !sel) + data.shifts.map(s => opt(s.id, `${s.name} (${A.fmtTime(s.start)} - ${A.fmtTime(s.end)})`, s.id === sel)).join('');
@@ -62,7 +67,10 @@ const dayList = days => days.map(i => A.dayName(i, 'short')).join(A.State.lang =
 const restText = days => (days.length ? dayList(days) : t('dept_rest_none'));
 function deptChip(d) {
   const feats = data.deptFeatures || {}, rd = deptRestOf(d);
+  const roles = (data.deptRoles || {})[d] || {};
+  const main = roles.main ? (data.users || []).find(u => u.id === roles.main) : null;
   const tags = [
+    `<span class="finlabel">${esc(main ? t('dept_main_chip', { name: nm(main) }) : t('dept_no_main'))}</span>`,
     (feats[d] || []).indexOf('finance') > -1 ? `<span class="finlabel">${esc(t('dept_fin'))}</span>` : '',
     (feats[d] || []).indexOf('database') > -1 ? `<span class="finlabel">${esc(t('dept_db'))}</span>` : '',
     (feats[d] || []).indexOf('fingerprint') > -1 ? `<span class="finlabel">${esc(t('dept_fp'))}</span>` : '',
@@ -89,18 +97,33 @@ function deptDialog(name) {
     line.classList.toggle('pend', rest === null);
   };
   const curFeats = isNew ? [] : ((data.deptFeatures || {})[name] || []);
+  const roles = isNew ? {} : ((data.deptRoles || {})[name] || {});
+  const curMain = roles.main || '', curSubs = roles.sub || [], curLeads = roles.lead || [];
+  const mgrPool = (data.users || []).filter(u => u.role === 'Manager' || u.role === 'HR' || u.id === curMain);
+  const leadPool = (data.users || []).filter(u => u.status === 'Active' && (!name || u.department === name || curLeads.indexOf(u.id) > -1));   // a team leader runs a team inside his own department
+  const tick = (id, label, on, cls) => `<label class="check chk-sm"><input type="checkbox" value="${esc(id)}"${on ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(label)}</span></label>`;
   const featBox = (k, label) => `<label class="check chk-sm"><input type="checkbox" value="${k}"${curFeats.indexOf(k) > -1 ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(label)}</span></label>`;
   const m = A.modal({
     title: t(isNew ? 'dept_add_title' : 'dept_settings_title'),
     body: `<div class="form">
         <div class="field"><label for="dpName">${esc(t('f_dept_name'))}</label><input class="input" id="dpName" maxlength="40" value="${esc(isNew ? '' : name)}" autocomplete="off"></div>
-        <div class="field"><label for="dpNameEn">${esc(t('f_name_en'))}</label><input class="input" id="dpNameEn" maxlength="40" dir="ltr" value="${esc(isNew ? '' : ((data.deptEn || {})[name] || ''))}" autocomplete="off" placeholder="Finance"></div>
+        <div class="field"><label for="dpNameEn">${esc(t('f_name_en'))}</label><input class="input" id="dpNameEn" maxlength="40" dir="ltr" value="${esc(isNew ? '' : ((data.deptEn || {})[name] || ''))}" autocomplete="off" placeholder="${esc(t('ph_name_en'))}"></div>
         <div class="field"><label>${esc(t('dept_work_days'))}</label>
           <div class="rest-days" id="dpDays">${ALL_DAYS.map(i => `<label class="check chk-sm"><input type="checkbox" value="${i}"${work && work.indexOf(i) > -1 ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(A.dayName(i, 'short'))}</span></label>`).join('')}</div>
           <div class="hint" id="dpRest"></div>
         </div>
+        <div class="field"><label for="dpMain">${esc(t('f_dept_main'))}</label>
+          <select class="input" id="dpMain">${opt('', t('dept_no_main'), !curMain)}${mgrPool.map(u => opt(u.id, nm(u) + (u.department ? ' - ' + u.department : ''), u.id === curMain)).join('')}</select>
+        </div>
+        <div class="field"><label>${esc(t('f_dept_subs'))}</label>
+          <div class="chk-grid" id="dpSubs">${mgrPool.filter(u => u.id !== curMain).map(u => tick(u.id, nm(u), curSubs.indexOf(u.id) > -1)).join('')}</div>
+        </div>
+        <div class="field"><label>${esc(t('f_dept_leads'))}</label>
+          <div class="chk-grid" id="dpLeads">${leadPool.map(u => tick(u.id, nm(u), curLeads.indexOf(u.id) > -1)).join('')}</div>
+          <span class="hint">${esc(t('dept_roles_hint'))}</span>
+        </div>
         <div class="field"><label>${esc(t('f_dept_features'))}</label>
-          <div class="chk-grid">${featBox('finance', t('dept_fin'))}${featBox('database', t('dept_db'))}${featBox('fingerprint', t('dept_fp'))}</div>
+          <div class="chk-grid" id="dpFeat">${featBox('finance', t('dept_fin'))}${featBox('database', t('dept_db'))}${featBox('fingerprint', t('dept_fp'))}</div>
         </div></div>`,
     actions: [
       { label: t('btn_no'), cls: 'btn-soft' },
@@ -109,9 +132,12 @@ function deptDialog(name) {
         if (!nm2) { toast(t('err_MISSING'), 'err'); return false; }
         const picked = $$('#dpDays input:checked', ov).map(i => Number(i.value));
         const workDays = picked.length ? picked : null;
-        const features = $$('.chk-grid input:checked', ov).map(i => i.value);
+        const features = $$('#dpFeat input:checked', ov).map(i => i.value);
+        const managerId = $('#dpMain', ov) ? $('#dpMain', ov).value : '';
+        const subIds = $$('#dpSubs input:checked', ov).map(i => i.value);
+        const leadIds = $$('#dpLeads input:checked', ov).map(i => i.value);
         try {
-          applyOv(await call('hrSaveDept', { old: isNew ? '' : name, name: nm2, nameEn: nmEn, features, workDays }));
+          applyOv(await call('hrSaveDept', { old: isNew ? '' : name, name: nm2, nameEn: nmEn, features, workDays, managerId, subIds, leadIds }));
           toast(t(isNew ? 'toast_dept_added' : 'toast_dept_saved'));
         } catch (ex) { toast(errMsg(ex), 'err'); return false; }
       } }
@@ -354,6 +380,7 @@ function editEmp(u) {
     <div class="row2">
       <div class="field"><label for="eMgr">${esc(t('f_manager'))}</label><select class="input" id="eMgr">${mgrOpts(u.manager, u.department, u.id, u.jobTitle)}</select></div>
       <div class="field"><label for="eMgr2">${esc(t('f_manager2'))}</label><select class="input" id="eMgr2">${mgrOpts(u.manager2, u.department, u.id, u.jobTitle)}</select></div>
+      <div class="field"><label for="eLead">${esc(t('f_team_lead'))}</label><select class="input" id="eLead">${leadOpts(u.teamLead, u.department, u.id)}</select><span class="hint">${esc(t('team_lead_hint'))}</span></div>
     </div>
     <span class="hint" id="eMgrHint" hidden>${esc(t('mgr_dept_none'))}</span>
     <div class="field"><label for="eRole">${esc(t('f_role'))}</label><select class="input" id="eRole"${u.id === me.id ? ' disabled' : ''}>${roleOpts(u.role, false)}</select></div>
@@ -380,7 +407,7 @@ function editEmp(u) {
         const p = {
           id: u.id, newCode: $('#eCode', ov).value.trim(), name: $('#eName', ov).value.trim(), nameAr: $('#eNameAr', ov).value.trim(), nameEn: $('#eNameEn', ov).value.trim(), jobTitle: $('#eTitle', ov).value.trim(), email: $('#eEmail', ov).value.trim(), emailOptIn: $('#eOpt', ov).checked,
           salary: Number($('#eSalary', ov).value) || 0, annualBalance: Number($('#eBal', ov).value), department: $('#eDept', ov).value.trim(), shiftId: $('#eShift', ov).value, status: $('#eFrozen', ov) && $('#eFrozen', ov).checked ? 'Frozen' : 'Active',
-          manager: $('#eMgr', ov).value, manager2: $('#eMgr2', ov).value, role: $('#eRole', ov).value, approvalDepts: $$('#eAppr input:checked', ov).map(i => i.value),
+          manager: $('#eMgr', ov).value, manager2: $('#eMgr2', ov).value, teamLead: $('#eLead', ov).value, role: $('#eRole', ov).value, approvalDepts: $$('#eAppr input:checked', ov).map(i => i.value),
           auditAccess: $('#eAudit', ov) ? $('#eAudit', ov).checked : u.auditAccess,
           archiveAccess: $('#eArchivePerm', ov) ? $('#eArchivePerm', ov).checked : !!u.archiveAccess
         };
@@ -478,6 +505,7 @@ function addUserDialog() {
         </div>
         <div class="row2">
           <div class="field"><label for="aDept">${esc(t('f_dept'))}</label><input class="input" id="aDept" list="dlDepts" maxlength="40" autocomplete="off"></div>
+        <div class="field"><label for="aLead">${esc(t('f_team_lead'))}</label><select class="input" id="aLead">${leadOpts('', '', '')}</select><span class="hint">${esc(t('team_lead_hint'))}</span></div>
           <div class="field"><label for="aShift">${esc(t('f_shift'))}</label><select class="input" id="aShift"></select></div>
         </div>
         <div class="row2">
@@ -506,6 +534,7 @@ function addUserDialog() {
     $('#aDeptFinWrap', ov).hidden = !typed || data.departments.some(d => d.toLowerCase() === typed.toLowerCase());
     const ok = fillManagers(ov, '#aMgr', '#aMgr2', typed, '', $('#aTitle', ov).value.trim());
     $('#aMgrHint', ov).hidden = ok; $('#aMgrHint', ov).textContent = t('mgr_dept_none');
+    if ($('#aLead', ov)) { const cur = $('#aLead', ov).value; $('#aLead', ov).innerHTML = leadOpts(cur, typed, ''); }
   };
   $('#aDept', ov).addEventListener('input', onADept); $('#aDept', ov).addEventListener('change', onADept);
   $('#aTitle', ov).addEventListener('input', onADept); $('#aTitle', ov).addEventListener('change', onADept);
@@ -514,7 +543,7 @@ function addUserDialog() {
 async function saveUser(ov, m) {
   const err = $('#aErr', ov); err.textContent = '';
   const p = {
-    name: $('#aName', ov).value.trim(), jobTitle: $('#aTitle', ov).value.trim(), code: $('#aCode', ov).value.trim(), email: $('#aEmail', ov).value.trim(), emailOptIn: $('#aOptIn', ov).checked,
+    name: $('#aName', ov).value.trim(), jobTitle: $('#aTitle', ov).value.trim(), code: $('#aCode', ov).value.trim(), teamLead: $('#aLead', ov) ? $('#aLead', ov).value : '', email: $('#aEmail', ov).value.trim(), emailOptIn: $('#aOptIn', ov).checked,
     salary: Number($('#aSalary', ov).value) || 0, annualBalance: Number($('#aBal', ov).value), shiftId: $('#aShift', ov).value,
     department: $('#aDept', ov).value.trim(), deptFinance: !$('#aDeptFinWrap', ov).hidden && $('#aDeptFin', ov).checked, manager: $('#aMgr', ov).value, manager2: $('#aMgr2', ov).value, role: $('#aRole', ov).value,
     approvalDepts: $$('#aAppr input:checked', ov).map(i => i.value), password: $('#aPass', ov).value
@@ -558,7 +587,7 @@ function titleDialog(name) {
   A.modal({
     title: t(isNew ? 'btn_add_job' : 'title_settings_title'),
     body: `<div class="field"><label for="tName">${esc(t('f_jobtitle'))}</label><input class="input" id="tName" maxlength="40" placeholder="${esc(t('ph_title_new'))}" autocomplete="off" value="${esc(isNew ? '' : name)}"></div>
-      <div class="field"><label for="tNameEn">${esc(t('f_name_en'))}</label><input class="input" id="tNameEn" maxlength="40" dir="ltr" placeholder="Accountant" autocomplete="off" value="${esc(isNew ? '' : ((data.titleEn || {})[name] || ''))}"></div>
+      <div class="field"><label for="tNameEn">${esc(t('f_name_en'))}</label><input class="input" id="tNameEn" maxlength="40" dir="ltr" placeholder="${esc(t('ph_name_en'))}" autocomplete="off" value="${esc(isNew ? '' : ((data.titleEn || {})[name] || ''))}"></div>
       <div class="field"><label for="tMgr">${esc(t('f_title_manager'))}</label>
         <select class="input" id="tMgr">${opt('', t('title_mgr_none'), !curMgr)}${mgrPool.map(u => opt(u.id, nm(u) + (u.department ? ' - ' + u.department : ''), u.id === curMgr)).join('')}</select>
         <span class="hint">${esc(t('title_mgr_hint'))}</span>

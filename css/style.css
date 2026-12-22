@@ -530,6 +530,8 @@ table.tbl.tbl-wide { min-width: 760px; }
 .modal-b { font-size: 15px; color: var(--text); }
 .modal-b p { color: var(--muted); margin-bottom: 12px; }
 .modal-f { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; flex-wrap: wrap; }
+/* A long dialog (the department settings on a phone) keeps its buttons in reach while the form scrolls. */
+.modal > .modal-f { position: sticky; bottom: -24px; margin-inline: -24px; padding: 14px 24px 24px; background: var(--surface-solid); }
 .cred { display: grid; gap: 10px; margin-top: 8px; }
 .cred div { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 16px; border-radius: 16px; background: var(--surface-2); }
 .cred span { color: var(--muted); font-size: 13px; }
