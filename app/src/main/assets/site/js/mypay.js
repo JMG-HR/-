@@ -24,7 +24,7 @@ async function load() {
 }
 A.boot({
   page: 'mypay',
-  roles: ['Employee', 'Manager', 'HR'],
+  roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   onReady(u) {
     if (u && u.hasEmployee === false) { location.replace('./'); return; }   // the owner account has no attendance or pay of its own
     const mi = $('#month');

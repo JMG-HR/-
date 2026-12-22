@@ -476,7 +476,13 @@ select.input {
 .switch input:checked + .tg::after { transform: translateX(22px); }
 [dir="rtl"] .switch input:checked + .tg::after { transform: translateX(-22px); }
 .switch input:focus-visible + .tg { outline: 2px solid var(--gold); outline-offset: 3px; }
-.err-line { min-height: 20px; font-size: 13.5px; color: var(--bad); }
+.err-line { min-height: 0; font-size: 13.5px; color: var(--bad); }
+.err-line:empty { display: none; }
+/* a page that is still fetching shows that it is working, never a blank screen */
+.content.loading > :not(#finLoad) { display: none; }
+.load-row { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 14px; }
+.spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid color-mix(in srgb, currentColor 30%, transparent); border-top-color: currentColor; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
 /* ------------------------------------------------ tables */
 .tabs { display: inline-flex; padding: 4px; gap: 4px; border-radius: 999px; background: var(--surface-2); }

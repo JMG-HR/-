@@ -36,7 +36,7 @@ function render() {
   const noSal = !rows.some(x => Number(x.S.salary) > 0);
   ['#cards', '#finSplit1', '#finSplit2', '#finAllCard'].forEach(id => { const el = $(id); if (el) el.hidden = noSal; });
   const em = $('#finEmpty'); if (em) em.hidden = !noSal;
-  if (noSal) { $('#periodTxt').textContent = V.periodText(PR.periodRange(month, data.payroll.cycleStartDay)); A.applyI18n(em || document); if (canExport) $('#finExport').innerHTML = icon('download', 18) + esc(t('btn_export_fin')); return; }
+  if (noSal) { $('#periodTxt').textContent = V.periodText(PR.periodRange(month, data.payroll.cycleStartDay)); A.applyI18n(em || document); $('#finExport').hidden = true; return; }
   const c = t('cur');
   const tot = { salary: sum(rows, x => x.S.salary), pen: sum(rows, x => x.S.deductAmount), ab: sum(rows, x => x.S.absentAmount), la: sum(rows, x => x.S.lateEff), lv: sum(rows, x => x.S.leaveAmount),
     adv: sum(rows, x => x.S.advanceDed), left: sum(rows, x => x.S.advanceLeft), tr: sum(rows, x => x.S.transport), ot: sum(rows, x => x.S.overtimeEff), net: sum(rows, x => x.S.net) };
@@ -65,10 +65,18 @@ function render() {
 
   $('#allHead').innerHTML = th(['col_code', 'col_name', 'col_dept', 'col_salary', 'col_ded_amt', 'col_adv', 'col_transport', 'col_ot_amt', 'col_net']);
   $('#allBody').innerHTML = rows.map((x, i) => `<tr style="--i:${Math.min(i, 14)}"><td class="num">${esc(x.u.id)}</td><td class="nm">${esc(nm(x.u))}</td><td>${esc(x.u.department || '-')}</td><td class="num">${money(x.S.salary)}</td><td class="num">${money(x.S.deductAmount)}</td><td class="num">${money(x.S.advanceDed)}</td><td class="num">${money(x.S.transport)}</td><td class="num">${money(x.S.overtimeEff)}</td><td class="num"><b>${money(x.S.net)}</b></td></tr>`).join('') || `<tr><td colspan="9"><div class="empty">${esc(t('fin_none'))}</div></td></tr>`;
-  if (canExport) $('#finExport').innerHTML = icon('download', 18) + esc(t('btn_export_fin'));
+  if (canExport) { $('#finExport').innerHTML = icon('download', 18) + esc(t('btn_export_fin')); $('#finExport').hidden = false; $('#finExport').disabled = false; }
 }
 
+/* the finance payload is the heaviest in the app: while it loads the page says so instead of sitting blank */
+function setLoading(on) {
+  const box = $('#finContent'), card = $('#finLoad');
+  if (box) box.classList.toggle('loading', on);
+  if (card) card.hidden = !on;
+  const btn = $('#finExport'); if (btn && on) { btn.disabled = true; }
+}
 async function load() {
+  setLoading(!data);
   try {
     if (!meta) { meta = await call('financeData', { metaOnly: true }); month = meta.currentPeriod; $('#month').max = meta.currentPeriod; }
     $('#month').value = month;
@@ -78,7 +86,8 @@ async function load() {
     $('#dept').innerHTML = `<option value="">${esc(t('flt_all_depts'))}</option>` + ds.map(d => `<option value="${esc(d)}"${d === cur ? ' selected' : ''}>${esc(d)}</option>`).join('');
 
     compute(); render();
-  } catch (e) { toast(errMsg(e), 'err'); }
+  } catch (e) { toast(errMsg(e), 'err'); if (!data) { const box = $('#finContent'); if (box) box.classList.remove('loading'); const c = $('#finLoad'); if (c) c.innerHTML = `<div class="empty">${esc(errMsg(e))}</div>`; } }
+  finally { setLoading(false); }
 }
 
 /* Excel export. The data is requested from financeExport, which repeats the finance permission check on the
@@ -116,13 +125,13 @@ async function exportSummary() {
 
 A.boot({
   page: 'finance',
-  roles: ['Employee', 'Manager', 'HR'],
+  roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   onReady(u) {
     canExport = u.role === 'HR' || !!u.canFinance;
     if (!canExport) { location.replace('./'); return; }
     $('#roNote').hidden = true;                                       // nobody who can open this page is read-only any more
     const sc = document.createElement('script'); sc.src = 'js/vendor/xlsx.full.min.js'; document.head.appendChild(sc);
-    $('#finExport').hidden = false; $('#finExport').addEventListener('click', exportSummary);
+    $('#finExport').hidden = true; $('#finExport').addEventListener('click', exportSummary);   // shown by render() once there is something to export
     $('#month').addEventListener('change', e => { if (e.target.value) { month = e.target.value; load(); } });
     ['#dept'].forEach(id => $(id).addEventListener('change', () => { compute(); render(); }));
     A.onLang(() => { if (data) { render(); } });

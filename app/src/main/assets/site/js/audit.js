@@ -11,14 +11,14 @@ const ACT = {
     userRole: 'تغيير دور', userStatus: 'إيقاف / تفعيل حساب', userDelete: 'حذف موظف', passwordReset: 'تصفير كلمة سر',
     auditAccess: 'صلاحية سجل التعديلات', deptFeature: 'صلاحيات قسم', deptAdd: 'إضافة قسم', deptRename: 'تعديل قسم',
     deptDelete: 'حذف قسم', shiftSave: 'حفظ شيفت', shiftDelete: 'حذف شيفت', empDefaults: 'افتراضيات الموظفين', deviceBind: 'ربط تليفون بالبصمة', deviceUnbind: 'إلغاء ربط تليفون',
-    empDbAdd: 'إضافة موظف من الداتا بيس', empDbLink: 'ربط سجل موظف بحسابه', empDbSave: 'تعديل بيانات موظف', empDbImport: 'رفع بيانات من إكسل', empDbDoc: 'رفع ملف لموظف', empDbDocDelete: 'حذف ملف موظف'
+    empDbAdd: 'إضافة موظف من الداتا بيس', empDbLink: 'ربط سجل موظف بحسابه', empDbSave: 'تعديل بيانات موظف', empDbImport: 'رفع بيانات من إكسل', empDbDoc: 'رفع ملف لموظف', empDbDocDelete: 'حذف ملف موظف', mailRetry: 'إعادة إرسال إيميلات فاشلة'
   },
   en: {
     financeExport: 'Finance export', userAdd: 'Employee added', userEdit: 'Employee code changed', userSalary: 'Salary changed',
     userRole: 'Role changed', userStatus: 'Account frozen / active', userDelete: 'Employee deleted', passwordReset: 'Password reset',
     auditAccess: 'Audit log access', deptFeature: 'Department permissions', deptAdd: 'Department added', deptRename: 'Department renamed',
     deptDelete: 'Department deleted', shiftSave: 'Shift saved', shiftDelete: 'Shift deleted', empDefaults: 'Employee defaults', deviceBind: 'Phone bound for fingerprint', deviceUnbind: 'Phone binding removed',
-    empDbAdd: 'Employee added from the database', empDbLink: 'Employee record linked to its account', empDbSave: 'Employee record edited', empDbImport: 'Records imported from Excel', empDbDoc: 'Employee file uploaded', empDbDocDelete: 'Employee file deleted'
+    empDbAdd: 'Employee added from the database', empDbLink: 'Employee record linked to its account', empDbSave: 'Employee record edited', empDbImport: 'Records imported from Excel', empDbDoc: 'Employee file uploaded', empDbDocDelete: 'Employee file deleted', mailRetry: 'Failed e-mails retried'
   }
 };
 let rows = [], act = '', q = '', timer = null;
@@ -44,6 +44,7 @@ function render() {
       <td>${esc(r.target || '-')}</td>
       <td>${esc(detailText(r))}</td>
     </tr>`).join('') || `<tr><td colspan="5"><div class="empty">${esc(t('audit_none'))}</div></td></tr>`;
+  const head = $('#audHead'); if (head) head.hidden = !rows.length;   // an empty log reads as a message, not as a broken table
   if (A.labelCards) A.labelCards();
 }
 async function load() {
@@ -58,7 +59,7 @@ async function load() {
 
 A.boot({
   page: 'audit',
-  roles: ['Employee', 'Manager', 'HR'],
+  roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   onReady(u) {
     if (!u.canAudit) { location.replace('./'); return; }
     head();

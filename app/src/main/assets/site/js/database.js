@@ -3,7 +3,7 @@
 (function () {
 'use strict';
 const A = App;
-const { $, $$, esc, t, call, icon, toast, errMsg, setBusy } = A;
+const { $, $$, esc, t, call, icon, toast, errMsg, setBusy, fmtNum } = A;
 const nm = A.nm, PR = window.Payroll;
 
 let me = null, data = null;
@@ -78,6 +78,8 @@ function visible() {
 function renderStats() {
   const rows = data.rows;
   const done = rows.filter(r => stateOf(r) === 'ok').length;
+  const sub = $('#dbSub');
+  if (sub) sub.textContent = t('db_count_all', { n: fmtNum(rows.length), done: fmtNum(done) });
   A.countUp($('#sAll'), rows.length);
   A.countUp($('#sDone'), done);
   A.countUp($('#sMiss'), rows.length - done);
@@ -150,7 +152,12 @@ function renderSelects() {
 async function load() {
   const key = 'db_' + me.id, hit = A.cache.get(key);
   if (hit && hit.rows) { data = hit; renderSelects(); renderAll(); }
-  try { data = await call('empDb'); A.cache.set(key, data); renderSelects(); renderAll(); } catch (e) { toast(errMsg(e), 'err'); }
+  try { data = await call('empDb'); A.cache.set(key, data); renderSelects(); renderAll(); }
+  catch (e) {
+    toast(errMsg(e), 'err');
+    const sub = $('#dbSub');
+    if (sub) sub.textContent = t('db_stale', { err: errMsg(e) });      // the numbers on screen are the last load, and they say so
+  }
 }
 
 /* ---------- one employee's file ---------- */
@@ -552,7 +559,7 @@ async function openImport() {
 /* ---------- boot ---------- */
 A.boot({
   page: 'database',
-  roles: ['Employee', 'Manager', 'HR'],
+  roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   onReady(u) {
     if (!u.canDb) { location.replace(A.homeFor(u.role)); return; }        // HR, or a department HR gave the database to
     me = u;

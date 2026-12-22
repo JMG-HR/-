@@ -81,7 +81,7 @@ const I18N = {
     notifications: 'الإشعارات', no_notifs: 'مفيش إشعارات جديدة',
     notif_new: '{who} قدّم طلب ({type}) جديد', notif_approved: 'طلبك ({type}) اتوافق عليه', notif_rejected: 'طلبك ({type}) اترفض',
     greet_m: 'صباح الخير يا {name}', greet_a: 'نهارك سعيد يا {name}', greet_e: 'مساء الخير يا {name}',
-    role_Employee: 'موظف', role_Manager: 'مدير مباشر', role_HR: 'موارد بشرية',
+    role_Employee: 'موظف', role_Manager: 'مدير مباشر', role_HR: 'موارد بشرية', role_TeamLead: 'تيم ليدر', role_SubManager: 'مدير فرعي',
     att_locked: 'مقفول', att_locked_row: 'الشهر ده مقفول، مفيش تعديل على الأيام', sum_adj: 'التسويات',
     lock_title: 'قفل الشهر', lock_hint: 'لما الشهر يتصرف ويتقفل، مفيش حد يقدر يعدل أي يوم فيه. أي تصحيح بعد كده بيتعمل تسوية باسمها وسببها على الشهر المفتوح.',
     lock_closed: 'شهر {m} مقفول', lock_open: 'شهر {m} مفتوح للتعديل', lock_by: 'قفله {who} - {at}',
@@ -183,7 +183,7 @@ const I18N = {
     mail_on: 'الإيميل شغّال', mail_off: 'التنبيهات مقفولة', mail_none: 'مفيش إيميل',
     maillog_title: 'سجل الإيميلات', maillog_hint: 'آخر الإيميلات اللي حاول النظام يبعتها. لو واحد فشل، السبب بيظهر جنبه.', th_time: 'الوقت', th_to: 'إلى', th_subject: 'الموضوع',
     ml_Pending: 'مستني', ml_Sent: 'اتبعت', ml_Failed: 'مانفعش', quota_left: 'الباقي من حد الإرسال النهارده: {n}', no_mail_log: 'لسه مفيش إيميلات اتبعتت',
-    def_title: 'افتراضيات الموظف الجديد', def_desc: 'بتتطبق على أي موظف جديد، سواء ضفته من هنا أو سجّل من البصمة. الموظفين الموجودين مش بيتغيروا.', def_balance: 'رصيد الإجازات الافتراضي (يوم)', def_shift: 'الشفت الافتراضي', def_perm: 'أذونات الشهر (ساعات)', def_perm_note: 'الشهر لكل الموظفين على مستوى الشركة.', def_save: 'احفظ الافتراضيات', toast_def: 'الافتراضيات اتحفظت',
+    def_title: 'افتراضيات الموظف الجديد', def_desc: 'بتتطبق على أي موظف جديد، سواء ضفته من هنا أو سجّل من البصمة. الموظفين الموجودين مش بيتغيروا.', def_balance: 'رصيد الإجازات الافتراضي (يوم)', def_shift: 'الشفت الافتراضي', def_perm: 'أذونات الشهر (ساعات)', def_perm_note: 'عدد ساعات الأذونات اللي بياخدها كل موظف في الشهر.', def_save: 'احفظ الافتراضيات', toast_def: 'الافتراضيات اتحفظت',
     dirty_msg: 'في تغييرات لسه ما اتحفظتش. اضغط "حفظ" قبل ما تقفل الصفحة.', btn_test_mail: 'ابعتلي إيميل تجربة', toast_test_ok: 'اتبعت إيميل تجربة على {email}', test_fail: 'ماقدرناش نبعت الإيميل: {err}', test_need_email: 'اكتب إيميلك واحفظه الأول',
     att_sub: 'دوّر على موظف بالاسم أو الكود وشوف حضوره ومرتبه.', f_search_emp: 'دوّر بالاسم أو الكود', ph_search_emp: 'اكتب اسم الموظف أو كوده…', f_month: 'الشهر', btn_upload_punch: 'ارفع ملف البصمة', btn_export_payroll: 'صدّر المرتبات',
     att_pick: 'اختار موظف من البحث عشان يظهر حضوره ومرتبه.', att_none: 'مفيش موظف بالاسم أو الكود ده',
@@ -224,8 +224,8 @@ const I18N = {
     adv_hint: 'أقصى مبلغ للسلفة: {max} ج.م، وبيتخصم على {n} قسط شهري. عدد طلبات السلفة المتاحة لك الشهر ده: {left}.', adv_hint_nolimit: 'بيتخصم على {n} قسط شهري. عدد طلبات السلفة المتاحة لك الشهر ده: {left}.', adv_no_salary: 'لسه مفيش مرتب متسجل ليك. كلّم الموارد البشرية عشان تقدر تطلب سلفة.',
     btn_submit_Leave: 'ابعت طلب إجازة', btn_submit_Permission: 'ابعت طلب إذن', btn_submit_Mission: 'طلب مأمورية وتسجيل موقعي', btn_submit_Advance: 'ابعت طلب سلفة',
     err_PAST_MONTH: 'تقدر تختار تاريخ قديم بس لو هو جوه الشهر الحالي', err_BAD_AMOUNT: 'اكتب مبلغ صحيح أكبر من صفر', err_NO_LOCATION: 'لازم نسجّل موقعك وقت المأمورية. شغّل خدمة الموقع في المتصفح وجرّب تاني',
-    err_SETUP_FINANCE: 'مدير قسم المالية مش متحدد، فطلب الفلوس مينفعش يبدأ. قول للـ HR يحدد مدير قسم المالية من قلم القسم ← إعدادات القسم.',
-    err_SETUP_ACCOUNTING: 'مدير قسم الحسابات مش متحدد، فطلب الفلوس مينفعش يبدأ. قول للـ HR يحدد مدير قسم الحسابات من قلم القسم ← إعدادات القسم.',
+    err_SETUP_FINANCE: 'مفيش مدير على قسم المالية (القسم اللي عليه صلاحية «المالية» في قلم القسم)، فطلب الفلوس مينفعش يبدأ. قول للـ HR يحدد مدير القسم ده من قلم القسم ← إعدادات القسم.',
+    err_SETUP_ACCOUNTING: 'مفيش مدير على قسم الحسابات، فطلب الفلوس مينفعش يبدأ. قول للـ HR يحدد مدير القسم من قلم القسم ← إعدادات القسم.',
     err_ADV_MAX: 'المبلغ أكبر من الحد الأقصى المسموح للسلفة', err_ADV_LIMIT: 'وصلت للحد الأقصى لعدد طلبات السلفة في الشهر ده', err_ADV_NO_SALARY: 'لسه مفيش مرتب متسجل ليك',
     err_geo_denied: 'لازم تسمح للموقع بالوصول لمكانك عشان نسجّل المأمورية. افتح إعدادات المتصفح، واسمح بالموقع، وجرّب تاني.', err_geo_unavailable: 'مش قادرين نحدد موقعك. اتأكد إن خدمة الموقع (GPS) شغّالة وجرّب تاني.',
     det_advance: 'سلفة بمبلغ {amount} ج.م، بتتخصم على {n} قسط',
@@ -236,12 +236,12 @@ const I18N = {
     adv_two: 'السلفة بتتقبل لما مديرك والـ account manager يوافقوا الاتنين.',
     adv_wait_mgr: 'مستني موافقة مديرك', adv_wait_acc: 'مستني موافقة الـ account manager', adv_wait_hr: 'مستني موافقة الموارد البشرية',
     st_adv_payout: 'اتوافق عليها — مستنية الصرف من المحاسب', st_adv_paid: 'اتصرفت',
-    adv_stage_mine: 'دورك في الموافقة', adv_stage_other: 'مستني موافقة حد تاني', adv_mgr_ok: 'المدير وافق',
+    loading_data: 'بيتم تحميل البيانات…', db_count_all: '{n} موظف، منهم {done} بياناتهم كاملة.', db_stale: 'مش قادرين نحدّث الأرقام دلوقتي ({err})، واللي ظاهر هو آخر تحميل. جرّب تحديث الصفحة.', ml_retry: 'أعد إرسال الفاشلة', ml_retry_done: 'اتبعت {n} من {all} إيميل كانوا فاشلين.', adv_stage_mine: 'دورك في الموافقة', adv_stage_other: 'مستني موافقة حد تاني', adv_mgr_ok: 'المدير وافق',
     payout_title: 'طلبات صرف مستنية', payout_empty: 'مفيش طلبات صرف مستنية', btn_payout_done: 'اتصرفت',
     pay_emp: 'الموظف', pay_amount: 'المبلغ', pay_inst: 'الأقساط',
     payout_confirm: 'تأكد إن سلفة {name} ({amount} ج.م) اتصرفت؟', toast_payout: 'اتسجل إن السلفة اتصرفت',
     notif_payout: 'سلفة {who} مستنية الصرف',
-    f_adv_maxmonths: 'أقصى عدد شهور لسلفة الأقساط', adv_flow_hint: 'السلفة بتروح لمديرك والـ account manager والموارد البشرية، وبتتقبل لما الاتنين يوافقوا.', exp_amt: 'مصاريف انتقالات: {amount} ج.م', note_label: 'ملاحظات: {note}', view_location: 'شوف الموقع على الخريطة',
+    f_adv_maxmonths: 'أقصى عدد شهور لسلفة الأقساط', adv_flow_hint: 'السلفة بتمشي بالترتيب: المالية الأول، بعدها مديرك المباشر، وبعدهم المحاسبة، وبتتصرف بعد آخر موافقة.', geo_skipped: 'اتسجلت من غير موقع، لأن المتصفح مش سامح بالوصول لمكانك.', exp_amt: 'مصاريف انتقالات: {amount} ج.م', note_label: 'ملاحظات: {note}', view_location: 'شوف الموقع على الخريطة',
     sum_transport: 'بدل الانتقالات (بيتضاف)', sum_adv: 'قسط السلفة المخصوم', sum_adv_left: 'المتبقي من السلف', msn_title: 'المأموريات', col_notes: 'ملاحظات', col_area: 'المنطقة / المشروع', col_amount: 'المبلغ', col_link: 'رابط الموقع',
     col_adv: 'قسط السلفة (خصم)', col_adv_left: 'المتبقي من السلفة', col_transport: 'بدل الانتقالات (إضافة)',
     adv_rules_title: 'قواعد السلف والمأموريات', adv_rules_hint: 'أقصى مبلغ للسلفة هو الأقل بين نسبة من المرتب ومبلغ ثابت تحدده. والقسط بيتخصم من المرتب تلقائي كل شهر.', f_adv_pct: 'أقصى نسبة من المرتب (%) — اكتب 0 لو مفيش حد', f_adv_max: 'أقصى مبلغ ثابت (ج.م) — اكتب 0 لو مفيش حد',
@@ -262,12 +262,12 @@ const I18N = {
     dept_settings_title: 'إعدادات القسم', f_dept_features: 'الصلاحيات', toast_dept_saved: 'إعدادات القسم اتحفظت', ph_name_en: 'إنجليزي',
     f_dept_main: 'مدير القسم', dept_no_main: 'من غير مدير', dept_main_chip: 'مدير: {name}',
     f_dept_subs: 'مديرين فرعيين', f_dept_leads: 'تيم ليدر',
-    dept_roles_hint: 'مدير القسم هو المسؤول الأول عن القسم. المديرين الفرعيين بيوافقوا ويصرفوا بدل عنه، والتيم ليدر بيوافق على طلبات فريقه الأول قبل مدير القسم.',
-    f_team_lead: 'تيم ليدر', team_lead_none: 'من غير تيم ليدر', team_lead_hint: 'التيم ليدر بيوافق على طلباته الأول، وبعديه مدير القسم.',
-    req_wait_stage: 'مستنية موافقة المرحلة {n} من {of}', trail_approved: 'اتوافق {at} {by}', trail_paid: 'اتصرف {at} {by}',
-    title_settings_title: 'إعدادات الوظيفة', f_title_manager: 'مدير الوظيفة', title_mgr_none: 'من غير مدير',
-    title_mgr_chip: 'مدير: {name}', title_no_mgr: 'من غير مدير', toast_title_saved: 'إعدادات الوظيفة اتحفظت',
-    title_mgr_hint: 'مدير الوظيفة بيشوف كل اللي شغالين الوظيفة دي وبيوافق على طلباتهم، وبيبقى الـ account manager لسلفهم لو الموظف مالوش مدير تاني. بيظهر كمان في قايمة «المدير» وانت بتعدّل بيانات الموظف.',
+    dept_roles_hint: 'مدير القسم هو المسؤول الأول عنه. المديرين الفرعيين والتيم ليدر بيتحددوا من «نوع الحساب» في بيانات كل واحد، مش من هنا.',
+    f_team_lead: 'تيم ليدر', team_lead_none: 'من غير تيم ليدر', team_lead_hint: 'التيم ليدر بيوافق على طلباته الأول. القايمة دي فيها حسابات نوعها «تيم ليدر» بس.',
+    req_wait_stage: 'مستنية موافقة المرحلة {n} من {of}', trail_approved: 'اتوافق {at} {by}', trail_paid: 'اتصرف {at} {by}', trail_cancelled: 'اتلغى الطلب {at}',
+    title_settings_title: 'إعدادات الوظيفة',
+    toast_title_saved: 'إعدادات الوظيفة اتحفظت',
+   
     dept_fin: 'المالية', dept_fin_hint: 'أي قسم عليه علامة "المالية" بتظهر لأعضائه صفحة المالية في القايمة.', f_dept_finance: 'ده قسم المالية (أعضاؤه يشوفوا صفحة المالية)', toast_dept_feat: 'إعدادات القسم اتحفظت', btn_dept_fin: 'فعّل صفحة المالية للقسم ده', btn_dept_db: 'فعّل صفحة الداتا بيس للقسم ده', dept_db: 'داتا بيس',
     fin_sub: 'مرتبات الشهر وخصوماتها والسلف والوقت الإضافي في مكان واحد.', fin_total_salaries: 'إجمالي المرتبات الأساسية', fin_penalties: 'إجمالي الخصومات', fin_absent: 'خصم الغياب', fin_late: 'خصم التأخير', fin_leave: 'خصم الإجازات',
     fin_adv: 'أقساط السلف المخصومة', fin_adv_out: 'إجمالي السلف المتبقية', fin_transport: 'بدل الانتقالات', fin_ot: 'الوقت الإضافي', fin_net: 'صافي المرتبات المستحقة', fin_emps: 'عدد الموظفين', fin_by_dept: 'حسب القسم',
@@ -349,7 +349,7 @@ const I18N = {
     notifications: 'Notifications', no_notifs: "You're all caught up",
     notif_new: '{who} submitted a new {type} request', notif_approved: 'Your {type} request was approved', notif_rejected: 'Your {type} request was declined',
     greet_m: 'Good morning, {name}', greet_a: 'Good afternoon, {name}', greet_e: 'Good evening, {name}',
-    role_Employee: 'Employee', role_Manager: 'Line manager', role_HR: 'HR',
+    role_Employee: 'Employee', role_Manager: 'Line manager', role_HR: 'HR', role_TeamLead: 'Team leader', role_SubManager: 'Sub-manager',
     att_locked: 'locked', att_locked_row: 'This month is closed; its days cannot be edited', sum_adj: 'Adjustments',
     lock_title: 'Close the month', lock_hint: 'Once a month has been paid and closed, nothing can change its days. Anything that still has to change goes in as a named adjustment with a reason, on the open month.',
     lock_closed: 'Month {m} is closed', lock_open: 'Month {m} is open for editing', lock_by: 'closed by {who} - {at}',
@@ -451,7 +451,7 @@ const I18N = {
     mail_on: 'Email on', mail_off: 'Alerts off', mail_none: 'No email',
     maillog_title: 'Email log', maillog_hint: 'The latest emails the system tried to send. Failures show the reason.', th_time: 'Time', th_to: 'To', th_subject: 'Subject',
     ml_Pending: 'Queued', ml_Sent: 'Sent', ml_Failed: 'Failed', quota_left: 'Sending quota left today: {n}', no_mail_log: 'No emails sent yet',
-    def_title: 'New employee defaults', def_desc: 'Applied to every new employee, whether you add them here or the fingerprint bridge registers them. Existing employees are not changed.', def_balance: 'Default annual leave (days)', def_shift: 'Default shift', def_perm: 'Monthly permission hours', def_perm_note: 'Monthly, company-wide, for every employee.', def_save: 'Save defaults', toast_def: 'Defaults saved',
+    def_title: 'New employee defaults', def_desc: 'Applied to every new employee, whether you add them here or the fingerprint bridge registers them. Existing employees are not changed.', def_balance: 'Default annual leave (days)', def_shift: 'Default shift', def_perm: 'Monthly permission hours', def_perm_note: 'The permission hours every employee gets each month.', def_save: 'Save defaults', toast_def: 'Defaults saved',
     dirty_msg: 'You have changes that are not saved yet. Press "Save" before closing the page.', btn_test_mail: 'Send me a test email', toast_test_ok: 'Test email sent to {email}', test_fail: "Couldn't send the email: {err}", test_need_email: 'Enter your email and save it first',
     att_sub: 'Search an employee by name or code to see attendance and pay.', f_search_emp: 'Search by name or code', ph_search_emp: 'Type an employee name or code…', f_month: 'Month', btn_upload_punch: 'Upload fingerprint file', btn_export_payroll: 'Export payroll',
     att_pick: 'Pick an employee from the search to see attendance and pay.', att_none: 'No employee with this name or code',
@@ -492,8 +492,8 @@ const I18N = {
     adv_hint: 'Your maximum advance: {max} EGP, deducted over {n} monthly installment(s). Requests left this month: {left}.', adv_hint_nolimit: 'Deducted over {n} monthly installment(s). Requests left this month: {left}.', adv_no_salary: 'No salary is recorded for you. Ask HR before requesting an advance.',
     btn_submit_Leave: 'Send leave request', btn_submit_Permission: 'Send permission request', btn_submit_Mission: 'Request mission and pin my location', btn_submit_Advance: 'Send advance request',
     err_PAST_MONTH: 'Past dates are only allowed inside the current month', err_BAD_AMOUNT: 'Enter a valid amount above zero', err_NO_LOCATION: 'We need your current location for a mission. Turn location on in the browser and try again',
-    err_SETUP_FINANCE: 'The Finance department has no manager set, so a money request cannot start. Ask HR to set the Finance department manager from the department pencil.',
-    err_SETUP_ACCOUNTING: 'The Accounting department has no manager set, so a money request cannot start. Ask HR to set the Accounting department manager from the department pencil.',
+    err_SETUP_FINANCE: 'The finance department (the one marked with the Finance permission) has no manager, so a money request cannot start. Ask HR to set that department\'s manager from the department pencil.',
+    err_SETUP_ACCOUNTING: 'The accounting department has no manager, so a money request cannot start. Ask HR to set that department\'s manager from the department pencil.',
     err_ADV_MAX: 'The amount is above the allowed advance limit', err_ADV_LIMIT: 'You reached the maximum number of advance requests this month', err_ADV_NO_SALARY: 'No salary is recorded for you',
     err_geo_denied: 'Please allow location so the mission can be recorded. Open the browser settings, allow location for this site and try again.', err_geo_unavailable: "We couldn't get your location. Make sure GPS/location is on and try again.",
     det_advance: 'Advance of {amount} EGP over {n} installment(s)',
@@ -504,12 +504,12 @@ const I18N = {
     adv_two: 'An advance is accepted when your manager and the account manager both approve it.',
     adv_wait_mgr: 'Waiting for your manager', adv_wait_acc: 'Waiting for the account manager', adv_wait_hr: 'Waiting for HR',
     st_adv_payout: 'Approved - waiting for the accountant to pay it', st_adv_paid: 'Paid',
-    adv_stage_mine: 'Your approval', adv_stage_other: 'Waiting for someone else', adv_mgr_ok: 'Manager approved',
+    loading_data: 'Loading…', db_count_all: '{n} employees, {done} of them with complete records.', db_stale: 'Could not refresh the numbers ({err}); what you see is the last load. Reload the page.', ml_retry: 'Retry failed', ml_retry_done: 'Sent {n} of {all} failed e-mail(s).', adv_stage_mine: 'Your approval', adv_stage_other: 'Waiting for someone else', adv_mgr_ok: 'Manager approved',
     payout_title: 'Payouts waiting', payout_empty: 'No payouts waiting', btn_payout_done: 'Paid out',
     pay_emp: 'Employee', pay_amount: 'Amount', pay_inst: 'Instalments',
     payout_confirm: 'Mark {name}\'s advance ({amount} EGP) as paid out?', toast_payout: 'Recorded as paid out',
     notif_payout: '{who}\'s advance is waiting to be paid out',
-    f_adv_maxmonths: 'Max months for an instalment advance', adv_flow_hint: 'An advance goes to your manager, the account manager and HR, and is accepted when both managers approve.', exp_amt: 'Transport: {amount} EGP', note_label: 'Notes: {note}', view_location: 'View location on the map',
+    f_adv_maxmonths: 'Max months for an instalment advance', adv_flow_hint: 'An advance goes finance first, then your line manager, then accounting, and is paid out after the last approval.', geo_skipped: 'Sent without a location because the browser did not allow it.', exp_amt: 'Transport: {amount} EGP', note_label: 'Notes: {note}', view_location: 'View location on the map',
     sum_transport: 'Transport allowance (+)', sum_adv: 'Advance installment deducted', sum_adv_left: 'Advance remaining', msn_title: 'Missions', col_notes: 'Notes', col_area: 'Area / project', col_amount: 'Amount', col_link: 'Location link',
     col_adv: 'Advance installment (-)', col_adv_left: 'Advance remaining', col_transport: 'Transport allowance (+)',
     adv_rules_title: 'Advance & mission rules', adv_rules_hint: 'The advance cap is taken from the salary and from a fixed amount, whichever is lower. The installment is deducted from salary automatically.', f_adv_pct: 'Max share of salary (%) — 0 = none', f_adv_max: 'Max fixed amount (EGP) — 0 = none',
@@ -530,12 +530,12 @@ const I18N = {
     dept_settings_title: 'Department settings', f_dept_features: 'Permissions', toast_dept_saved: 'Department settings saved', ph_name_en: 'English',
     f_dept_main: 'Department manager', dept_no_main: 'No manager', dept_main_chip: 'Manager: {name}',
     f_dept_subs: 'Sub-managers', f_dept_leads: 'Team leaders',
-    dept_roles_hint: 'The department manager is the department\'s first responsible. Sub-managers approve and disburse in his place, and a team leader approves his team\'s requests before the department manager.',
-    f_team_lead: 'Team leader', team_lead_none: 'No team leader', team_lead_hint: 'The team leader approves his requests first, then the department manager.',
-    req_wait_stage: 'Waiting for approval, stage {n} of {of}', trail_approved: 'Approved {at} {by}', trail_paid: 'Disbursed {at} {by}',
-    title_settings_title: 'Position settings', f_title_manager: 'Position manager', title_mgr_none: 'No manager',
-    title_mgr_chip: 'Manager: {name}', title_no_mgr: 'No manager', toast_title_saved: 'Position settings saved',
-    title_mgr_hint: 'The position manager sees everyone holding this position and approves their requests, and is the account manager for their loans when the employee has no second approver of his own. He also shows in the «Manager» list when you edit an employee.',
+    dept_roles_hint: 'The department manager answers for the department. Sub-managers and team leaders are set by the account type on each person\'s record, not here.',
+    f_team_lead: 'Team leader', team_lead_none: 'No team leader', team_lead_hint: 'The team leader approves his requests first. Only accounts typed «Team leader» are offered here.',
+    req_wait_stage: 'Waiting for approval, stage {n} of {of}', trail_approved: 'Approved {at} {by}', trail_paid: 'Disbursed {at} {by}', trail_cancelled: 'Request cancelled {at}',
+    title_settings_title: 'Position settings',
+    toast_title_saved: 'Position settings saved',
+   
     dept_fin: 'Finance', dept_fin_hint: 'A department marked "Finance" gets the Finance page in its menu.', f_dept_finance: 'This is the finance department (its members get the Finance page)', toast_dept_feat: 'Department settings saved', btn_dept_fin: 'Finance page for this department', btn_dept_db: 'Employee database for this department', dept_db: 'Database',
     fin_sub: "This period's salaries, deductions, advances and overtime in one place.", fin_total_salaries: 'Total base salaries', fin_penalties: 'Total deductions & penalties', fin_absent: 'Absence deductions', fin_late: 'Lateness deductions', fin_leave: 'Leave deductions',
     fin_adv: 'Advance installments deducted', fin_adv_out: 'Total advances outstanding', fin_transport: 'Transport allowances', fin_ot: 'Overtime', fin_net: 'Net payroll due', fin_emps: 'Employees', fin_by_dept: 'By department',
@@ -815,7 +815,13 @@ const Session = {
   patch(p) { const s = this.get(); if (s) { s.user = Object.assign(s.user, p); localStorage.setItem('jmg_session', JSON.stringify(s)); } },
   clear() { localStorage.removeItem('jmg_session'); }
 };
-const homeFor = role => (role === 'HR' ? 'hr' : role === 'Manager' ? 'manager' : 'employee');
+/* The account type is the role the whole system reads. The main manager of a department is not a type: he is the
+   person set as that department's manager. Old rows that still say «Manager» are read as a sub-manager. */
+const ALL_ROLES = ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'];
+const MGR_ROLES = ['Manager', 'SubManager', 'TeamLead'];
+const isMgrRole = r => MGR_ROLES.indexOf(r) > -1;
+const normRole = r => (r === 'Manager' ? 'SubManager' : (['Employee', 'TeamLead', 'SubManager', 'HR'].indexOf(r) > -1 ? r : 'Employee'));
+const homeFor = role => (role === 'HR' ? 'hr' : isMgrRole(role) ? 'manager' : 'employee');
 const makeErr = code => { const e = new Error(code); e.code = code; return e; };
 
 /* ------------------------------------------------ API */
@@ -948,7 +954,9 @@ function advStateText(r) {
 function reqTrail(r) {
   if (!r || !r.approvals) return '';
   const bits = [];
-  if (r.decidedAt) bits.push(t('trail_approved', { at: fmtWhen(r.decidedAt), by: r.decidedByName || '' }));
+  /* only an approved request says «اتوافق»: a cancelled or rejected one must not wear an approval line */
+  if (r.status === 'Approved' && r.decidedAt) bits.push(t('trail_approved', { at: fmtWhen(r.decidedAt), by: r.decidedByName || '' }));
+  if (r.status === 'Cancelled' && r.decidedAt) bits.push(t('trail_cancelled', { at: fmtWhen(r.decidedAt) }));
   if (r.payoutAt) bits.push(t('trail_paid', { at: fmtWhen(r.payoutAt), by: r.payoutByName || '' }));
   return bits.join(' · ');
 }
@@ -1074,8 +1082,8 @@ function logoHTML() {
 function navItems(user) {
   const role = user.role, a = [];
   if (role === 'HR') a.push(['hr', 'shield', 'nav_hr']);
-  if (role === 'Manager') a.push(['manager', 'users', 'nav_manager']);
-  if (role === 'Manager') a.push(['team', 'users', 'nav_team']);
+  if (isMgrRole(role)) a.push(['manager', 'users', 'nav_manager']);   // a team leader or a sub-manager: the account type is what carries a team
+  if (isMgrRole(role)) a.push(['team', 'users', 'nav_team']);
   a.push(['employee', 'home', 'nav_employee']);
   if (user.hasEmployee !== false) a.push(['mypay', 'wallet', 'nav_mypay']);            // an account with no employee record (the owner) has no attendance or pay to show
   if (role === 'HR') a.push(['attendance', 'clock', 'nav_attendance']);
@@ -1291,7 +1299,7 @@ function showImportResult(r) {
 
 window.App = {
   CFG, $, $$, esc, icon, t, call, cache, Session, State, boot, toast, modal, confirmDialog, errMsg, applyI18n, setBusy,
-  labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, advState, advStateText, canDecideNow, countUp, stagger, initTilt, fmtNum, fmtDur, fmtTime, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
+  ALL_ROLES, MGR_ROLES, isMgrRole, normRole, labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, advState, advStateText, canDecideNow, countUp, stagger, initTilt, fmtNum, fmtDur, fmtTime, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
   workingDays, restDays, dayName, hoursBetween, monthKey, monthsWord, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX,
   bg, watch,
   onLang: f => langListeners.push(f)

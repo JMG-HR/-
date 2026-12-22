@@ -223,8 +223,13 @@ async function submit(ty, ov) {
     p.startDate = val('qDate'); p.mission = val('qDest'); p.needsExpenses = $('#qExp', ov).checked; p.amount = p.needsExpenses ? Number(val('qAmt')) : 0;
     if (!p.startDate || !p.mission) { err.textContent = t('err_MISSING'); return false; }
     if (p.needsExpenses && !(p.amount > 0)) { err.textContent = t('err_BAD_AMOUNT'); return false; }
+    /* the pin is a nice-to-have: a mission that carries money is never blocked because the browser refused it */
     try { const pos = await getPosition(); p.lat = pos.lat; p.lng = pos.lng; }
-    catch (ge) { if (!data || !data.rules || data.rules.requireLocation !== false) { err.textContent = t(ge.code === 'denied' ? 'err_geo_denied' : 'err_geo_unavailable'); return false; } }
+    catch (ge) {
+      const required = !p.needsExpenses && (!data || !data.rules || data.rules.requireLocation !== false);
+      if (required) { err.textContent = t(ge.code === 'denied' ? 'err_geo_denied' : 'err_geo_unavailable'); return false; }
+      toast(t('geo_skipped'), 'warn');
+    }
   }
   else if (ty === 'Advance') {
     p.kind = advKindOf(ov); p.amount = Number(val('qAmt')); p.notes = val('qNotes');
@@ -250,12 +255,13 @@ async function submit(ty, ov) {
 /* ---------- boot ---------- */
 A.boot({
   page: 'employee',
-  roles: ['Employee', 'Manager', 'HR'],
+  roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   onReady(u) {
     user = u;
     $('#icoLeave').innerHTML = icon('calendar', 22); $('#icoPerm').innerHTML = icon('clock', 22);
-    const own = u.hasEmployee !== false;                                 // the hidden owner account has no employee record: no requests of his own
-    if (!own) { const b = $('#reqActions'); if (b) b.hidden = true; const rt = $('#reqTable'); if (rt) rt.hidden = true; }
+    /* The owner account keeps every page and every number; it just has no employee record, so it files no requests
+       of its own. The balances, the list and the payout card stay exactly as they are for everybody else. */
+    if (u.hasEmployee === false) { const b = $('#reqActions'); if (b) b.hidden = true; }
     paintButtons();
     $('#reqActions').addEventListener('click', e => { const b = e.target.closest('[data-req]'); if (b) openForm(b.dataset.req); });
     const pb = $('#payoutBody');

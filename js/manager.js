@@ -8,7 +8,10 @@ let user, data = null, tab = 'pending';
 
 function render() {
   if (!data) return;
-  const all = data.requests, pend = all.filter(r => r.status === 'Pending');
+  const all = data.requests;
+  /* «مستنية قرارك» is only what is actually waiting on this person: once he decides, his stage closes and the
+     request leaves his queue even while the next stage is still open. */
+  const pend = all.filter(r => r.status === 'Pending' && A.canDecideNow(r, user));
   const mk = A.monthKey();
   const okMonth = all.filter(r => r.status === 'Approved' && String(r.decidedAt || '').slice(0, 7) === mk).length;
   A.countUp($('#sPend'), pend.length); A.countUp($('#sOk'), okMonth); A.countUp($('#sTeam'), data.teamSize);
@@ -68,7 +71,7 @@ function reject(reqId) {
 
 A.boot({
   page: 'manager',
-  roles: ['Manager'],
+  roles: ['Manager', 'SubManager', 'TeamLead'],
   onReady(u) {
     user = u;
     $('#icoPend').innerHTML = icon('clock', 22); $('#icoOk').innerHTML = icon('check', 22);

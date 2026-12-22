@@ -14,15 +14,17 @@ const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" strok
 const opt = (v, l, sel) => `<option value="${esc(v)}"${sel ? ' selected' : ''}>${esc(l)}</option>`;
 const deptOpts = (sel, label) => opt('', label, !sel) + data.departments.map(d => opt(d, d, d === sel)).join('');
 // Only managers who run the chosen department (their own department or one added to "departments they manage")
-function managersFor(dept, exclude, keep, title) {
-  const tm = (data.titleManagers || {})[title || ''];
+function managersFor(dept, exclude, keep) {
+  const roles = (data.deptRoles || {})[dept || ''] || {};
+  const own = [roles.main].filter(Boolean);                                   // whoever runs that department, wherever he sits
   const pool = (data.managers || []).slice();
-  if (tm && !pool.some(m => m.id === tm)) { const u = (data.users || []).find(x => x.id === tm); if (u) pool.push(u); }   // the position's manager is always choosable
-  return pool.filter(m => m.id !== exclude && (!dept || m.id === tm || m.department === dept || (m.approvalDepts || []).indexOf(dept) > -1 || m.id === keep));
+  const add = id => { if (id && !pool.some(m => m.id === id)) { const u = (data.users || []).find(x => x.id === id); if (u) pool.push(u); } };
+  own.forEach(add);
+  return pool.filter(m => m.id !== exclude && (!dept || own.indexOf(m.id) > -1 || m.department === dept || (m.approvalDepts || []).indexOf(dept) > -1 || m.id === keep));
 }
 const leadOpts = (sel, dept, exclude) => {
-  const leads = ((data.deptRoles || {})[dept] || {}).lead || [];
-  const pool = (data.users || []).filter(u => u.status === 'Active' && (leads.indexOf(u.id) > -1 || u.id === sel) && u.id !== exclude);
+  /* a team leader is an account type in a department: that is the only place it is set */
+  const pool = (data.users || []).filter(u => u.status === 'Active' && u.id !== exclude && (u.id === sel || (u.role === 'TeamLead' && (!dept || u.department === dept))));
   return opt('', t('team_lead_none'), !sel) + pool.map(u => opt(u.id, nm(u), u.id === sel)).join('');
 };
 const mgrOpts = (sel, dept, exclude, title) => opt('', t('none_opt'), !sel) + managersFor(dept, exclude, sel, title).map(m => opt(m.id, nm(m), m.id === sel)).join('');
@@ -36,7 +38,8 @@ function fillManagers(root, p1, p2, dept, exclude, title) {
   s2.innerHTML = mgrOpts(allowed.indexOf(v2) > -1 ? v2 : '', dept, exclude, title);
   return !dept || allowed.length > 0;
 }
-const roleOpts = (sel, withAll) => (withAll ? opt('', t('flt_all_roles'), !sel) : '') + ['Employee', 'Manager', 'HR'].map(r => opt(r, t('role_' + r), r === sel)).join('');
+const ROLE_LIST = ['Employee', 'TeamLead', 'SubManager', 'HR'];
+const roleOpts = (sel, withAll) => (withAll ? opt('', t('flt_all_roles'), !sel) : '') + ROLE_LIST.map(r => opt(r, t('role_' + r), r === sel)).join('');
 const apprChecks = sel => data.departments.map(d => `<label class="check chk-sm"><input type="checkbox" value="${esc(d)}"${sel.indexOf(d) > -1 ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(d)}</span></label>`).join('');
 const checkBox = (id, label, on) => `<label class="check"><input type="checkbox" id="${id}"${on ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(label)}</span></label>`;
 function keepSel(el, html) { const v = el.value; el.innerHTML = html; if (Array.from(el.options).some(o => o.value === v)) el.value = v; }
@@ -98,10 +101,8 @@ function deptDialog(name) {
   };
   const curFeats = isNew ? [] : ((data.deptFeatures || {})[name] || []);
   const roles = isNew ? {} : ((data.deptRoles || {})[name] || {});
-  const curMain = roles.main || '', curSubs = roles.sub || [], curLeads = roles.lead || [];
-  const mgrPool = (data.users || []).filter(u => u.role === 'Manager' || u.role === 'HR' || u.id === curMain);
-  const leadPool = (data.users || []).filter(u => u.status === 'Active' && (!name || u.department === name || curLeads.indexOf(u.id) > -1));   // a team leader runs a team inside his own department
-  const tick = (id, label, on, cls) => `<label class="check chk-sm"><input type="checkbox" value="${esc(id)}"${on ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(label)}</span></label>`;
+  const curMain = roles.main || '';
+  const mgrPool = (data.users || []).filter(u => u.role === 'SubManager' || u.role === 'HR' || u.id === curMain);
   const featBox = (k, label) => `<label class="check chk-sm"><input type="checkbox" value="${k}"${curFeats.indexOf(k) > -1 ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(label)}</span></label>`;
   const m = A.modal({
     title: t(isNew ? 'dept_add_title' : 'dept_settings_title'),
@@ -114,12 +115,6 @@ function deptDialog(name) {
         </div>
         <div class="field"><label for="dpMain">${esc(t('f_dept_main'))}</label>
           <select class="input" id="dpMain">${opt('', t('dept_no_main'), !curMain)}${mgrPool.map(u => opt(u.id, nm(u) + (u.department ? ' - ' + u.department : ''), u.id === curMain)).join('')}</select>
-        </div>
-        <div class="field"><label>${esc(t('f_dept_subs'))}</label>
-          <div class="chk-grid" id="dpSubs">${mgrPool.filter(u => u.id !== curMain).map(u => tick(u.id, nm(u), curSubs.indexOf(u.id) > -1)).join('')}</div>
-        </div>
-        <div class="field"><label>${esc(t('f_dept_leads'))}</label>
-          <div class="chk-grid" id="dpLeads">${leadPool.map(u => tick(u.id, nm(u), curLeads.indexOf(u.id) > -1)).join('')}</div>
           <span class="hint">${esc(t('dept_roles_hint'))}</span>
         </div>
         <div class="field"><label>${esc(t('f_dept_features'))}</label>
@@ -134,10 +129,8 @@ function deptDialog(name) {
         const workDays = picked.length ? picked : null;
         const features = $$('#dpFeat input:checked', ov).map(i => i.value);
         const managerId = $('#dpMain', ov) ? $('#dpMain', ov).value : '';
-        const subIds = $$('#dpSubs input:checked', ov).map(i => i.value);
-        const leadIds = $$('#dpLeads input:checked', ov).map(i => i.value);
         try {
-          applyOv(await call('hrSaveDept', { old: isNew ? '' : name, name: nm2, nameEn: nmEn, features, workDays, managerId, subIds, leadIds }));
+          applyOv(await call('hrSaveDept', { old: isNew ? '' : name, name: nm2, nameEn: nmEn, features, workDays, managerId }));
           toast(t(isNew ? 'toast_dept_added' : 'toast_dept_saved'));
         } catch (ex) { toast(errMsg(ex), 'err'); return false; }
       } }
@@ -164,10 +157,8 @@ function deptListDialog() {
 
 function renderTitles() {
   const el = $('#titleList'); if (!el) return;
-  const tm = data.titleManagers || {};
   el.innerHTML = data.titles.map(d => {
-    const m = tm[d] ? (data.users || []).find(u => u.id === tm[d]) : null;
-    return `<span class="chip">${esc(d)}<span class="finlabel">${esc(m ? t('title_mgr_chip', { name: nm(m) }) : t('title_no_mgr'))}</span><button type="button" data-tren="${esc(d)}" title="${esc(t('title_settings_title'))}" aria-label="${esc(t('title_settings_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-tdel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`;
+    return `<span class="chip">${esc(d)}<button type="button" data-tren="${esc(d)}" title="${esc(t('title_settings_title'))}" aria-label="${esc(t('title_settings_title'))}">${icon('edit', 14)}</button><button type="button" class="del" data-tdel="${esc(d)}" title="${esc(t('btn_delete'))}" aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></span>`;
   }).join('');
 }
 let mailLog = null;
@@ -180,6 +171,16 @@ function renderMailLog() {
   }).join('') : `<tr><td colspan="4"><div class="empty">${esc(t('no_mail_log'))}</div></td></tr>`;
 }
 async function loadMailLog() { try { mailLog = await call('hrMailLog'); renderMailLog(); } catch (e) { /* not critical */ } }
+/* a failed e-mail is retried from here instead of staying red in the log for ever */
+async function retryFailedMail() {
+  const b = $('#mlRetry'); if (b) A.setBusy(b, true);
+  try {
+    const out = await call('hrMailRetry');
+    toast(t('ml_retry_done', { n: out.sent, all: out.requeued }));
+    loadMailLog();
+  } catch (e) { toast(errMsg(e), 'err'); }
+  finally { if (b) A.setBusy(b, false); }
+}
 
 const mgrName = id => { const x = data.users.find(u => u.id === id); return x ? nm(x) : ''; };
 function visibleUsers() {
@@ -388,12 +389,12 @@ function editEmp(u) {
     ${u.id === me.id ? '' : checkBox('eAudit', t('f_audit_access'), !!u.auditAccess)}
     ${u.id === me.id ? '' : checkBox('eArchivePerm', t('f_archive_access'), !!u.archiveAccess)}
     ${u.id === me.id ? '' : `<span class="hint">${esc(t('audit_access_hint'))}</span>`}
-    <div class="field" id="eApprWrap"${u.role === 'Manager' ? '' : ' hidden'}>
+    <div class="field" id="eApprWrap"${u.role === 'SubManager' ? '' : ' hidden'}>
       <label>${esc(t('f_approval_depts'))}</label>
       <div class="chk-grid" id="eAppr">${apprChecks(u.approvalDepts || [])}</div>
       <span class="hint">${esc(t('approval_hint'))}</span>
     </div>
-    <div class="field" id="eTeamWrap"${u.role === 'Manager' ? '' : ' hidden'}>
+    <div class="field" id="eTeamWrap"${A.isMgrRole(u.role) ? '' : ' hidden'}>
       <label>${esc(t('f_team'))}</label>
       <select class="input" id="eTeamDept">${teamDeptOpts('*')}</select>
       <div class="chk-grid" id="eTeamList" style="margin-top:8px"></div>
@@ -414,7 +415,7 @@ function editEmp(u) {
         if (!p.name) { toast(t('err_MISSING'), 'err'); return false; }
         try {
           applyOv(await call('hrUpdateUser', p));
-          if (p.role === 'Manager') {                                  // the people he picked become his team straight away
+          if (A.isMgrRole(p.role)) {                                   // the people he picked become his team straight away
             const t2 = await call('hrSetTeam', { managerId: p.newCode || p.id, codes: [...team] });
             if (t2 && (t2.added || t2.removed)) toast(t('toast_team', { add: t2.added, del: t2.removed }));
             load();                                                    // the page's copy of who reports to whom is stale now
@@ -439,7 +440,7 @@ function editEmp(u) {
   $('#eTeamDept', m.el).addEventListener('change', renderTeam);
   renderTeam();
   $('#eRole', m.el).addEventListener('change', e => {
-    const isMgr = e.target.value === 'Manager';
+    const isMgr = A.isMgrRole(e.target.value);
     $('#eApprWrap', m.el).hidden = !isMgr;
     $('#eTeamWrap', m.el).hidden = !isMgr;
   });
@@ -514,7 +515,7 @@ function addUserDialog() {
         </div>
         <span class="hint" id="aMgrHint" hidden></span>
         <label class="check" id="aDeptFinWrap" hidden><input type="checkbox" id="aDeptFin"><span class="box">${CHECK}</span><span>${esc(t('f_dept_finance'))}</span></label>
-        <div class="field"><label for="aRole">${esc(t('f_role'))}</label><select class="input" id="aRole">${['Employee', 'Manager', 'HR'].map(r => `<option value="${r}">${esc(t('role_' + r))}</option>`).join('')}</select></div>
+        <div class="field"><label for="aRole">${esc(t('f_role'))}</label><select class="input" id="aRole">${ROLE_LIST.map(r => `<option value="${r}">${esc(t('role_' + r))}</option>`).join('')}</select></div>
         <div class="field" id="aApprWrap" hidden><label>${esc(t('f_approval_depts'))}</label><div class="chk-grid" id="aAppr"></div><span class="hint">${esc(t('approval_hint'))}</span></div>
         <div class="field"><label for="aPass">${esc(t('f_temp_pass'))}</label><input class="input" id="aPass" dir="ltr" autocomplete="new-password" placeholder="${esc(t('ph_temp'))}"></div>
         <div class="err-line" id="aErr" role="alert"></div>
@@ -528,7 +529,7 @@ function addUserDialog() {
   $('#aShift', ov).innerHTML = shiftOpts(data.defaults ? data.defaults.shiftId : '');
   fillManagers(ov, '#aMgr', '#aMgr2', '', '', $('#aTitle', ov).value.trim());
   $('#aAppr', ov).innerHTML = apprChecks([]);
-  $('#aRole', ov).addEventListener('change', () => { $('#aApprWrap', ov).hidden = $('#aRole', ov).value !== 'Manager'; });
+  $('#aRole', ov).addEventListener('change', () => { const r = $('#aRole', ov).value; $('#aApprWrap', ov).hidden = r !== 'SubManager'; $('#aTeamWrap', ov).hidden = !A.isMgrRole(r); });
   const onADept = () => {
     const typed = $('#aDept', ov).value.trim();
     $('#aDeptFinWrap', ov).hidden = !typed || data.departments.some(d => d.toLowerCase() === typed.toLowerCase());
@@ -578,26 +579,20 @@ function bindDeptChips(el) {
 
 /* ---------- job titles ---------- */
 /* Adding a job title is a dialog too, opened from the button at the top of the page. */
-/* The pencil on a position opens its settings: the name, the English name, and who runs that position.
-   Everyone holding the position inherits that manager, so it is set once here instead of per employee. */
+/* The pencil on a position opens its settings: the name and the English name. A position is a name, not a
+   manager — who approves is set on the employee and on the department, one place each. */
 function titleDialog(name) {
   const isNew = !name;
-  const curMgr = isNew ? '' : ((data.titleManagers || {})[name] || '');
-  const mgrPool = (data.users || []).filter(u => u.role === 'Manager' || u.role === 'HR' || u.id === curMgr);
   A.modal({
     title: t(isNew ? 'btn_add_job' : 'title_settings_title'),
     body: `<div class="field"><label for="tName">${esc(t('f_jobtitle'))}</label><input class="input" id="tName" maxlength="40" placeholder="${esc(t('ph_title_new'))}" autocomplete="off" value="${esc(isNew ? '' : name)}"></div>
-      <div class="field"><label for="tNameEn">${esc(t('f_name_en'))}</label><input class="input" id="tNameEn" maxlength="40" dir="ltr" placeholder="${esc(t('ph_name_en'))}" autocomplete="off" value="${esc(isNew ? '' : ((data.titleEn || {})[name] || ''))}"></div>
-      <div class="field"><label for="tMgr">${esc(t('f_title_manager'))}</label>
-        <select class="input" id="tMgr">${opt('', t('title_mgr_none'), !curMgr)}${mgrPool.map(u => opt(u.id, nm(u) + (u.department ? ' - ' + u.department : ''), u.id === curMgr)).join('')}</select>
-        <span class="hint">${esc(t('title_mgr_hint'))}</span>
-      </div>`,
+      <div class="field"><label for="tNameEn">${esc(t('f_name_en'))}</label><input class="input" id="tNameEn" maxlength="40" dir="ltr" placeholder="${esc(t('ph_name_en'))}" autocomplete="off" value="${esc(isNew ? '' : ((data.titleEn || {})[name] || ''))}"></div>`,
     actions: [
       { label: t('btn_no'), cls: 'btn-soft' },
       { label: t('btn_save'), cls: 'btn-gold', onClick: async ov => {
         const nm2 = $('#tName', ov).value.trim(), nmEn = $('#tNameEn', ov).value.trim();
         if (!nm2) { toast(t('err_MISSING'), 'err'); return false; }
-        try { applyOv(await call('hrSaveTitle', { old: isNew ? '' : name, name: nm2, nameEn: nmEn, managerId: $('#tMgr', ov).value })); toast(t(isNew ? 'toast_title_added' : 'toast_title_saved')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
+        try { applyOv(await call('hrSaveTitle', { old: isNew ? '' : name, name: nm2, nameEn: nmEn })); toast(t(isNew ? 'toast_title_added' : 'toast_title_saved')); } catch (ex) { toast(errMsg(ex), 'err'); return false; }
       } }
     ]
   });
@@ -819,7 +814,7 @@ async function downloadTemplate() {
   const H = [t('col_code'), t('col_name'), t('col_title'), t('col_dept'), t('imp_col_email'), t('col_salary'), t('imp_col_balance'), t('imp_col_shift'), t('imp_col_manager'), t('imp_col_role')];
   const sh = data && data.shifts[0] ? data.shifts[0].name : '';
   const mgrName = ar ? 'أحمد حسن' : 'Ahmed Hassan';                       // code column left empty on purpose: 0001, 0002... are generated
-  const rows = [['', mgrName, ar ? 'محاسب' : 'Accountant', ar ? 'المالية' : 'Finance', 'ahmed@company.com', 9000, 21, sh, '', ar ? 'مدير' : 'Manager'],
+  const rows = [['', mgrName, ar ? 'محاسب' : 'Accountant', ar ? 'المالية' : 'Finance', 'ahmed@company.com', 9000, 21, sh, '', ar ? 'مدير فرعي' : 'SubManager'],
                 ['', ar ? 'سارة علي' : 'Sara Ali', ar ? 'مسؤول مبيعات' : 'Sales Executive', ar ? 'المبيعات' : 'Sales', '', 7000, 21, sh, mgrName, ar ? 'موظف' : 'Employee']];
   const ws = XLSX.utils.aoa_to_sheet([H, ...rows]); ws['!cols'] = [10, 24, 20, 16, 26, 10, 14, 16, 22, 26].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: ar }] };
@@ -903,6 +898,7 @@ A.boot({
   onReady(u) {
     me = u;
     initAddUser(); initDepts(); initTitles();
+    const mr = $('#mlRetry'); if (mr) mr.addEventListener('click', retryFailedMail);
     $('#exportBtn').addEventListener('click', () => { if (data) openExport(); });
     $('#importBtn').addEventListener('click', () => { if (data) openImport(); });
     $('#uBody').addEventListener('click', onUserClick);

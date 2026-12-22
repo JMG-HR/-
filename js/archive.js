@@ -186,7 +186,7 @@ async function load() {
 
 A.boot({
   page: 'archive',
-  roles: ['Employee', 'Manager', 'HR'],
+  roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   onReady(u) {
     me = u;
     if (!u.canArchive) { location.replace('./'); return; }

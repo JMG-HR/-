@@ -39,7 +39,7 @@ async function load() {
 }
 A.boot({
   page: 'team',
-  roles: ['Manager'],
+  roles: ['Manager', 'SubManager', 'TeamLead'],
   async onReady() {
     const q = $('#q');
     q.addEventListener('input', showSugg); q.addEventListener('focus', showSugg);

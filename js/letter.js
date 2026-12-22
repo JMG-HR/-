@@ -235,7 +235,7 @@ function paint() {
 
 A.boot({
   page: 'letter',
-  roles: ['Employee', 'Manager', 'HR'],
+  roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   async onReady() {
     try { D = await call('myLetter', {}); }
     catch (e) { $('#sheetWrap').innerHTML = `<p class="err-line" style="display:block">${esc(errMsg(e))}</p>`; return; }

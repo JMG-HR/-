@@ -6,11 +6,11 @@ const { $, t, call, icon, toast, errMsg, setBusy, esc } = A;
 
 A.boot({
   page: 'settings',
-  roles: ['Employee', 'Manager', 'HR'],
+  roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   async onReady(user) {
     $('#icoPw').innerHTML = icon('lock', 22);
     $('#icoMail').innerHTML = icon('bell', 22);
-    $('#mgrDesc').hidden = user.role !== 'Manager';
+    $('#mgrDesc').hidden = !A.isMgrRole(user.role);
 
     /* ----- change password ----- */
     $('#pwForm').addEventListener('submit', async e => {
