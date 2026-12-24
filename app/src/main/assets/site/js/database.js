@@ -136,6 +136,7 @@ function renderAll() {
   if (!data) return;
   renderStats(); renderList();
   $('#tplBtn').innerHTML = icon('download', 18) + esc(t('db_tpl'));
+  const rb = $('#repBtn'); if (rb) rb.innerHTML = icon('download', 18) + esc(t('db_report'));
   $('#impBtn').innerHTML = icon('upload', 18) + esc(t('db_import'));
   const r = $('#dbRoot');
   r.hidden = false;
@@ -156,8 +157,119 @@ async function load() {
   catch (e) {
     toast(errMsg(e), 'err');
     const sub = $('#dbSub');
-    if (sub) sub.textContent = t('db_stale', { err: errMsg(e) });      // the numbers on screen are the last load, and they say so
+    if (sub && !A.quieting()) sub.textContent = t('db_stale', { err: errMsg(e) });   // said on a manual reload, never by the quiet retry
   }
+}
+
+/* ---------- the Excel report ----------
+   He picks who goes in it and which columns appear, and the file comes straight out of the browser: only the
+   ticked columns, in the order below, one row per employee. Nothing is written back to the sheet. */
+const REPORT_COLS = [
+  ['code', 'db_col_code', r => r.code],
+  ['nameAr', 'db_col_name', r => (r.data && r.data.nameAr) || r.nameAr || r.name || ''],
+  ['nameEn', 'db_col_name_en', r => (r.data && r.data.nameEn) || r.nameEn || ''],
+  ['department', 'db_col_department', r => (r.data && r.data.department) || r.department || ''],
+  ['jobTitle', 'db_col_jobtitle', r => (r.data && r.data.jobTitle) || r.jobTitle || ''],
+  ['hireDate', 'db_col_hire', r => (r.data && r.data.hireDate) || ''],
+  ['email', 'db_col_email', r => (r.data && r.data.email) || ''],
+  ['mobile', 'db_col_mobile', r => (r.data && r.data.mobile) || ''],
+  ['mobile2', 'db_col_mobile2', r => (r.data && r.data.mobile2) || ''],
+  ['emergency', 'db_col_emergency', r => (r.data && r.data.emergency) || ''],
+  ['nationalId', 'db_col_nid', r => (r.data && r.data.nationalId) || ''],
+  ['idIssue', 'db_col_issue', r => (r.data && r.data.idIssue) || ''],
+  ['idExpiry', 'db_col_expiry', r => (r.data && r.data.idExpiry) || ''],
+  ['birthDate', 'db_col_birth', r => (r.data && r.data.birthDate) || ''],
+  ['address', 'db_col_address', r => (r.data && r.data.address) || ''],
+  ['address2', 'db_col_address2', r => (r.data && r.data.address2) || ''],
+  ['religion', 'db_col_religion', r => (r.data && r.data.religion) || ''],
+  ['gender', 'db_col_gender', r => (r.data && r.data.gender) || ''],
+  ['marital', 'db_col_marital', r => (r.data && r.data.marital) || ''],
+  ['qualification', 'db_col_qual', r => (r.data && r.data.qualification) || ''],
+  ['military', 'db_col_military', r => (r.data && r.data.military) || ''],
+  ['sim', 'eq_sim', r => (r.data && r.data.sim ? t('rep_yes') : '')],
+  ['laptop', 'eq_laptop', r => (r.data && r.data.laptop ? t('rep_yes') : '')],
+  ['pc', 'eq_pc', r => (r.data && r.data.pc ? t('rep_yes') : '')],
+  ['simNote', 'db_col_sim_note', r => (r.data && r.data.simNote) || ''],
+  ['laptopNote', 'db_col_laptop_note', r => (r.data && r.data.laptopNote) || ''],
+  ['pcNote', 'db_col_pc_note', r => (r.data && r.data.pcNote) || ''],
+  ['equipNotes', 'db_col_equip_notes', r => (r.data && r.data.equipNotes) || ''],
+  ['docs', 'db_col_docs', r => String(r.docs || 0)],
+  ['status', 'db_col_state', r => (r.orphan ? t('db_orphan') : t('st_' + (r.status || 'Active')))]
+];
+const REPORT_DEFAULT = ['nameAr', 'department', 'jobTitle', 'mobile', 'hireDate'];
+function reportDialog() {
+  if (!data) { toast(t('loading_data'), 'err'); return; }
+  const rows = data.rows;
+  const picked = {}; REPORT_DEFAULT.forEach(k => { picked[k] = true; });
+  const who = { mode: 'all', ids: {} };
+  const colBox = (k, on) => `<label class="check chk-sm"><input type="checkbox" value="${esc(k)}" data-col="${esc(k)}"${on ? ' checked' : ''}><span class="box">${CHECK}</span><span>${esc(t(REPORT_COLS.find(c => c[0] === k)[1]))}</span></label>`;
+  const m = A.modal({
+    title: t('db_report'),
+    body: `<div class="form">
+        <div class="field"><label>${esc(t('rep_who'))}</label>
+          <div class="tabs" id="repWho"><button type="button" class="on" data-who="all">${esc(t('rep_all'))}</button><button type="button" data-who="shown">${esc(t('rep_shown'))}</button><button type="button" data-who="pick">${esc(t('rep_pick'))}</button></div>
+        </div>
+        <div class="field" id="repPickWrap" hidden>
+          <input class="input" id="repQ" placeholder="${esc(t('rep_search'))}" autocomplete="off">
+          <div class="chk-grid" id="repPeople" style="max-height:190px;overflow:auto;margin-top:8px">
+            ${rows.map(r => `<label class="check chk-sm"><input type="checkbox" value="${esc(r.code)}" data-person><span class="box">${CHECK}</span><span>${esc(nm(r) || r.code)}</span></label>`).join('')}
+          </div>
+        </div>
+        <div class="field"><label>${esc(t('rep_cols'))}</label>
+          <div style="display:flex;gap:8px;margin-bottom:6px"><button class="btn btn-soft btn-xs" type="button" id="repAllCols">${esc(t('rep_cols_all'))}</button><button class="btn btn-soft btn-xs" type="button" id="repNoCols">${esc(t('rep_cols_none'))}</button></div>
+          <div class="chk-grid" id="repCols">${REPORT_COLS.map(c => colBox(c[0], picked[c[0]])).join('')}</div>
+        </div>
+        <div class="hint" id="repCount"></div>
+      </div>`,
+    actions: [
+      { label: t('btn_no'), cls: 'btn-soft' },
+      { label: t('rep_download'), cls: 'btn-gold', onClick: ov => downloadReport(ov, who) }
+    ]
+  });
+  m.el.querySelector('.modal').classList.add('wide');
+  const count = () => {
+    const n = who.mode === 'all' ? rows.length : who.mode === 'shown' ? visible().length : Object.keys(who.ids).length;
+    const c = $('#repCount', m.el); if (c) c.textContent = t('rep_count', { n: fmtNum(n), cols: String($$('#repCols input:checked', m.el).length) });
+  };
+  $$('#repWho button', m.el).forEach(b => b.addEventListener('click', () => {
+    who.mode = b.dataset.who;
+    $$('#repWho button', m.el).forEach(x => x.classList.toggle('on', x === b));
+    $('#repPickWrap', m.el).hidden = who.mode !== 'pick';
+    count();
+  }));
+  $('#repPeople', m.el).addEventListener('change', e => {
+    const c = e.target.closest('[data-person]'); if (!c) return;
+    if (c.checked) who.ids[c.value] = 1; else delete who.ids[c.value];
+    count();
+  });
+  $('#repQ', m.el).addEventListener('input', e => {
+    const q = e.target.value.trim().toLowerCase();
+    $$('#repPeople label', m.el).forEach(l => { l.hidden = !!q && l.textContent.toLowerCase().indexOf(q) < 0; });
+  });
+  $('#repAllCols', m.el).addEventListener('click', () => { $$('#repCols input', m.el).forEach(i => { i.checked = true; }); count(); });
+  $('#repNoCols', m.el).addEventListener('click', () => { $$('#repCols input', m.el).forEach(i => { i.checked = false; }); count(); });
+  count();
+}
+async function downloadReport(ov, who) {
+  const cols = $$('#repCols input:checked', ov).map(i => i.value);
+  if (!cols.length) { toast(t('rep_need_cols'), 'err'); return false; }
+  const all = data.rows;
+  const list = who.mode === 'all' ? all
+    : who.mode === 'shown' ? visible()
+    : all.filter(r => who.ids[r.code]);
+  if (!list.length) { toast(t('rep_need_people'), 'err'); return false; }
+  try { await A.loadXLSX(); } catch (e) { toast(errMsg(e), 'err'); return false; }
+  const order = REPORT_COLS.map(c => c[0]).filter(k => cols.indexOf(k) > -1);
+  const head = order.map(k => t(REPORT_COLS.find(c => c[0] === k)[1]));
+  const body = list.map(r => order.map(k => { const v = REPORT_COLS.find(c => c[0] === k)[2](r); return String(v == null ? '' : v); }));
+  const ws = XLSX.utils.aoa_to_sheet([head].concat(body));
+  ws['!cols'] = head.map(h => ({ wch: Math.max(12, Math.min(34, String(h).length + 6)) }));
+  const wb = XLSX.utils.book_new();
+  wb.Workbook = { Views: [{ RTL: A.State.lang === 'ar' }] };
+  XLSX.utils.book_append_sheet(wb, ws, t('rep_sheet'));
+  XLSX.writeFile(wb, t('rep_file') + ' ' + A.isoDate(new Date()) + '.xlsx');
+  try { await call('empDbExport', { rows: list.length, columns: order }); } catch (e) { /* the file is already out; the log is a bonus */ }
+  return true;
 }
 
 /* ---------- one employee's file ---------- */
@@ -561,7 +673,7 @@ A.boot({
   page: 'database',
   roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   onReady(u) {
-    if (!u.canDb) { location.replace(A.homeFor(u.role)); return; }        // HR, or a department HR gave the database to
+    if (!u.canDb) { A.refusePage(); return; }                             // HR, or a department HR gave the database to
     me = u;
     $('#dbQ').addEventListener('input', e => { f.q = e.target.value; renderList(); });
     $('#dbDept').addEventListener('change', e => { f.dept = e.target.value; renderList(); });
@@ -577,6 +689,7 @@ A.boot({
     $('#addBtn').innerHTML = icon('plus', 18) + esc(t('db_add'));
     $('#addBtn').addEventListener('click', () => openRecord(null, true));
     $('#tplBtn').addEventListener('click', downloadTemplate);
+    const rb = $('#repBtn'); if (rb) rb.addEventListener('click', reportDialog);
     $('#impBtn').addEventListener('click', openImport);
     A.onLang(() => { if (data) { renderSelects(); renderAll(); } });
     A.watch(load);

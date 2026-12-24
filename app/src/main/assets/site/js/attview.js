@@ -35,13 +35,21 @@ function summaryHTML(S) {
 function rowsHTML(rows, showOT, editable, lockedReason) {
   return rows.map((r, i) => {
     const day = new Date(r.date + 'T12:00:00').toLocaleDateString(A.locale(), { weekday: 'long' });
-    const tag = r.manual ? `<span class="badge manual" title="${esc(r.note || '')}">${esc(t('att_manual'))}</span>` : '';
+    const tag = r.cleared
+      ? `<span class="badge hr" title="${esc(t('clear_by', { who: r.clearByName || r.clearBy || '-', at: String(r.clearAt || '').slice(0, 16).replace('T', ' ') }) + (r.clearNote ? ' - ' + r.clearNote : ''))}">${esc(t('clear_badge'))}</span>`
+      : r.manual ? `<span class="badge manual" title="${esc(r.note || '')}">${esc(t('att_manual'))}</span>` : '';
     const btn = editable ? `<button type="button" class="btn btn-soft btn-xs" data-day="${esc(r.date)}">${A.icon('edit', 13)}${esc(t('att_edit'))}</button>`
       : (lockedReason ? `<span class="badge locked" title="${esc(lockedReason)}">${esc(t('att_locked'))}</span>` : '');
-    return `<tr class="${r.manual ? 'is-manual' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first ? A.fmtTime(r.first) : '-')}</td><td class="num">${esc(r.last ? A.fmtTime(r.last) : '-')}${r.autoOut ? ` <span class="badge" title="${esc(t('att_auto_out_tip') + (r.pen ? ' - ' + t('att_pen_badge', { n: fmtNum(r.pen) }) : ''))}">${esc(t('att_auto_out'))}</span>${r.pen ? `<span class="sm" style="color:var(--bad)">${esc(t('att_pen_badge', { n: fmtNum(r.pen) }))}</span>` : ''}` : ''}</td>
+    /* HR can wipe one day's lateness (and its forgotten-punch penalty) without touching the punch data */
+    const canClear = r.late > 0 || r.autoOut || r.pen > 0;
+    const clrBtn = !editable ? ''
+      : (r.cleared
+        ? `<button type="button" class="btn btn-soft btn-xs" data-clear="${esc(r.date)}" data-on="0">${A.icon('check', 13)}${esc(t('clear_undo'))}</button>`
+        : `<button type="button" class="btn btn-soft btn-xs" data-clear="${esc(r.date)}" data-on="1"${canClear ? '' : ' disabled title="' + esc(t('clear_none')) + '"'}>${A.icon('clock', 13)}${esc(t('clear_btn'))}</button>`);
+    return `<tr class="${r.manual ? 'is-manual' : ''}${r.cleared ? ' is-cleared' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first ? A.fmtTime(r.first) : '-')}</td><td class="num">${esc(r.last ? A.fmtTime(r.last) : '-')}${r.autoOut ? ` <span class="badge" title="${esc(t('att_auto_out_tip') + (r.pen ? ' - ' + t('att_pen_badge', { n: fmtNum(r.pen) }) : ''))}">${esc(t('att_auto_out'))}</span>${r.pen ? `<span class="sm" style="color:var(--bad)">${esc(t('att_pen_badge', { n: fmtNum(r.pen) }))}</span>` : ''}` : ''}</td>
       <td class="times">${esc(r.times.map(x => A.fmtTime(x)).join('  '))}</td><td class="num">${r.late ? fmtDur(r.late) : '-'}${r.permCover ? ` <span class="badge ok" title="${esc(t('att_perm_badge_tip'))}">${esc(t('att_perm_badge', { n: r.permCover }))}</span>` : ''}</td>
       <td><span class="badge d-${esc(r.status)}">${esc(t('d_' + r.status))}</span>${r.info && r.info !== 'beyond' ? `<span class="sm">${esc(r.info)}</span>` : ''}${tag}</td>
-      ${showOT ? `<td class="num">${r.ot ? fmtDur(r.ot) : '-'}</td>` : ''}<td class="num">${r.ded ? fmtNum(r.ded) : '-'}</td><td class="num">${r.amount ? money(r.amount) : '-'}</td><td class="num">${btn}</td></tr>`;
+      ${showOT ? `<td class="num">${r.ot ? fmtDur(r.ot) : '-'}</td>` : ''}<td class="num">${r.ded ? fmtNum(r.ded) : '-'}</td><td class="num">${r.amount ? money(r.amount) : '-'}</td><td class="num cells-act">${clrBtn}${btn}</td></tr>`;
   }).join('');
 }
 function missionsHTML(requests) {

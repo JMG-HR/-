@@ -127,7 +127,7 @@ A.boot({
   page: 'brand',
   roles: ['HR'],
   async onReady(u) {
-    if (!u.owner) { toast(t('brand_owner_only'), 'err'); location.replace('./'); return; }
+    if (!u.owner) { A.refusePage(); return; }
     ['Light', 'Dark', 'One'].forEach(k => {
       $('#btn' + k).innerHTML = icon('plus', 14) + esc(t('btn_upload_logo'));
       $('#del' + k).innerHTML = icon('trash', 14) + esc(t('btn_remove_logo'));

@@ -395,7 +395,7 @@ a { color: inherit; text-decoration: none; }
 }
 .segs i.left { background: linear-gradient(180deg, var(--gold-3), var(--gold-2)); }
 .segs i.pend { background: repeating-linear-gradient(135deg, var(--gold-3) 0 4px, transparent 4px 8px); box-shadow: inset 0 0 0 1px var(--gold-2); }
-.segs.in i { animation: segIn .5s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--k) * 45ms + .3s); }
+body.boot .segs.in i { animation: segIn .5s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--k) * 45ms + .3s); }
 @keyframes segIn { from { transform: scaleY(.15); opacity: 0; } }
 
 .dots { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; }
@@ -506,7 +506,7 @@ table.tbl.tbl-wide { min-width: 760px; }
 .tbl td:first-child { border-start-start-radius: var(--r-row); border-end-start-radius: var(--r-row); }
 .tbl td:last-child { border-start-end-radius: var(--r-row); border-end-end-radius: var(--r-row); }
 .tbl tr:hover td { background: var(--surface-3); }
-.tbl tbody tr { animation: rise .6s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+body.boot .tbl tbody tr { animation: rise .6s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
 .tbl .sm { display: block; font-size: 12.5px; color: var(--muted); }
 .tbl .nm { font-weight: 600; }
 .tbl .dt { min-width: 220px; }
@@ -552,7 +552,10 @@ table.tbl.tbl-wide { min-width: 760px; }
 @keyframes toastIn { from { opacity: 0; transform: translateY(18px) scale(.95); } }
 
 /* ------------------------------------------------ motion */
-.reveal { animation: rise .8s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+body.boot .reveal { animation: rise .8s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 80ms); }
+/* Rows and cards rise in on the first paint only (body.boot). A later re-render — the background sync, a filter,
+   a page change — swaps the data in place and plays nothing, because that replay is what looked like a reload. */
+.quiet-sync *, .quiet-sync *::before, .quiet-sync *::after { transition: none !important; }
 @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
 .sk { height: 18px; border-radius: 10px; background: linear-gradient(90deg, var(--surface-2), rgba(var(--gold-rgb), .22), var(--surface-2)); background-size: 220% 100%; animation: sh 1.3s linear infinite; }
 @keyframes sh { to { background-position: -220% 0; } }
@@ -947,3 +950,263 @@ tr.is-manual td { background: rgba(var(--gold-rgb), .045); }
   .balance-row .stat b { font-size: 15px; line-height: 1.2; }
   .balance-row .note { font-size: 10px; line-height: 1.55; margin-top: 8px; }
 }
+
+/* =========================================================
+   Printable pay slips (الحضور والمرتبات → قصاصات للطباعة)
+   Slip = 200 × 25 mm, 2 mm apart, 10 on an A4 page.
+   Heights are fixed: long text is shrunk by js/attendance.js
+   (fitSlips) rather than clipped. The print rules only apply
+   while body.slip-mode is on, so printing any other page is
+   unchanged.
+   ========================================================= */
+.s-ov { position: fixed; inset: 0; z-index: 250; display: flex; flex-direction: column; background: rgba(8, 6, 4, .92); }
+.s-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 12px 16px; color: #F6F0E2; }
+.s-bar h3 { margin: 0; font-size: 16px; font-weight: 800; }
+.s-bar .s-info { font-size: 12.5px; color: #B8AD95; }
+.s-bar .s-sp { flex: 1 1 auto; }
+.s-bar .s-tip { flex: 1 1 100%; order: 9; font-size: 12px; color: #8E8571; }
+.s-scroll { flex: 1 1 auto; overflow: auto; padding: 4px 16px 28px; }
+.s-zoom { width: 200mm; margin: 0 auto; }
+.s-pg { width: 200mm; min-height: 285mm; margin: 0 auto 20px; background: #fff; box-shadow: 0 22px 50px -22px rgba(0, 0, 0, .8);
+        display: flex; flex-direction: column; gap: 2mm; }
+
+.slip { width: 200mm; height: 25mm; background: #fff; border: .4mm solid #17342A; overflow: hidden; color: #14201B;
+        font-family: var(--font); display: flex; flex-direction: column; }
+.s-top { height: 3.2mm; flex: 0 0 3.2mm; background: #17342A; color: #fff; display: flex; align-items: center;
+         justify-content: space-between; padding: 0 2.4mm; font-size: 5.9pt; font-weight: 700; white-space: nowrap; }
+.s-top b { font-weight: 900; font-size: 6.3pt; }
+.s-top .s-sep { opacity: .55; margin: 0 1mm; }
+.s-top .s-tl b { color: #F2D488; font-size: 6.6pt; }
+.s-body { flex: 1 1 0; min-height: 0; display: flex; }
+.s-who { width: 58mm; flex: 0 0 58mm; min-height: 0; padding: 0 2.6mm; border-inline-end: .2mm solid #C9C2AE;
+         display: flex; flex-direction: column; justify-content: center; }
+.s-nm { font-size: 11.6pt; font-weight: 900; line-height: 1.12; white-space: nowrap; }
+.s-jb { font-size: 6.8pt; font-weight: 700; color: #3E3A2C; margin-top: .5mm; white-space: nowrap; }
+.s-pd { font-size: 5.9pt; font-weight: 600; color: #7a7361; margin-top: .4mm; white-space: nowrap; }
+.s-figs { flex: 1 1 0; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(4, 1fr); }
+.s-fig { min-height: 0; overflow: hidden; border-bottom: .15mm solid #E2DCC9; border-inline-end: .15mm solid #E2DCC9;
+         display: flex; align-items: center; justify-content: center; gap: 2mm; padding: 0 1.4mm; }
+.s-fig .lb { font-size: 6.1pt; font-weight: 700; color: #6a6350; white-space: nowrap; }
+.s-fig .vl { font-size: 8.3pt; font-weight: 800; white-space: nowrap; }
+.s-fig.z .vl { color: #C4C0B6; font-weight: 600; }
+.s-net { width: 42mm; flex: 0 0 42mm; min-height: 0; background: #FBF1D2; border-inline-start: .4mm solid #17342A;
+         display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.s-nl { font-size: 6.4pt; font-weight: 800; color: #17342A; max-width: 39mm; white-space: nowrap; }
+.s-nv { font-size: 12.4pt; font-weight: 900; color: #17342A; line-height: 1.08; white-space: nowrap; max-width: 39mm; }
+.s-nu { font-size: 5.2pt; font-weight: 700; color: #8a6d1f; }
+.s-sig { font-size: 5.2pt; font-weight: 600; color: #8a7f68; margin-top: 1.2mm; white-space: nowrap; }
+.s-sig .s-line { display: inline-block; width: 15mm; border-bottom: .18mm solid #A79C82; vertical-align: middle; margin-inline-start: 1mm; }
+
+@media print {
+  @page { size: A4; margin: 5mm; }
+  body.slip-mode { background: #fff !important; }
+  body.slip-mode #bg, body.slip-mode .app, body.slip-mode .overlay, body.slip-mode #toasts { display: none !important; }
+  body.slip-mode .s-ov { position: static; inset: auto; display: block; background: none; }
+  body.slip-mode .s-bar { display: none !important; }
+  body.slip-mode .s-scroll { overflow: visible; padding: 0; }
+  body.slip-mode .s-zoom { zoom: 1 !important; width: auto; margin: 0; }
+  body.slip-mode .s-pg { width: 200mm; min-height: 0; height: 285mm; margin: 0; box-shadow: none;
+                         break-after: page; page-break-after: always; }
+  body.slip-mode .s-pg:last-child { break-after: auto; page-break-after: auto; }
+  body.slip-mode .slip { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* =========================================================
+   HR effects (الحضور والمرتبات → إضافة مؤثرات) + the month
+   lock, which moved next to the month itself.
+   ========================================================= */
+.field-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 22px; }
+.field-head #lockMonth { flex: 0 0 auto; white-space: nowrap; padding-inline: 10px; }
+.field-head #lockMonth:disabled { opacity: .5; }
+
+.fx-form .row2 { margin-bottom: 10px; }
+.fx-hint { margin: 4px 0 14px; }
+.fx-editing { display: flex; align-items: center; gap: 10px; margin: -2px 0 10px; font-size: 13px; color: var(--gold); font-weight: 700; }
+.fx-list { border-top: 1px solid var(--line); padding-top: 12px; }
+.fx-head { display: flex; align-items: baseline; gap: 8px; font-weight: 800; font-size: 13.5px; margin-bottom: 8px; }
+.fx-head .sm { font-weight: 500; }
+.fx-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); margin-bottom: 6px; font-size: 13px; }
+.fx-row.void { opacity: .55; }
+.fx-row .fx-when { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 700; }
+.fx-row .fx-note { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.fx-row .fx-by { white-space: nowrap; }
+.fx-row .btn-icon { flex: 0 0 auto; }
+.badge.hr { background: var(--gold); color: var(--ink); font-weight: 800; letter-spacing: .02em; }
+.badge.fx-Leave { background: var(--ok-bg); color: var(--ok); }
+.badge.fx-Permission { background: var(--warn-bg); color: var(--warn); }
+.badge.fx-Mission { background: var(--surface-3); color: var(--text); }
+tr.hr-fx td:first-child { box-shadow: inset 3px 0 0 var(--gold); }
+@media (max-width: 560px) {
+  .fx-row { flex-wrap: wrap; }
+  .fx-row .fx-note { flex: 1 1 100%; order: 9; }
+}
+
+/* HR cleared a day's lateness: the row says so and the undo lives next to the edit button */
+tr.is-cleared td:first-child { box-shadow: inset 3px 0 0 var(--ok); }
+.cells-act { display: flex; gap: 6px; justify-content: flex-start; flex-wrap: wrap; }
+.cells-act .btn { white-space: nowrap; }
+
+/* =========================================================
+   قواعد العمل: one card per group of rules, same spacing,
+   aligned fields, two columns on a desktop and one on a phone.
+   ========================================================= */
+.rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+.rules-card { padding: 22px 22px 24px; }
+.rules-wide { grid-column: 1 / -1; }
+.rules-h { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.rules-h h3 { margin: 0; font-size: 16px; font-weight: 700; }
+.rules-h p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
+.rules-h p:empty { display: none; }
+.rules-ico { width: 40px; height: 40px; flex: 0 0 40px; border-radius: 13px; display: grid; place-items: center;
+             background: var(--surface-2); border: 1px solid var(--line); color: var(--gold); }
+.rules-sub { margin: 18px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 13.5px; font-weight: 800; color: var(--text); }
+.rules-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 14px; }
+.rules-fields .field-wide { grid-column: 1 / -1; }
+.rules-fields > .check { align-self: end; }
+.rules-checks { display: grid; gap: 10px; margin-top: 14px; }
+.rules-note { margin: 10px 0 0; }
+.rules-tiers { margin-top: 12px; }
+.rules-tiers:empty { margin-top: 0; }
+.rules-card .btn-xs { margin-top: 4px; }
+.rules-hol-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.rules-hol-bar .hint { margin: 0; flex: 1 1 240px; }
+.rules-hol-year { display: flex; align-items: center; gap: 8px; }
+.rules-hol-year .input { width: 110px; height: 42px; }
+.rules-foot { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); display: flex; justify-content: flex-start; }
+.rules-foot .btn { min-width: 130px; }
+.rules-save { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+              margin-top: 18px; padding: 18px 22px; border-radius: var(--r-card); background: var(--surface);
+              border: 1px solid var(--card-edge); box-shadow: var(--shadow); }
+.rules-save-txt { display: grid; gap: 3px; }
+.rules-save-txt b { font-size: 15px; }
+.rules-save .btn { min-width: 180px; }
+@media (max-width: 1000px) { .rules-grid { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .rules-card { padding: 18px 16px 20px; }
+  .rules-fields { grid-template-columns: 1fr; }
+  .rules-save { padding: 16px; }
+  .rules-save .btn { width: 100%; }
+  .tier-row .input { width: 74px; }
+  .tier-row select.input { min-width: 0; flex: 1 1 120px; }
+}
+
+/* the pairing block on the rules page */
+#fpCode { height: auto; padding: 12px 14px; line-height: 1.5; word-break: break-all; }
+#fpMeta { margin: 10px 0 12px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; word-break: break-word; direction: ltr; text-align: right; }
+.rules-fp-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.rules-fp-btns .btn { flex: 1 1 130px; }
+
+/* =========================================================
+   قواعد العمل — the finished look: one clear hierarchy inside
+   every block (title → description → fields → action), a calmer
+   card, tighter type rhythm, and save buttons that line up
+   across a row.
+   ========================================================= */
+.rules-grid { gap: 20px; }
+.rules-card {
+  display: flex; flex-direction: column; padding: 26px 26px 20px; border-radius: 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .04), rgba(255, 255, 255, 0) 40%), var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: 0 24px 48px -36px rgba(0, 0, 0, .7);
+}
+.rules-h { gap: 14px; margin-bottom: 18px; align-items: center; }
+.rules-ico { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 14px;
+             background: rgba(var(--gold-rgb), .13); border: 1px solid rgba(var(--gold-rgb), .22); color: var(--gold); }
+.rules-h h3 { font-size: 17px; font-weight: 700; letter-spacing: -.01em; line-height: 1.35; }
+.rules-h p { margin-top: 5px; font-size: 12.5px; line-height: 1.7; color: var(--muted); max-width: 48ch; }
+.rules-sub { margin: 24px 0 14px; padding-top: 18px; font-size: 12px; font-weight: 700; letter-spacing: .05em; color: var(--gold); }
+.rules-fields { gap: 16px 14px; }
+.rules-fields .field > label { font-size: 12.5px; font-weight: 600; color: var(--text); opacity: .9; }
+.rules-card .hint, .rules-note { font-size: 11.5px; line-height: 1.65; color: var(--muted); }
+.rules-card .input { height: 44px; font-size: 14px; }
+.rules-card select.input { padding-inline-end: 10px; }
+.rules-checks { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.rules-checks .check { font-size: 13px; padding: 12px 14px; line-height: 1.45; }
+.rules-foot { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
+.rules-foot .btn { min-width: 0; height: 42px; padding: 0 30px; font-size: 13.5px; }
+.tier-row { background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; }
+.rules-wide .rules-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rules-hol-bar { padding: 12px 14px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--line); }
+@media (max-width: 1000px) { .rules-wide .rules-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .rules-checks { grid-template-columns: 1fr; } }
+@media (max-width: 560px) {
+  .rules-card { padding: 20px 16px 16px; border-radius: 20px; }
+  .rules-h { gap: 12px; }
+  .rules-ico { width: 40px; height: 40px; flex-basis: 40px; border-radius: 12px; }
+  .rules-h h3 { font-size: 15.5px; }
+  .rules-wide .rules-fields { grid-template-columns: 1fr; }
+  .rules-foot .btn { width: 100%; }
+}
+/* the level row stays on one line and the cards in a row share their height, so every save button lines up */
+.rules-grid { align-items: stretch; }
+.rules-card .tier-row { display: grid; grid-template-columns: auto 72px auto auto minmax(0, 1fr) 34px; gap: 8px; align-items: center; }
+.rules-card .tier-row .input { width: 100%; }
+.rules-card .tier-row select.input { min-width: 0; width: 100%; }
+.rules-card .tier-row span { white-space: nowrap; font-size: 12.5px; }
+.rules-card .tier-row .btn-bad { width: 34px; padding: 0; justify-content: center; }
+@media (max-width: 560px) {
+  .rules-card .tier-row { grid-template-columns: auto 62px auto auto minmax(0, 1fr) 32px; gap: 5px; }
+  .rules-card .tier-row span { font-size: 11.5px; }
+}
+/* the "add Egypt's official holidays" chip was pushing past the card edge; let it wrap inside */
+.rules-hol-year { flex-wrap: wrap; min-width: 0; max-width: 100%; }
+.rules-hol-year .btn { white-space: normal; min-width: 0; flex: 1 1 auto; text-align: center; line-height: 1.35; }
+@media (max-width: 640px) {
+  .rules-hol-year { width: 100%; }
+  .rules-hol-year .input { flex: 1 1 80px; }
+  .rules-hol-year .btn { flex: 1 1 100%; }
+}
+.rules-card #holList .empty { min-height: 0; padding: 16px 10px; }
+/* the last block closes the page on its own full row, and the defaults save follows the same footer pattern as the rest */
+#fpCard { grid-column: 1 / -1; }
+#fpCard #fpCode { min-height: 96px; }
+#fpCard .rules-fp-btns { margin-top: auto; padding-top: 18px; border-top: 1px solid var(--line); }
+#fpCard .rules-fp-btns .btn { flex: 0 0 auto; min-width: 150px; height: 42px; }
+#defForm { display: flex; flex-direction: column; flex: 1 1 auto; }
+#defForm .rules-fields { flex: 0 0 auto; }
+#defForm .btn { margin-top: auto; align-self: flex-end; min-width: 0; height: 42px; padding: 0 30px; font-size: 13.5px; border-radius: 14px; }
+@media (max-width: 560px) {
+  #fpCard .rules-fp-btns .btn { flex: 1 1 100%; min-width: 0; }
+  #defForm .btn { width: 100%; }
+}
+/* =========================================================
+   Inside every block: one field grid, one baseline, and every
+   explanation on its own full-width line under the field it
+   explains. No input shares a row with a checkbox or a hint.
+   ========================================================= */
+.rules-card .rules-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 16px; align-items: stretch; }
+.rules-card.rules-wide .rules-fields { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.rules-card .rules-fields > .field { display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; min-width: 0; }
+.rules-card .rules-fields > .field > label { display: block; font-size: 12.5px; font-weight: 600; color: var(--text); opacity: .88; line-height: 1.45; }
+.rules-card .rules-fields > .field > .input { width: 100%; height: 44px; }
+.rules-card .rules-fields > .field-wide { grid-column: 1 / -1; }
+.rules-card .rules-fields > .rules-note { grid-column: 1 / -1; margin: -4px 0 0; }
+.rules-card .rules-fields > .field:only-child { max-width: 300px; }
+.rules-card .rules-note { font-size: 11.5px; line-height: 1.7; color: var(--muted); margin: 8px 0 0; }
+.rules-card .rules-fields + .rules-note { margin-top: 10px; }
+/* the level rows: two labelled fields and the delete button on one baseline */
+.rules-card .tier-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 46px; gap: 12px; align-items: stretch;
+                        padding: 12px; margin-bottom: 10px; border-radius: 16px; background: var(--surface-2); border: 1px solid var(--line); }
+.rules-card .tier-row .field { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; min-width: 0; }
+.rules-card .tier-row .field > label { font-size: 11.5px; font-weight: 600; color: var(--muted); line-height: 1.4; }
+.rules-card .tier-row .input { width: 100%; height: 42px; }
+.rules-card .tier-row .tier-del { align-self: end; width: 46px; height: 42px; padding: 0; display: grid; place-items: center; border-radius: 12px; }
+.rules-card .rules-tiers:empty { display: none; }
+/* checkboxes get their own full-width rows, never a cell next to an input */
+.rules-card .rules-checks { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 14px; }
+.rules-card .rules-checks .check { width: 100%; }
+.rules-card .btn-block { margin-top: 12px; }
+.rules-card #holForm { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.rules-card #holList { margin-top: 12px; }
+@media (max-width: 1000px) { .rules-card.rules-wide .rules-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) {
+  .rules-card .rules-fields, .rules-card.rules-wide .rules-fields { grid-template-columns: 1fr; gap: 14px; }
+  .rules-card .rules-fields > .field:only-child { max-width: none; }
+  .rules-card .tier-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; gap: 8px; padding: 10px; }
+  .rules-card .tier-row .tier-del { width: 40px; }
+}
+.rules-card #holForm .rules-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (max-width: 560px) { .rules-card #holForm .rules-fields { grid-template-columns: 1fr; } }
+/* a leftover mobile rule gave the level select a 120px flex basis, which in a column flex turned into a 120px tall box */
+.rules-card .input, .rules-card select.input, .rules-card textarea.input { flex: 0 0 auto; }
+.rules-card .tier-row .field > .input, .rules-card .tier-row .field > select.input { flex: 0 0 auto; height: 42px; width: 100%; }

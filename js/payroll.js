@@ -197,6 +197,10 @@ function egyptHolidays(year) {
 function computeMonth(o) {
   const P = o.payroll || {}, sd = P.cycleStartDay || 1, R = periodRange(o.month, sd), weekend = o.weekend || [5, 6];
   const OT = P.overtime || null, opts = o.opts || {}, showOT = OT && opts.showOvertime !== false;
+  /* A payroll setting saved before the overtime multipliers existed, or an empty box on the rules page,
+     must not turn the money into NaN: every multiplier falls back to 1. */
+  const otMult = (v, d) => { const n = Number(v); return v === undefined || v === null || v === '' || !isFinite(n) ? d : n; };
+  const mNormal = otMult(OT && OT.multNormal, 1), mHoliday = otMult(OT && OT.multHoliday, 1), mOff = otMult(OT && OT.multOff, 1);
   const hol = {}; (o.holidays || []).forEach(h => { hol[h.date] = h; });
   const ADJ = o.adjustments || [];                                   // named payroll adjustments (bonus, penalty, advance, correction)
   const MAN = o.manual || {};                                          // days HR typed in by hand: { 'YYYY-MM-DD': { in, out, status, late, note } }
@@ -243,20 +247,21 @@ function computeMonth(o) {
   eachDate(R.from, R.to, (date, dow) => {
     const off = weekend.indexOf(dow) > -1, h = hol[date], man = MAN[date] || null;
     let times = (o.punches[date] || []).slice().sort(), first = times[0] || '', last = times.length > 1 ? times[times.length - 1] : '';
-    if (man) {                                                          // a hand-typed day replaces the machine record for that date
+    const manClear = !!(man && man.clearLate);                           // HR wiped this day's lateness: keep the punches, drop the penalties
+    if (man && !manClear) {                                             // a hand-typed day replaces the machine record for that date
       times = [man.in, man.out].filter(Boolean);
       first = man.in || ''; last = man.out || '';
     }
     const autoOut = autoCloseOn && !man && times.length === 1 && toMin(times[0]) >= 240 && dayClosed(date);   // one check-in and no check-out: only once the day has closed
     if (autoOut) last = autoCloseAt;                                                      // shown as the checkout, never counted as overtime
-    const manLate = !!(man && man.late !== undefined && man.late !== null && man.late !== '');
+    const manLate = !manClear && !!(man && man.late !== undefined && man.late !== null && man.late !== '');
     let status, late = 0, cover = 0, ded = 0, info = '', ot = 0, otAmt = 0;
     /* Overtime is paid in whole hours: less than an hour is nothing, one full hour is one, two full hours are two,
        and the leftover minutes are dropped. */
     const overtimeOn = (minutes, mult) => {
       if (!showOT || minutes < 60 || minutes < (OT.minMinutes || 0)) return;
       const hours = Math.floor(minutes / 60), paid = hours * 60;
-      ot = paid; otAmt = r2(paid * minuteRate * mult);
+      ot = paid; otAmt = r2(paid * minuteRate * mult); if (!isFinite(otAmt)) otAmt = 0;
     };
     if (man && man.status === 'absent') {                               // an absence HR recorded by hand
       status = 'absent'; ded = absentD; S.absent++; S.absentDays += absentD;
@@ -266,10 +271,10 @@ function computeMonth(o) {
       S.leaveDays += ded;
     } else if (h) {
       status = 'holiday'; info = h.name || ''; S.holidays++;
-      if (times.length > 1) overtimeOn(toMin(last) - toMin(first), OT ? OT.multHoliday : 1);
+      if (times.length > 1) overtimeOn(toMin(last) - toMin(first), mHoliday);
     } else if (off) {
       status = times.length ? 'present' : 'off';
-      if (times.length > 1) overtimeOn(toMin(last) - toMin(first), OT ? OT.multOff : 1);
+      if (times.length > 1) overtimeOn(toMin(last) - toMin(first), mOff);
     } else if (mission[date]) { status = 'mission'; S.present++; info = missionInfo[date] || ''; }
     else if (times.length) {
       status = 'present'; S.present++;
@@ -283,8 +288,9 @@ function computeMonth(o) {
         if (excused) late = 0;
         cover = Math.min(late, Math.max(0, Math.round(Number(COVER[date] || 0))));   // the month's permission hours eat these minutes first
         if (cover) late = Math.max(0, late - cover);
-        if (!excused) { const t = tiers.find(x => late >= x.after); if (t) { ded = t.days; S.late++; S.lateDays += ded; } }
-        if (last && !autoOut) overtimeOn(toMin(last) - toMin(o.shift.end), OT ? OT.multNormal : 1);
+        if (manClear) late = 0;                                                          // cleared by HR: no lateness at all, whatever the punch says
+        if (!excused && !manClear) { const t = tiers.find(x => late >= x.after); if (t) { ded = t.days; S.late++; S.lateDays += ded; } }
+        if (last && !autoOut) overtimeOn(toMin(last) - toMin(o.shift.end), mNormal);
       }
     }
     else if (man && man.status === 'present') { status = 'present'; S.present++; }   // presence HR recorded without times
@@ -294,13 +300,13 @@ function computeMonth(o) {
     /* a forgotten punch costs what the rule says for this occurrence in the month: the first one may be a
        quarter day, the fifth a whole one. It is added to the same deduction column the day already has. */
     let pen = 0;
-    if (autoOut && penOn) {
+    if (autoOut && penOn && !manClear) {
       forgotN++; S.forgot++;
       const pt = penTiers.find(x => forgotN >= x.after);
       if (pt && pt.days > 0) { pen = pt.days; ded += pen; S.forgotDays += pen; }
     }
     S.deductDays += ded; S.overtimeMin += ot; S.overtimeAmount += otAmt; S.lateMin += late; S.permCoverMin += cover;
-    rows.push({ date, dow, status, first, last, times, late, autoOut, pen: r2(pen), forgotN, permCover: cover, ded: r2(ded), amount: r2(ded * rate), info, ot, otAmount: otAmt, manual: !!man, note: man ? (man.note || '') : '' });
+    rows.push({ date, dow, status, first, last, times, late, autoOut, pen: r2(pen), forgotN, permCover: cover, ded: r2(ded), amount: r2(ded * rate), info, ot, otAmount: otAmt, manual: !!man && !manClear, note: man ? (man.note || '') : '', cleared: manClear, clearBy: manClear ? (man.by || '') : '', clearByName: manClear ? (man.byName || man.by || '') : '', clearAt: manClear ? (man.at || '') : '', clearNote: manClear ? (man.note || '') : '' });
   });
   S.deductDays = r2(S.deductDays); S.lateDays = r2(S.lateDays); S.leaveDays = r2(S.leaveDays); S.absentDays = r2(S.absentDays);
   S.absentAmount = r2(S.absentDays * rate); S.lateAmount = r2(S.lateDays * rate); S.leaveAmount = r2(S.leaveDays * rate);
@@ -319,6 +325,7 @@ function computeMonth(o) {
   S.adjTotal = r2(adjBonus + adjCorrection - adjPenalty - adjAdvance);
   S.adjCount = ADJ.length; S.adjList = ADJ; S.locked = !!o.locked;
   S.net = r2(Math.max(0, salary - S.deductAmount - S.advanceDed - adjPenalty - adjAdvance + adjBonus + adjCorrection) + S.transport + S.overtimeEff);
+  if (!isFinite(S.net)) S.net = 0;                                                          // never let a broken setting reach the sheet as NaN
   S.showOvertime = !!showOT; S.range = { from: R.from, to: R.to };
   return { rows, summary: S };
 }

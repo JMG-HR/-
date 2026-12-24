@@ -128,7 +128,7 @@ A.boot({
   roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   onReady(u) {
     canExport = u.role === 'HR' || !!u.canFinance;
-    if (!canExport) { location.replace('./'); return; }
+    if (!canExport) { A.refusePage(); return; }
     $('#roNote').hidden = true;                                       // nobody who can open this page is read-only any more
     const sc = document.createElement('script'); sc.src = 'js/vendor/xlsx.full.min.js'; document.head.appendChild(sc);
     $('#finExport').hidden = true; $('#finExport').addEventListener('click', exportSummary);   // shown by render() once there is something to export

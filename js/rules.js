@@ -11,6 +11,27 @@ const V = window.AttView;
 const opt = (v, l, s) => `<option value="${esc(v)}"${s ? ' selected' : ''}>${esc(l)}</option>`;
 let meta = null;
 
+/* Defaults for a new employee: what a person gets the moment he is created, kept with the other rules. */
+function initDefaults() {
+  if ($('#icoDef')) $('#icoDef').innerHTML = icon('sliders', 22);
+  const err = $('#defErr'), btn = $('#defBtn');
+  const paint = d => {
+    $('#defBal').value = d.defaults.annualBalance;
+    $('#defShift').innerHTML = d.shifts.map(s => `<option value="${esc(s.id)}"${s.id === d.defaults.shiftId ? ' selected' : ''}>${esc(s.name)} (${esc(A.fmtTime(s.start))} - ${esc(A.fmtTime(s.end))})</option>`).join('');
+    $('#defPerm').value = d.permHours;
+  };
+  call('hrDefaults').then(paint).catch(ex => toast(errMsg(ex), 'err'));
+  $('#defForm').addEventListener('submit', async e => {
+    e.preventDefault(); err.textContent = '';
+    setBusy(btn, true);
+    try {
+      paint(await call('hrSaveDefaults', { annualBalance: Number($('#defBal').value), shiftId: $('#defShift').value, permHours: Number($('#defPerm').value) }));
+      toast(t('toast_def'));
+    } catch (ex) { err.textContent = errMsg(ex); }
+    setBusy(btn, false);
+  });
+}
+
 async function loadMeta() {
   try {
     meta = await call('hrAttendanceData', { metaOnly: true });
@@ -24,16 +45,18 @@ function renderStatic() {
 const DED = [[0.25, 'ded_025'], [0.5, 'ded_05'], [0.75, 'ded_075'], [1, 'ded_1'], [1.5, 'ded_15'], [2, 'ded_2']];
 function tierRow(tr) {
   const sel2 = DED.some(d => d[0] === tr.days) ? DED : DED.concat([[tr.days, 'ded_1']]);
-  return `<div class="tier-row"><span>${esc(t('tier_after'))}</span><input class="input" type="number" min="1" max="1440" value="${esc(tr.after)}" data-after aria-label="${esc(t('tier_min'))}"><span>${esc(t('tier_min'))}</span><span>${esc(t('tier_deduct'))}</span>
-    <select class="input" data-days>${sel2.map(d => opt(d[0], DED.some(x => x[0] === d[0]) ? t(d[1]) : `${d[0]} ${t('u_days')}`, d[0] === tr.days)).join('')}</select>
-    <button class="btn btn-bad btn-xs" type="button" data-rm aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></div>`;
+  return `<div class="tier-row">
+    <div class="field"><label>${esc(t('tier_after_l'))}</label><input class="input" type="number" min="1" max="1440" value="${esc(tr.after)}" data-after aria-label="${esc(t('tier_after_l'))}"></div>
+    <div class="field"><label>${esc(t('tier_deduct_l'))}</label><select class="input" data-days>${sel2.map(d => opt(d[0], DED.some(x => x[0] === d[0]) ? t(d[1]) : `${d[0]} ${t('u_days')}`, d[0] === tr.days)).join('')}</select></div>
+    <button class="btn btn-bad tier-del" type="button" data-rm aria-label="${esc(t('btn_delete'))}">${icon('trash', 15)}</button></div>`;
 }
 const PEN_DED = [[0.25, 'ded_025'], [0.5, 'ded_05'], [0.75, 'ded_075'], [1, 'ded_1'], [1.5, 'ded_15'], [2, 'ded_2']];
 function penRow(tr) {
   const sel2 = PEN_DED.some(d => d[0] === tr.days) ? PEN_DED : PEN_DED.concat([[tr.days, 'ded_1']]);
-  return `<div class="tier-row"><span>${esc(t('pen_after'))}</span><input class="input" type="number" min="1" max="31" value="${esc(tr.after)}" data-pafter aria-label="${esc(t('pen_after'))}"><span>${esc(t('pen_times'))}</span><span>${esc(t('tier_deduct'))}</span>
-    <select class="input" data-pdays>${sel2.map(d => opt(d[0], PEN_DED.some(x => x[0] === d[0]) ? t(d[1]) : `${d[0]} ${t('u_days')}`, d[0] === tr.days)).join('')}</select>
-    <button class="btn btn-bad btn-xs" type="button" data-prm aria-label="${esc(t('btn_delete'))}">${icon('trash', 14)}</button></div>`;
+  return `<div class="tier-row">
+    <div class="field"><label>${esc(t('pen_after_l'))}</label><input class="input" type="number" min="1" max="31" value="${esc(tr.after)}" data-pafter aria-label="${esc(t('pen_after_l'))}"></div>
+    <div class="field"><label>${esc(t('tier_deduct_l'))}</label><select class="input" data-pdays>${sel2.map(d => opt(d[0], PEN_DED.some(x => x[0] === d[0]) ? t(d[1]) : `${d[0]} ${t('u_days')}`, d[0] === tr.days)).join('')}</select></div>
+    <button class="btn btn-bad tier-del" type="button" data-prm aria-label="${esc(t('btn_delete'))}">${icon('trash', 15)}</button></div>`;
 }
 function collectPen() {
   return $$('#aoPenTiers .tier-row').map(r => ({ after: Math.round(Number($('[data-pafter]', r).value) || 0), days: Number($('[data-pdays]', r).value) }));
@@ -72,20 +95,73 @@ function initRules() {
     const rows = $$('#tiers .tier-row'), i = rows.indexOf(b.closest('.tier-row'));
     const cur = collectTiers(); cur.splice(i, 1); meta.payroll.lateTiers = cur; renderRules();
   });
-  $('#saveRules').addEventListener('click', async e => {
-    const btn = e.currentTarget; setBusy(btn, true);
-    try {
-      const d = await call('hrSaveSettings', { payroll: { lateTiers: collectTiers(), dayBasis: $('#basis').value, deductApprovedLeave: $('#dedLeave').checked, requireLocation: $('#reqLoc').checked, cycleStartDay: Number($('#cycleDay').value) || 1, graceFrom: ($('#graceFrom') ? $('#graceFrom').value : ''), absentNoExcuseDays: Number($('#absDays').value), leaveBeyondBalanceDays: Number($('#beyondDays').value), allowBeyondBalance: $('#allowBeyond').checked,
-        overtime: { minMinutes: Number($('#otMin').value) || 0, multNormal: Number($('#otNormal').value), multOff: Number($('#otOff').value), multHoliday: Number($('#otHol').value), includeInPayroll: $('#otInclude').checked, offsetLate: $('#otOffset').checked },
-        autoOut: { on: $('#aoOn').checked, time: $('#aoTime').value || '00:00', penalty: { on: $('#aoPenOn').checked, tiers: collectPen() } },
-        advance: { maxPercent: Number($('#advPct').value) || 0, maxAmount: Number($('#advMax').value) || 0, perMonth: Number($('#advPer').value) || 1, installments: Number($('#advInst').value) || 1, maxMonths: Number($('#advMonths') ? $('#advMonths').value : 12) || 12 } } });
-      const periodChanged = meta.payroll.cycleStartDay !== d.payroll.cycleStartDay;
-      meta.payroll = d.payroll; renderRules(); toast(t('toast_rules'));
-      if (periodChanged) await loadMeta(true);
-      
-    } catch (ex) { toast(errMsg(ex), 'err'); }
-    setBusy(btn, false);
+  /* Each block saves its own fields and nothing else: the server folds the slice into what is stored (merge),
+     so saving overtime can never rewrite the lateness levels, the leave rules or the advance limits. */
+  $$('[data-save]').forEach(b => b.addEventListener('click', () => saveBlock(b.dataset.save, b)));
+}
+const BLOCK_FIELDS = {
+  ded: () => ({ lateTiers: collectTiers(), dayBasis: $('#basis').value, cycleStartDay: Number($('#cycleDay').value) || 1, graceFrom: ($('#graceFrom') ? $('#graceFrom').value : '') }),
+  auto: () => ({ autoOut: { on: $('#aoOn').checked, time: $('#aoTime').value || '00:00', penalty: { on: $('#aoPenOn').checked, tiers: collectPen() } } }),
+  leave: () => ({ deductApprovedLeave: $('#dedLeave').checked, requireLocation: $('#reqLoc').checked, absentNoExcuseDays: Number($('#absDays').value), leaveBeyondBalanceDays: Number($('#beyondDays').value), allowBeyondBalance: $('#allowBeyond').checked }),
+  adv: () => ({ advance: { maxPercent: Number($('#advPct').value) || 0, maxAmount: Number($('#advMax').value) || 0, perMonth: Number($('#advPer').value) || 1, installments: Number($('#advInst').value) || 1, maxMonths: Number($('#advMonths') ? $('#advMonths').value : 12) || 12 } }),
+  ot: () => ({ overtime: { minMinutes: Number($('#otMin').value) || 0, multNormal: Number($('#otNormal').value), multOff: Number($('#otOff').value), multHoliday: Number($('#otHol').value), includeInPayroll: $('#otInclude').checked, offsetLate: $('#otOffset').checked } })
+};
+const BLOCK_TITLE = { ded: 'rules_title', auto: 'autoclose_title', leave: 'abs_title', adv: 'adv_rules_title', ot: 'ot_title' };
+async function saveBlock(key, btn) {
+  const fields = BLOCK_FIELDS[key];
+  if (!fields) return;
+  setBusy(btn, true);
+  try {
+    const d = await call('hrSaveSettings', { payroll: fields(), merge: true });
+    const periodChanged = meta.payroll.cycleStartDay !== d.payroll.cycleStartDay;
+    meta.payroll = d.payroll; renderRules();
+    toast(t('saved_block', { b: t(BLOCK_TITLE[key]) }));
+    if (key === 'ded' && periodChanged) await loadMeta(true);
+  } catch (ex) { toast(errMsg(ex), 'err'); }
+  setBusy(btn, false);
+}
+
+/* ---------- fingerprint bridge pairing (HR, or a department that was given the fingerprint permission) ----------
+   Moved here from the personal settings page, with the same permission check and the same behaviour. */
+function initFingerprint(user) {
+  if (!(user.canFingerprint || user.role === 'HR')) return false;
+  const card = $('#fpCard');
+  if (!card) return false;
+  card.hidden = false;
+  if ($('#icoFp')) $('#icoFp').innerHTML = icon('key', 20);
+  let fp = null;
+  const paintFp = data => {
+    fp = data;
+    $('#fpCode').value = data.code || '';
+    $('#fpMeta').textContent = t('fp_meta', { site: data.site || '' }) + ' · ' + (data.url || '');
+  };
+  const loadFp = async rotate => {
+    try { paintFp(await call(rotate ? 'pushLinkRotate' : 'pushLink')); }
+    catch (ex) { toast(errMsg(ex), 'err'); }
+  };
+  loadFp(false);
+  $('#fpCopy').addEventListener('click', async () => {
+    const code = ($('#fpCode').value || '').trim();
+    if (!code) return;
+    try { await navigator.clipboard.writeText(code); toast(t('fp_copied')); }
+    catch (e) { $('#fpCode').select(); document.execCommand('copy'); toast(t('fp_copied')); }
   });
+  $('#fpFile').addEventListener('click', () => {
+    if (!fp) return;
+    const payload = JSON.stringify({ v: 1, site: fp.site, url: fp.url, token: fp.token }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'jmg-link-' + String(fp.site || 'site').replace(/[^\w\u0600-\u06FF-]+/g, '_') + '.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  });
+  $('#fpNew').addEventListener('click', async () => {
+    if (!confirm(t('fp_new') + '?')) return;
+    await loadFp(true);
+    toast(t('fp_new_ok'));
+  });
+  return true;
 }
 
 /* ---------- official holidays ---------- */
@@ -157,8 +233,17 @@ function initShifts() {
 A.boot({
   page: 'rules',
   roles: ['HR'],
+  allow: u => !!u.canFingerprint,                 // a department with the fingerprint permission reaches the pairing block only
   onReady() {
-    initRules(); initPen(); initShifts(); initHolidays();
+    $$('[data-ico]').forEach(el => { if (!el.firstChild) el.innerHTML = icon(el.dataset.ico, 20); });
+    const user = (A.Session.get() || {}).user || {};
+    initFingerprint(user);
+    if (user.role !== 'HR') {                     // not HR: the pairing block is the only thing on this page for him
+      $$('.rules-card').forEach(c => { if (c.id !== 'fpCard') c.hidden = true; });
+      $$('[data-save]').forEach(e => { e.hidden = true; });
+      return;
+    }
+    initRules(); initPen(); initShifts(); initHolidays(); initDefaults();
     renderStatic();
     A.onLang(() => { if (meta) renderStatic(); });
     loadMeta();

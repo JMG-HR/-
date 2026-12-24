@@ -1,7 +1,7 @@
 /* JMG HR Portal — attendance.js */
 (function () {
 'use strict';
-const A = App, PR = window.Payroll;
+const A = App, PR = window.Payroll, XW = window.XlsxWrite;
 const { $, $$, esc, t, call, icon, toast, errMsg, setBusy, fmtNum, fmtDur } = A;
 const nm = A.nm;
 
@@ -87,6 +87,7 @@ function renderEmployee() {
   const lk = lockedNow();
   $('#dayBody').innerHTML = V.rowsHTML(view.rows, true, !lk, lk ? t('att_locked_row') : '');   // no edit buttons on a closed month
   $('#msnBody').innerHTML = V.missionsHTML(missions);
+  markFxDays();
   renderLockBar(); renderAdj();
 }
 
@@ -97,13 +98,23 @@ function renderLockBar() {
   const bar = $('#lockBar'); if (!bar) return;
   const l = lockOf(), closed = lockedNow();
   bar.className = 'lock-bar' + (closed ? ' closed' : '');
-  bar.innerHTML = `<div class="lock-state">${A.icon(closed ? 'lock' : 'edit', 16)}<b>${esc(t(closed ? 'lock_closed' : 'lock_open', { m: month || '' }))}</b>
+  bar.innerHTML = `<div class="lock-state">${A.icon(closed ? 'lock' : 'edit', 16)}<b>${esc(t(closed ? 'lock_closed' : 'lock_open', { m: month ? slipMonth(month) : '' }))}</b>
       ${l && l.at ? `<span class="sm">${esc(t('lock_by', { who: l.by || '-', at: String(l.at).slice(0, 16).replace('T', ' ') }))}</span>` : ''}</div>
-    <button type="button" class="btn ${closed ? 'btn-soft' : 'btn-gold'} btn-xs" id="lockBtn">${esc(t(closed ? 'lock_reopen_btn' : 'lock_close_btn'))}</button>`;
+    <button type="button" class="btn btn-gold btn-xs" id="fxBtn">${A.icon('plus', 14)}${esc(t('fx_btn'))}</button>`;
+  renderLockBtn();
+}
+/* The month lock is a real feature, it just moved: it is now the small button beside the month itself. */
+function renderLockBtn() {
+  const b = $('#lockMonth'); if (!b) return;
+  const closed = lockedNow();
+  b.className = 'btn btn-soft btn-xs';
+  b.innerHTML = A.icon(closed ? 'lock' : 'edit', 13) + esc(t(closed ? 'lock_short_open' : 'lock_short_close'));
+  b.title = t(closed ? 'lock_confirm_open' : 'lock_confirm_close', { m: month ? slipMonth(month) : '' });
+  b.disabled = !month;
 }
 async function setLock(state) {
   const closed = state === 'closed';
-  const ok = await A.confirmDialog(t(closed ? 'lock_confirm_close' : 'lock_confirm_open', { m: month || '' }), { danger: closed });
+  const ok = await A.confirmDialog(t(closed ? 'lock_confirm_close' : 'lock_confirm_open', { m: month ? slipMonth(month) : '' }), { danger: closed });
   if (!ok) return;
   try { const d = await call('payLock', { period: month, state: state }); locks = d.locks || locks; toast(t(closed ? 'lock_done_closed' : 'lock_done_open')); }
   catch (ex) { toast(errMsg(ex), 'err'); return; }
@@ -302,7 +313,7 @@ async function openPayroll() {
       <div class="row2" id="pRange"><div class="field"><label for="pFrom">${esc(t('pay_from'))}</label><input class="input" type="month" id="pFrom" value="${month}"></div>
       <div class="field"><label for="pTo">${esc(t('pay_to'))}</label><input class="input" type="month" id="pTo" value="${month}"></div></div>
       </div>`,
-    actions: [{ label: t('btn_no'), cls: 'btn-soft' }, { label: t('btn_download'), cls: 'btn-gold', onClick: ov => exportPayroll(ov) }]
+    actions: [{ label: t('btn_no'), cls: 'btn-soft' }, { label: t('btn_print_slips'), cls: 'btn-white', onClick: ov => printSlips(ov) }, { label: t('btn_download'), cls: 'btn-gold', onClick: ov => exportPayroll(ov) }]
   });
   $$('#pMode button', m.el).forEach(b => b.addEventListener('click', () => {
     $$('#pMode button', m.el).forEach(x => x.classList.toggle('on', x === b));
@@ -314,18 +325,16 @@ function monthsBetween(a, b) {
   while (y < y2 || (y === y2 && m <= m2)) { out.push(`${y}-${String(m).padStart(2, '0')}`); m++; if (m > 12) { m = 1; y++; } }
   return out;
 }
-async function exportPayroll(ov) {
-  const emp = $('#pEmp', ov).value, dept = $('#pDept', ov).value, all = $('#pMode .on', ov).dataset.m === 'all';
+/* One data path for the Excel export and for the printed slips, so the paper and the file can never disagree.
+   Returns the filtered employees, the months in scope and, per month, the computed row of every employee. */
+async function payrollData(emp, dept, from, to, all) {
   const OT = meta.payroll.overtime || {};                       // the two switches live on the rules page
   const incOT = OT.includeInPayroll !== false, offLate = !!OT.offsetLate;
-  let from = $('#pFrom', ov).value, to = $('#pTo', ov).value;
-  if (!all && (!from || !to || from > to)) { toast(t('err_BAD_RANGE'), 'err'); return false; }
   const sd = meta.payroll.cycleStartDay, cur = meta.currentPeriod;
   const R1 = all ? '2000-01-01' : PR.periodRange(from, sd).from, R2 = all ? today() : PR.periodRange(to, sd).to;
-  let d;
-  try { d = await call('hrAttendanceData', { from: R1, to: R2 }); } catch (e) { toast(errMsg(e), 'err'); return false; }
+  const d = await call('hrAttendanceData', { from: R1, to: R2 });
   const users = d.users.filter(u => (!emp || u.id === emp) && (!dept || u.department === dept));
-  if (!users.length) { toast(t('pay_empty'), 'err'); return false; }
+  if (!users.length) return null;
   let months;
   if (all) {
     const seen = d.punches.map(p => PR.periodKey(p.date, sd)).concat(d.requests.map(r => PR.periodKey(r.startDate, sd))).sort();
@@ -334,38 +343,485 @@ async function exportPayroll(ov) {
   const shiftOf = u => d.shifts.find(s => s.id === u.shiftId) || d.shifts[0] || null;
   const pm = {}; users.forEach(u => { pm[u.id] = punchMap(d.punches, u.id); });
   const hols = (d.holidays || []).map(h => ({ date: h.date, name: V.holName(h) }));
-  const H = {
-    sum: [t('col_code'), t('col_name'), t('col_dept'), t('col_title'), t('col_salary'), t('col_rate'), t('col_present'), t('col_absent'), t('sum_holidays'), t('col_leave'), t('col_late_n'), t('col_ded_days'), t('col_absent_amt'), t('col_late_amt'), t('col_leave_amt'), t('col_ded_amt'), t('col_adv'), t('col_adv_left'), t('col_transport'), t('col_ot_min'), t('col_ot_dur'), t('col_ot_amt'), t('col_net')],
-    det: [t('th_date'), t('th_day'), t('col_code'), t('col_name'), t('col_status'), t('col_first'), t('col_last'), t('col_punches'), t('col_late_min'), t('col_late_dur'), t('col_ot_min'), t('col_ot_dur'), t('th_ded_days'), t('th_ded_amt'), t('col_area'), t('col_link')]
-  };
-  const wb = XLSX.utils.book_new();
-  wb.Workbook = { Views: [{ RTL: A.State.lang === 'ar' }] };
-  let any = false;
-  months.forEach(mo => {
-    const sumRows = [], detRows = [], tot = { salary: 0, days: 0, aa: 0, la: 0, lv: 0, amt: 0, net: 0, adv: 0, advLeft: 0, tr: 0, otm: 0, ot: 0 };
+  const perMonth = months.map(mo => {
+    const range = PR.periodRange(mo, sd), list = [];
     users.forEach(u => {
-      const r = PR.computeMonth({ user: u, month: mo, punches: pm[u.id], manual: V.manualMap(d.manual), requests: reqsOf(d.requests, u.id), advances: reqsOf(d.advances || [], u.id), shift: shiftOf(u), payroll: d.payroll, holidays: hols,
+      const adjOf = (d.adjustments || []).filter(a => PR.codeKey(a.code) === PR.codeKey(u.id) && a.period === mo);   // HR settlements count in the pay, as on the employee's page
+      const r = PR.computeMonth({ user: u, month: mo, punches: pm[u.id], manual: V.manualMap(d.manual), requests: reqsOf(d.requests, u.id), advances: reqsOf(d.advances || [], u.id), adjustments: adjOf, shift: shiftOf(u), payroll: d.payroll, holidays: hols,
         weekend: A.restDays(d.deptRest, u.department), today: today(), opts: { showOvertime: true, includeOvertime: incOT, offsetLate: offLate } });
       const S = r.summary;
       if (!S.hasData && !S.leaveDays && !S.salary && !S.advanceDed && !S.transport) return;
-      any = true;
-      sumRows.push([u.id, nm(u), u.department, u.jobTitle, S.salary, S.rate, S.present, S.absent, S.holidays, S.leaveDays, S.late, S.deductDays, S.absentAmount, S.lateEff, S.leaveAmount, S.deductAmount, S.advanceDed, S.advanceLeft, S.transport, S.overtimeMin, fmtDur(S.overtimeMin), S.overtimeEff, S.net]);
-      tot.salary += S.salary; tot.days += S.deductDays; tot.aa += S.absentAmount; tot.la += S.lateEff; tot.lv += S.leaveAmount; tot.amt += S.deductAmount; tot.net += S.net; tot.adv += S.advanceDed; tot.advLeft += S.advanceLeft; tot.tr += S.transport; tot.otm += S.overtimeMin; tot.ot += S.overtimeEff;
+      list.push({ u, S, r });
+    });
+    return { mo, range, list };
+  });
+  return { d, users, months, perMonth };
+}
+async function exportPayroll(ov) {
+  const emp = $('#pEmp', ov).value, dept = $('#pDept', ov).value, all = $('#pMode .on', ov).dataset.m === 'all';
+  const from = $('#pFrom', ov).value, to = $('#pTo', ov).value;
+  if (!all && (!from || !to || from > to)) { toast(t('err_BAD_RANGE'), 'err'); return false; }
+  let D;
+  try { D = await payrollData(emp, dept, from, to, all); } catch (e) { toast(errMsg(e), 'err'); return false; }
+  if (!D) { toast(t('pay_empty'), 'err'); return false; }
+  const { d, users, months, perMonth } = D;
+  /* days that came from an HR effect, so the daily sheet says so instead of looking like a request the employee filed */
+  const fxDays = {}, clearDays = {};
+  (d.manual || []).filter(m => m.clearLate).forEach(m => { clearDays[PR.codeKey(m.code) + '|' + m.date] = 1; });
+  (d.requests || []).filter(r => /^HE\d+$/.test(String(r.reqId || ''))).forEach(r => {
+    const a = r.startDate, b = r.endDate || r.startDate;
+    for (let dt = new Date(a + 'T12:00:00'); ; dt.setDate(dt.getDate() + 1)) {
+      const k = A.isoDate(dt);
+      fxDays[PR.codeKey(r.userId) + '|' + k] = 1;
+      if (k >= b) break;
+    }
+  });
+  /* The file is a report, not a dump: a title band, then a section per department, a sub-section per job title
+     inside it, a subtotal for each department and one grand total at the end. The daily rows keep their own sheet. */
+  const H = {
+    sum: [t('col_code'), t('col_name'), t('col_title'), t('col_salary'), t('col_present'), t('col_absent'), t('col_leave'), t('col_late_n'), t('col_late_amt'), t('col_ded_days'), t('col_ded_amt'), t('col_adv'), t('col_adv_left'), t('col_transport'), t('col_adj'), t('col_ot_dur'), t('col_net')],
+    det: [t('th_date'), t('th_day'), t('col_code'), t('col_name'), t('col_status'), t('col_first'), t('col_last'), t('col_punches'), t('col_late_min'), t('col_late_dur'), t('col_ot_min'), t('col_ot_dur'), t('th_ded_days'), t('th_ded_amt'), t('col_area'), t('col_link')]
+  };
+  const W = { sum: [9, 26, 18, 12, 10, 10, 10, 9, 12, 11, 12, 12, 13, 12, 12, 12, 13], det: [12, 12, 9, 24, 15, 10, 10, 24, 12, 13, 12, 13, 11, 11, 24, 38] };
+  const NC = H.sum.length;
+  /* Figures stay numbers, so the totals still add up, and they carry the Arabic-Egypt number format:
+     thousand separators and Arabic-Indic digits. Any figure written inside text is converted the same
+     way, so one sheet never mixes ١٢ and 12. The file is written by js/xlsxwrite.js, because the
+     bundled SheetJS build cannot write borders or fills and the report has to be a real table. */
+  const arD = v => A.State.lang === 'ar' ? String(v).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(v);
+  const dur = m => arD(fmtDur(m));
+  const SUMF = { 3: 'money', 4: 'count', 5: 'count', 6: 'count', 7: 'count', 8: 'money', 9: 'count', 10: 'money', 11: 'money', 12: 'money', 13: 'money', 14: 'signed', 16: 'money' };
+  const DETF = { 8: 'count', 10: 'count', 12: 'count', 13: 'money' };
+  const FMT = { money: 164, count: 165, signed: 166 };                                  // a negative settlement prints in red
+  const brand = (A.Brand.get() || {}).name || 'JMG';
+  const by = (A.Session.get() && (A.Session.get().user.name || A.Session.get().user.id)) || '';
+  const sheets = [];
+  let any = false;
+
+  perMonth.forEach(({ mo, range, list }) => {
+    const detRows = [];
+    const rows = [], merges = [], kinds = [], blocks = [];
+    let heights = [];
+    const tot = { salary: 0, days: 0, aa: 0, la: 0, lv: 0, amt: 0, net: 0, adv: 0, advLeft: 0, tr: 0, adj: 0, otm: 0, ot: 0 };
+    if (!list.length) return;
+    any = true;
+    list.forEach(({ u, S, r }) => {
+      tot.salary += S.salary; tot.days += S.deductDays; tot.aa += S.absentAmount; tot.la += S.lateEff; tot.lv += S.leaveAmount; tot.amt += S.deductAmount; tot.net += S.net; tot.adv += S.advanceDed; tot.advLeft += S.advanceLeft; tot.tr += S.transport; tot.adj += S.adjTotal; tot.otm += S.overtimeMin; tot.ot += S.overtimeEff;
       r.rows.filter(x => x.status !== 'off' && x.status !== 'pending').forEach(x => {
-        detRows.push([x.date, new Date(x.date + 'T12:00:00').toLocaleDateString(A.locale(), { weekday: 'long' }), u.id, nm(u), t('d_' + x.status), x.first, x.last, x.times.join(' '), x.late || '', x.late ? fmtDur(x.late) : '', x.ot || '', x.ot ? fmtDur(x.ot) : '', x.ded || '', x.amount || '', x.info && x.info !== 'beyond' ? x.info : '', x.status === 'mission' ? ((reqsOf(d.requests, u.id).find(q => q.type === 'Mission' && q.startDate === x.date) || {}).mapUrl || '') : '']);
+        detRows.push([arD(x.date), new Date(x.date + 'T12:00:00').toLocaleDateString(A.locale(), { weekday: 'long' }), u.id, nm(u), t('d_' + x.status) + (clearDays[PR.codeKey(u.id) + '|' + x.date] ? ' (' + t('clear_tag') + ')' : (fxDays[PR.codeKey(u.id) + '|' + x.date] ? ' (HR)' : '')), arD(x.first), arD(x.last), arD(x.times.join(' ')), x.late || '', x.late ? dur(x.late) : '', x.ot || '', x.ot ? dur(x.ot) : '', x.ded || '', x.amount || '', x.info && x.info !== 'beyond' ? x.info : '', x.status === 'mission' ? ((reqsOf(d.requests, u.id).find(q => q.type === 'Mission' && q.startDate === x.date) || {}).mapUrl || '') : '']);
       });
     });
-    if (!sumRows.length) return;
-    sumRows.push([t('totals'), '', '', '', A.r2(tot.salary), '', '', '', '', '', '', A.r2(tot.days), A.r2(tot.aa), A.r2(tot.la), A.r2(tot.lv), A.r2(tot.amt), A.r2(tot.adv), A.r2(tot.advLeft), A.r2(tot.tr), tot.otm, fmtDur(tot.otm), A.r2(tot.ot), A.r2(tot.net)]);
-    const ws1 = XLSX.utils.aoa_to_sheet([H.sum, ...sumRows]); ws1['!cols'] = [10, 24, 16, 18, 12, 10, 10, 10, 10, 12, 10, 14, 12, 12, 12, 14, 12, 12, 12, 12, 14, 12, 14].map(w => ({ wch: w }));
-    XLSX.utils.book_append_sheet(wb, ws1, `${t('pay_sheet')} ${mo}`);
-    const ws2 = XLSX.utils.aoa_to_sheet([H.det, ...detRows]); ws2['!cols'] = [12, 12, 10, 24, 16, 10, 10, 26, 12, 14, 12, 14, 12, 12, 24, 40].map(w => ({ wch: w }));
-    XLSX.utils.book_append_sheet(wb, ws2, `${t('pay_details')} ${mo}`);
+
+    /* one full-width banner, then a row of cells */
+    const band = (text, height, kind) => {
+      const r = rows.length;
+      rows.push([text].concat(new Array(NC - 1).fill('')));
+      merges.push({ r1: r, c1: 0, r2: r, c2: NC - 1 });
+      kinds[r] = kind || 'band';
+      if (height) heights[r] = height;
+    };
+    const row = (vals, kind, height) => {
+      const r = rows.length;
+      rows.push(vals);
+      kinds[r] = kind;
+      if (height) heights[r] = height;
+    };
+
+    /* ---- the title band ---- */
+    band(brand, 28, 'title');
+    band(t('pay_sheet') + ' — ' + arD(V.periodText(range)), 22, 'title2');
+    band(t('col_period') + ': ' + arD(range.from) + ' → ' + arD(range.to) + '   ·   ' + t('fin_export_by') + ': ' + by + '   ·   ' + t('fin_export_at') + ': ' + arD(A.isoDate(new Date())) + ' ' + arD(A.fmtTime(new Date().toTimeString().slice(0, 5))), 17, 'title3');
+    row([], '');
+
+    /* ---- one bordered block per department, a sub-section per job title ---- */
+    const byDept = {};
+    list.forEach(x => { const k = x.u.department || t('fin_no_dept'); (byDept[k] = byDept[k] || []).push(x); });
+    Object.keys(byDept).sort((a, b) => a.localeCompare(b)).forEach(dep => {
+      const items = byDept[dep];
+      const first = rows.length;
+      band('▪ ' + t('col_dept') + ': ' + dep + '  (' + arD(items.length) + ')', 22, 'band');
+      row(H.sum.slice(), 'hdr', 30);
+      const sub = { salary: 0, days: 0, la: 0, amt: 0, net: 0, adv: 0, advLeft: 0, tr: 0, adj: 0, otm: 0, ot: 0 };
+      const byTitle = {};
+      items.forEach(x => { const k = x.u.jobTitle || t('no_title'); (byTitle[k] = byTitle[k] || []).push(x); });
+      Object.keys(byTitle).sort((a, b) => a.localeCompare(b)).forEach(ti => {
+        band('   • ' + ti + '  (' + arD(byTitle[ti].length) + ')', 18, 'job');
+        byTitle[ti].forEach(x => {
+          const S = x.S, u = x.u;
+          row([u.id, nm(u), u.jobTitle, A.r2(S.salary), S.present, S.absent, S.leaveDays, S.late, A.r2(S.lateEff), A.r2(S.deductDays), A.r2(S.deductAmount), A.r2(S.advanceDed), A.r2(S.advanceLeft), A.r2(S.transport), A.r2(S.adjTotal), dur(S.overtimeMin), A.r2(S.net)], 'emp');
+          sub.salary += S.salary; sub.days += S.deductDays; sub.la += S.lateEff; sub.amt += S.deductAmount; sub.net += S.net; sub.adv += S.advanceDed; sub.advLeft += S.advanceLeft; sub.tr += S.transport; sub.adj += S.adjTotal; sub.otm += S.overtimeMin; sub.ot += S.overtimeEff;
+        });
+      });
+      row([t('fin_dept_total') + ' ' + dep, '', '', A.r2(sub.salary), '', '', '', '', A.r2(sub.la), A.r2(sub.days), A.r2(sub.amt), A.r2(sub.adv), A.r2(sub.advLeft), A.r2(sub.tr), A.r2(sub.adj), dur(sub.otm), A.r2(sub.net)], 'sub', 20);
+      merges.push({ r1: rows.length - 1, c1: 0, r2: rows.length - 1, c2: 2 });
+      blocks.push({ r1: first, r2: rows.length - 1 });
+      row([], '');
+    });
+
+    /* ---- the grand total, framed on its own ---- */
+    row([t('totals'), '', '', A.r2(tot.salary), '', '', '', '', A.r2(tot.la), A.r2(tot.days), A.r2(tot.amt), A.r2(tot.adv), A.r2(tot.advLeft), A.r2(tot.tr), A.r2(tot.adj), dur(tot.otm), A.r2(tot.net)], 'total', 22);
+    merges.push({ r1: rows.length - 1, c1: 0, r2: rows.length - 1, c2: 2 });
+    const grand = rows.length - 1;
+
+    /* ---- borders: a frame around every department block and one around the grand total ---- */
+    const borderAt = (r, c) => {
+      if (kinds[r] === 'total') return { t: 'medium', b: 'medium', l: 'medium', r: 'medium' };
+      const blk = blocks.find(b => r >= b.r1 && r <= b.r2);
+      if (!blk) return 0;
+      const o = { t: 'thin', b: 'thin', l: 'thin', r: 'thin' };
+      if (r === blk.r1) o.t = 'medium';
+      if (r === blk.r2) o.b = 'medium';
+      if (c === 0) o.l = 'medium';
+      if (c === NC - 1) o.r = 'medium';
+      return o;
+    };
+    const styleFor = (r, c, fmt) => {
+      const k = kinds[r] || '', bd = borderAt(r, c), al = fmt ? 'center' : 'right';
+      if (k === 'title') return { font: 't', align: 'right' };
+      if (k === 'title2') return { font: 'b', align: 'right' };
+      if (k === 'title3') return { font: 's', align: 'right' };
+      if (k === 'band') return { font: 'w', fill: '#1E3A2F', border: bd, align: 'right' };
+      if (k === 'hdr') return { font: 'b', fill: '#EAE4D2', border: bd, align: 'center', wrap: true };
+      if (k === 'job') return { font: 'b', fill: '#F7F5EF', border: bd, align: 'right' };
+      if (k === 'sub') return { font: 'b', fill: '#F7F5EF', border: bd, align: al, fmt: FMT[fmt] || 0 };
+      if (k === 'total') return { font: 'b', fill: '#F2E6C4', border: bd, align: al, fmt: FMT[fmt] || 0 };
+      if (k === 'emp') return { border: bd, align: al, fmt: FMT[fmt] || 0 };
+      return null;
+    };
+    const toCells = (arr, fmtMap, r) => arr.map((v, c) => {
+      const s = styleFor(r, c, fmtMap[c]);
+      if (v === '' || v === null || v === undefined) return s ? { v: '', s } : null;
+      return { v, t: typeof v === 'number' ? 'n' : 's', s };
+    });
+    sheets.push({ name: t('pay_sheet') + ' ' + mo, cols: W.sum, merges, heights, rows: rows.map((r, i) => toCells(r, SUMF, i)) });
+
+    /* ---- the daily detail, same title band, its own frame ---- */
+    const drows = [], dkinds = [], dmerges = [];
+    const dband = (text, h, kind) => { const r = drows.length; drows.push([text].concat(new Array(H.det.length - 1).fill(''))); dmerges.push({ r1: r, c1: 0, r2: r, c2: H.det.length - 1 }); dkinds[r] = kind; dheights[r] = h; };
+    const dheights = [];
+    dband(brand, 26, 'title');
+    dband(t('pay_details') + ' — ' + arD(V.periodText(range)), 20, 'title2');
+    const dhdr = drows.length;
+    drows.push(H.det.slice()); dkinds[dhdr] = 'hdr'; dheights[dhdr] = 30;
+    detRows.forEach(r => { drows.push(r); dkinds[drows.length - 1] = 'emp'; });
+    const dblocks = [{ r1: dhdr, r2: drows.length - 1 }];
+    const dstyle = (r, c, fmt) => {
+      const k = dkinds[r] || '';
+      if (k === 'title') return { font: 't', align: 'right' };
+      if (k === 'title2') return { font: 'b', align: 'right' };
+      if (k === 'hdr') return { font: 'b', fill: '#EAE4D2', border: { t: 'medium', b: 'thin', l: c === 0 ? 'medium' : 'thin', r: c === H.det.length - 1 ? 'medium' : 'thin' }, align: 'center', wrap: true };
+      if (k === 'emp') {
+        const o = { t: 'thin', b: r === dblocks[0].r2 ? 'medium' : 'thin', l: c === 0 ? 'medium' : 'thin', r: c === H.det.length - 1 ? 'medium' : 'thin' };
+        return { border: o, align: fmt ? 'center' : 'right', fmt: FMT[fmt] || 0 };
+      }
+      return null;
+    };
+    sheets.push({ name: t('pay_details') + ' ' + mo, cols: W.det, merges: dmerges, heights: dheights,
+      rows: drows.map((r, i) => r.map((v, c) => {
+        const s = dstyle(i, c, DETF[c]);
+        if (v === '' || v === null || v === undefined) return s ? { v: '', s } : null;
+        return { v, t: typeof v === 'number' ? 'n' : 's', s };
+      })) });
   });
   if (!any) { toast(t('pay_empty'), 'err'); return false; }
   const who = emp || (dept ? dept.replace(/[^\w]+/g, '_') : 'All');
-  XLSX.writeFile(wb, `${A.Brand.slug()}-Payroll-${who}-${all ? 'AllData' : from + '_' + to}.xlsx`);
+  const bytes = XW.build(sheets);
+  const blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `${A.Brand.slug()}-Payroll-${who}-${all ? 'AllData' : from + '_' + to}.xlsx`;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   toast(t('export_done'));
+}
+
+
+/* ---------- printed pay slips ----------
+   One slip per employee per month, 20 × 2.5 cm, 2 mm between them, 10 on an A4 page.
+   The height is fixed, so anything too long shrinks to fit (fitSlips) instead of being clipped,
+   and the same payrollData() that feeds the Excel export feeds the paper. */
+const SLIP_PER_PAGE = 10;
+const SLIP_W_PX = 200 / 25.4 * 96;                       // 200 mm in CSS pixels, for the preview scale
+const slipAr = () => A.State.lang === 'ar';
+const slipD = v => slipAr() ? String(v).replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : String(v);
+function slipMoney(v) {
+  const n = Math.round((Number(v) || 0) * 100) / 100, a = Math.abs(n).toFixed(2).split('.');
+  return slipD((n < 0 ? '-' : '') + a[0].replace(/\B(?=(\d{3})+(?!\d))/g, slipAr() ? '\u066C' : ',') + (slipAr() ? '\u066B' : '.') + a[1]);
+}
+function slipSigned(v) { const n = Math.round((Number(v) || 0) * 100) / 100; return n > 0 ? '+' + slipMoney(n) : slipMoney(n); }
+const slipCount = v => slipD(String(Math.round(Number(v) || 0)));
+const slipDec = v => slipD(String(Math.round((Number(v) || 0) * 100) / 100).replace('.', slipAr() ? '\u066B' : '.'));
+const slipMonth = mo => slipD(new Date(mo + '-01T12:00:00').toLocaleDateString(A.locale(), { month: 'long', year: 'numeric' }));
+function slipPeriod(range) {
+  const f = new Date(range.from + 'T12:00:00'), e = new Date(range.to + 'T12:00:00');
+  const md = d => d.toLocaleDateString(A.locale(), { day: 'numeric', month: 'long', year: 'numeric' });
+  return range.from.slice(0, 7) === range.to.slice(0, 7) ? slipD(String(f.getDate())) + ' → ' + slipD(md(e)) : slipD(md(f) + ' → ' + md(e));
+}
+function slipHTML(u, S, range, mo) {
+  const brand = (A.Brand.get() || {}).name || 'JMG';
+  const cell = (lb, vl, zero) => '<div class="s-fig' + (zero ? ' z' : '') + '"><span class="lb">' + esc(lb) + '</span><span class="vl">' + vl + '</span></div>';
+  const figs =
+    cell(t('col_salary'), slipMoney(S.salary), !S.salary) +
+    cell(t('col_present'), slipCount(S.present), !S.present) +
+    cell(t('col_absent'), slipCount(S.absent), !S.absent) +
+    cell(t('slip_leave'), slipCount(S.leaveDays), !S.leaveDays) +
+    cell(t('col_late_n'), slipCount(S.late), !S.late) +
+    cell(t('col_late_amt'), slipMoney(S.lateEff), !S.lateEff) +
+    cell(t('col_ded_days'), slipDec(S.deductDays), !S.deductDays) +
+    cell(t('col_ded_amt'), slipMoney(S.deductAmount), !S.deductAmount) +
+    cell(t('slip_adv'), slipMoney(S.advanceDed), !S.advanceDed) +
+    cell(t('slip_adv_left'), slipMoney(S.advanceLeft), !S.advanceLeft) +
+    cell(t('slip_transport'), slipMoney(S.transport), !S.transport) +
+    cell(t('col_adj'), slipSigned(S.adjTotal), !S.adjTotal);
+  const job = [u.jobTitle, u.department ? t('slip_dept') + ' ' + u.department : ''].filter(Boolean).join(' · ');
+  return '<div class="slip">' +
+    '<div class="s-top"><div class="s-tr"><b>' + esc(brand) + '</b><span class="s-sep">·</span><span>' + esc(t('slip_pay')) + ' ' + slipMonth(mo) + '</span></div>' +
+    '<div class="s-tl">' + esc(t('col_code')) + ' <b>' + esc(String(u.id)) + '</b></div></div>' +
+    '<div class="s-body">' +
+    '<div class="s-who"><div class="s-nm">' + esc(nm(u)) + '</div><div class="s-jb">' + esc(job) + '</div>' +
+    '<div class="s-pd">' + esc(t('col_period')) + ': ' + slipPeriod(range) + '</div></div>' +
+    '<div class="s-figs">' + figs + '</div>' +
+    '<div class="s-net"><div class="s-nl">' + esc(t('col_net')) + '</div><div class="s-nv">' + slipMoney(S.net) + '</div>' +
+    '<div class="s-nu">' + esc(t('slip_cur')) + '</div><div class="s-sig">' + esc(t('slip_sign')) + '<span class="s-line"></span></div></div>' +
+    '</div></div>';
+}
+/* Fixed heights mean text can only be made to fit one way: shrink it. Every nowrap line and every
+   figure cell is measured against its own box and stepped down until it fits, then the slip records
+   how many boxes still do not fit (data-fit) so a test pass can catch a real overflow. */
+function fitSlips(root) {
+  const shrink = (el, floor) => {
+    const base = parseFloat(getComputedStyle(el).fontSize) || 0;
+    if (!base) return;
+    let fs = base, n = 0;
+    el.style.fontSize = base + 'px';
+    while (el.scrollWidth > el.clientWidth + 1 && fs > base * floor && n++ < 40) { fs -= base * 0.03; el.style.fontSize = fs + 'px'; }
+  };
+  $$('.s-nm, .s-jb, .s-pd, .s-nv', root).forEach(el => shrink(el, 0.6));
+  $$('.s-fig', root).forEach(fig => {
+    const lb = $('.lb', fig), vl = $('.vl', fig);
+    if (!lb || !vl) return;
+    const a0 = parseFloat(getComputedStyle(lb).fontSize), b0 = parseFloat(getComputedStyle(vl).fontSize);
+    let a = a0, b = b0, n = 0;
+    while (fig.scrollWidth > fig.clientWidth + 1 && b > b0 * 0.62 && n++ < 40) { a -= a0 * 0.03; b -= b0 * 0.03; lb.style.fontSize = a + 'px'; vl.style.fontSize = b + 'px'; }
+  });
+  $$('.slip', root).forEach(sl => {
+    let bad = 0;
+    $$('.s-fig', sl).forEach(f => { if (f.scrollWidth > f.clientWidth + 1 || f.scrollHeight > f.clientHeight + 1) bad++; });
+    $$('.s-nm, .s-jb, .s-pd, .s-nv', sl).forEach(el => { if (el.scrollWidth > el.clientWidth + 1) bad++; });
+    sl.dataset.fit = String(bad);
+  });
+}
+function openSlipPreview(items) {
+  const pages = Math.ceil(items.length / SLIP_PER_PAGE);
+  let html = '';
+  for (let i = 0; i < items.length; i += SLIP_PER_PAGE) html += '<div class="s-pg">' + items.slice(i, i + SLIP_PER_PAGE).map(x => slipHTML(x.u, x.S, x.range, x.mo)).join('') + '</div>';
+  const ov = document.createElement('div');
+  ov.className = 's-ov';
+  ov.innerHTML = '<div class="s-bar"><h3>' + esc(t('slip_title')) + '</h3>' +
+    '<span class="s-info">' + slipD(String(items.length)) + ' ' + esc(t('slip_count')) + ' · ' + slipD(String(pages)) + ' ' + esc(t('slip_pages')) + ' · ' + esc(t('slip_hint')) + '</span>' +
+    '<span class="s-tip">' + esc(t('slip_print_tip')) + '</span>' +
+    '<span class="s-sp"></span>' +
+    '<button class="btn btn-soft" type="button" data-x>' + esc(t('btn_close')) + '</button>' +
+    '<button class="btn btn-gold" type="button" data-p>' + esc(t('btn_print')) + '</button></div>' +
+    '<div class="s-scroll"><div class="s-zoom">' + html + '</div></div>';
+  document.body.appendChild(ov);
+  const zoom = $('.s-zoom', ov), scroll = $('.s-scroll', ov);
+  fitSlips(zoom);
+  const fitZoom = () => {
+    const k = Math.max(0.25, Math.min(1, (scroll.clientWidth - 34) / SLIP_W_PX));
+    zoom.style.zoom = k < 0.995 ? String(k) : '';
+  };
+  fitZoom();
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  const onResize = () => fitZoom();
+  function close() {
+    document.body.classList.remove('slip-mode');
+    window.removeEventListener('resize', onResize); document.removeEventListener('keydown', onKey);
+    ov.remove();
+  }
+  window.addEventListener('resize', onResize);
+  document.addEventListener('keydown', onKey);
+  $('[data-x]', ov).onclick = close;
+  $('[data-p]', ov).onclick = () => {
+    document.body.classList.add('slip-mode');                    // only the slips exist in the print stylesheet
+    const done = () => { document.body.classList.remove('slip-mode'); window.removeEventListener('afterprint', done); };
+    window.addEventListener('afterprint', done);
+    setTimeout(() => window.print(), 80);
+  };
+}
+async function printSlips(ov) {
+  const emp = $('#pEmp', ov).value, dept = $('#pDept', ov).value, all = $('#pMode .on', ov).dataset.m === 'all';
+  const from = $('#pFrom', ov).value, to = $('#pTo', ov).value;
+  if (!all && (!from || !to || from > to)) { toast(t('err_BAD_RANGE'), 'err'); return false; }
+  let D;                                                      // the button shows its own busy state while this runs
+  try { D = await payrollData(emp, dept, from, to, all); } catch (e) { toast(errMsg(e), 'err'); return false; }
+  if (!D) { toast(t('pay_empty'), 'err'); return false; }
+  const items = [];
+  D.perMonth.forEach(m => m.list.forEach(x => items.push({ u: x.u, S: x.S, range: m.range, mo: m.mo })));
+  if (!items.length) { toast(t('pay_empty'), 'err'); return false; }
+  openSlipPreview(items);
+}
+
+/* HR wipes one day's lateness and forgotten-punch penalty; the punch times stay exactly as they are. */
+async function clearLate(date, on) {
+  if (!sel) return;
+  const ok = await A.confirmDialog(t(on ? 'clear_confirm' : 'clear_undo_confirm', { d: date }), { danger: !on });
+  if (!ok) return;
+  try { await call('attClearLate', { code: sel.id, date, on }); }
+  catch (ex) { toast(errMsg(ex), 'err'); return; }
+  toast(t(on ? 'clear_done' : 'clear_undone'));
+  loadEmployee();
+}
+
+/* ---------- HR effects ----------
+   A leave, permission or mission the employee forgot to submit. It is stored as a request row that is already
+   approved and carries an HE id, so attendance, the pay calculation, the export and the printed slips all count
+   it exactly like a real approved request. It can be edited and voided, and every day it touches is badged so
+   nobody mistakes it for something the employee submitted himself. */
+const isFx = r => /^HE\d+$/.test(String((r && r.reqId) || ''));
+const FX_TYPES = ['Leave', 'Permission', 'Mission'];
+let fxEditing = null, fxRows = {};
+
+function fxDates(r) {
+  const out = [], a = r.startDate, b = r.endDate || r.startDate;
+  if (r.type !== 'Leave') return [a];
+  for (let d = new Date(a + 'T12:00:00'); ; d.setDate(d.getDate() + 1)) {
+    const k = A.isoDate(d);
+    out.push(k);
+    if (k >= b) break;
+  }
+  return out;
+}
+function markFxDays() {
+  const fx = (missions || []).filter(isFx);
+  if (!fx.length) return;
+  $$('#dayBody tr').forEach(tr => {
+    const cell0 = tr.children[0];
+    const d = cell0 ? cell0.textContent.trim() : '';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
+    const hit = fx.filter(r => d >= r.startDate && d <= (r.endDate || r.startDate));
+    if (!hit.length) return;
+    tr.classList.add('hr-fx');
+    const cell = tr.children[6];
+    if (cell && !cell.querySelector('.badge.hr')) cell.insertAdjacentHTML('beforeend',
+      ` <span class="badge hr" title="${esc(hit.map(r => t('fx_type_' + r.type) + (r.note ? ' - ' + r.note : '')).join(' / '))}">${esc(t('fx_badge'))}</span>`);
+  });
+}
+function fxRowHTML(r) {
+  const when = r.type === 'Leave' ? `${r.startDate} → ${r.endDate}`
+    : r.type === 'Permission' ? `${r.startDate} ${r.startTime}-${r.endTime}` : r.startDate;
+  return `<div class="fx-row${r.voided ? ' void' : ''}" data-id="${esc(r.id)}">
+    <span class="badge fx-${esc(r.type)}">${esc(t('fx_type_' + r.type))}</span>
+    <span class="fx-when num">${esc(when)}</span>
+    <span class="fx-note">${esc(r.note || r.mission || '')}</span>
+    ${r.voided ? `<span class="badge">${esc(t('fx_voided'))}</span>` : ''}
+    <span class="sm fx-by">${esc(r.byName || '')}</span>
+    <button type="button" class="btn-icon" data-fxedit="${esc(r.id)}" title="${esc(t('fx_edit'))}">${A.icon('edit', 13)}</button>
+    <button type="button" class="btn-icon" data-fxvoid="${esc(r.id)}" data-state="${r.voided ? 'approved' : 'cancelled'}" title="${esc(t(r.voided ? 'fx_restore' : 'fx_void'))}">${A.icon(r.voided ? 'check' : 'trash', 13)}</button>
+  </div>`;
+}
+async function fxLoad(ov) {
+  const box = $('#fxList', ov), userId = $('#fxEmp', ov).value;
+  if (!box) return;
+  box.innerHTML = `<div class="sk" style="height:40px"></div>`;
+  try {
+    const d = await call('hrEffectList', { userId, period: month });
+    fxRows = {};
+    (d.rows || []).forEach(r => { fxRows[r.id] = r; });
+    box.innerHTML = (d.rows || []).length
+      ? `<div class="fx-head">${esc(t('fx_list'))} <span class="sm">— ${esc(t('fx_list_hint'))}</span></div>` + d.rows.map(fxRowHTML).join('')
+      : `<div class="fx-head">${esc(t('fx_list'))}</div><div class="empty sm">${esc(t('fx_none'))}</div>`;
+  } catch (e) { box.innerHTML = `<div class="empty sm">${esc(errMsg(e))}</div>`; }
+}
+function fxTypeUI(ov) {
+  const type = $('#fxType', ov).value;
+  $('#fxToWrap', ov).hidden = type !== 'Leave';
+  $('#fxTimeWrap', ov).hidden = type !== 'Permission';
+  $('#fxNote', ov).placeholder = t(type === 'Mission' ? 'fx_mission_ph' : 'fx_note_ph');
+}
+function fxReset(ov) {
+  fxEditing = null;
+  const hint = $('#fxEditHint', ov);
+  if (hint) hint.hidden = true;
+  $('#fxNote', ov).value = '';
+}
+async function openEffects() {
+  if (lockedNow()) { toast(t('err_MONTH_LOCKED'), 'err'); return; }
+  const users = meta.users.slice().sort((a, b) => nm(a).localeCompare(nm(b)));
+  const R = PR.periodRange(month, meta.payroll.cycleStartDay);
+  const def = (today() >= R.from && today() <= R.to) ? today() : R.from;
+  const m = A.modal({
+    title: t('fx_title') + ' — ' + slipMonth(month),
+    body: `<div class="fx-form">
+      <div class="row2">
+        <div class="field"><label for="fxEmp">${esc(t('fx_emp'))}</label><select class="input" id="fxEmp">${users.map(u => opt(u.id, `${nm(u)} (${u.id})`, sel && u.id === sel.id)).join('')}</select></div>
+        <div class="field"><label for="fxType">${esc(t('fx_type'))}</label><select class="input" id="fxType">${FX_TYPES.map(k => opt(k, t('fx_type_' + k))).join('')}</select></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="fxFrom">${esc(t('fx_from'))}</label><input class="input" type="date" id="fxFrom" value="${esc(def)}"></div>
+        <div class="field" id="fxToWrap"><label for="fxTo">${esc(t('fx_to'))}</label><input class="input" type="date" id="fxTo" value="${esc(def)}"></div>
+      </div>
+      <div class="row2" id="fxTimeWrap" hidden>
+        <div class="field"><label for="fxT1">${esc(t('fx_time_from'))}</label><input class="input" type="time" id="fxT1" value="09:00"></div>
+        <div class="field"><label for="fxT2">${esc(t('fx_time_to'))}</label><input class="input" type="time" id="fxT2" value="11:00"></div>
+      </div>
+      <div class="field"><label for="fxNote">${esc(t('fx_note'))}</label><input class="input" id="fxNote" maxlength="200" placeholder="${esc(t('fx_note_ph'))}"></div>
+      <div class="fx-editing" id="fxEditHint" hidden>${esc(t('fx_editing'))} <button type="button" class="btn btn-soft btn-xs" data-fxcancel>${esc(t('fx_cancel_edit'))}</button></div>
+      <p class="note fx-hint">${esc(t('fx_hint'))}</p>
+      <div class="fx-list" id="fxList"></div>
+    </div>`,
+    actions: [
+      { label: t('btn_close'), cls: 'btn-soft' },
+      { label: t('fx_save'), cls: 'btn-gold', close: false, onClick: ov => fxSave(ov) }
+    ]
+  });
+  const ov = m.el;
+  $('#fxType', ov).addEventListener('change', () => fxTypeUI(ov));
+  $('#fxEmp', ov).addEventListener('change', () => { fxReset(ov); fxLoad(ov); });
+  fxTypeUI(ov);
+  fxLoad(ov);
+  ov.addEventListener('click', e => {
+    if (e.target.closest('[data-fxcancel]')) { fxReset(ov); return; }
+    const ed = e.target.closest('[data-fxedit]');
+    if (ed) {
+      const r = fxRows[ed.dataset.fxedit]; if (!r) return;
+      fxEditing = r.id;
+      $('#fxType', ov).value = r.type; fxTypeUI(ov);
+      $('#fxFrom', ov).value = r.startDate;
+      if (r.type === 'Leave') $('#fxTo', ov).value = r.endDate || r.startDate;
+      if (r.type === 'Permission') { $('#fxT1', ov).value = r.startTime || '09:00'; $('#fxT2', ov).value = r.endTime || '11:00'; }
+      $('#fxNote', ov).value = r.note || (r.type === 'Mission' ? r.mission : '') || '';
+      $('#fxEditHint', ov).hidden = false;
+      $('#fxNote', ov).focus();
+      return;
+    }
+    const vd = e.target.closest('[data-fxvoid]');
+    if (vd) { fxVoid(ov, vd.dataset.fxvoid, vd.dataset.state === 'approved'); }
+  });
+}
+async function fxSave(ov) {
+  const userId = $('#fxEmp', ov).value, type = $('#fxType', ov).value;
+  const body = { userId, type, note: ($('#fxNote', ov).value || '').trim() };
+  if (fxEditing) body.id = fxEditing;
+  if (type === 'Leave') { body.startDate = $('#fxFrom', ov).value; body.endDate = $('#fxTo', ov).value; }
+  else if (type === 'Permission') { body.startDate = $('#fxFrom', ov).value; body.startTime = $('#fxT1', ov).value; body.endTime = $('#fxT2', ov).value; }
+  else { body.startDate = $('#fxFrom', ov).value; body.mission = body.note; }
+  const editing = !!fxEditing;
+  try { await call('hrEffectSave', body); } catch (e) { toast(errMsg(e), 'err'); return false; }
+  toast(t(editing ? 'fx_saved_edit' : 'fx_saved'));
+  fxReset(ov);
+  fxLoad(ov);
+  if (sel && PR.codeKey(sel.id) === PR.codeKey(userId)) loadEmployee();
+  return true;
+}
+async function fxVoid(ov, id, restore) {
+  const ok = await A.confirmDialog(t(restore ? 'fx_restore_confirm' : 'fx_void_confirm'));
+  if (!ok) return;
+  try { await call('hrEffectVoid', { id, state: restore ? 'approved' : 'cancelled' }); }
+  catch (e) { toast(errMsg(e), 'err'); return; }
+  toast(t(restore ? 'fx_restored' : 'fx_voided_toast'));
+  fxLoad(ov);
+  if (sel) loadEmployee();
 }
 
 /* ---------- boot ---------- */
@@ -374,6 +830,7 @@ async function loadMeta() {
     meta = await call('hrAttendanceData', { metaOnly: true });
     if (!month || arguments[0] === true) month = meta.currentPeriod;
     const mi = $('#month'); mi.value = month; mi.max = meta.currentPeriod;
+    renderLockBar();                                   // the month is known now: the bar text and the lock button follow
     if (document.activeElement === $('#q')) showSugg();
   } catch (e) { toast(errMsg(e), 'err'); }
 }
@@ -388,9 +845,13 @@ A.boot({
   roles: ['HR'],
   onReady() {
     initSearch();
-    $('#dayBody').addEventListener('click', e => { const b = e.target.closest('[data-day]'); if (b) { editDay(b.dataset.day); } });
+    $('#dayBody').addEventListener('click', e => {
+      const b = e.target.closest('[data-day]'); if (b) { editDay(b.dataset.day); return; }
+      const c = e.target.closest('[data-clear]'); if (c) clearLate(c.dataset.clear, c.dataset.on === '1');
+    });
     document.addEventListener('click', e => {
-      if (e.target.closest('#lockBtn')) { setLock(lockedNow() ? 'open' : 'closed'); return; }
+      if (e.target.closest('#lockMonth')) { setLock(lockedNow() ? 'open' : 'closed'); return; }
+      if (e.target.closest('#fxBtn')) { openEffects(); return; }
       if (e.target.closest('#adjAdd')) { adjAdd(); return; }
       const del = e.target.closest('[data-adjdel]'); if (del) adjDel(del.dataset.adjdel);
     });
@@ -407,7 +868,8 @@ A.boot({
     stamp.id = 'liveStamp';
     stamp.style.cssText = 'font-size:12px;color:#5B6572;margin-inline-start:10px;white-space:nowrap';
     const mHost = $('#month');
-    if (mHost && mHost.parentNode) mHost.parentNode.appendChild(stamp);
+    const mField = (mHost && mHost.closest('.field')) || (mHost && mHost.parentNode);
+    if (mField) mField.appendChild(stamp);
     const stampNow = () => {
       if (!stamp) return;
       const d = new Date();
@@ -415,8 +877,8 @@ A.boot({
       stamp.textContent = (A.State.lang === 'ar' ? 'آخر تحديث ' : 'Updated ') + A.fmtTime(hh + ':' + mm);
     };
     setInterval(() => {
-      if (document.hidden || !sel || document.querySelector('.overlay')) return;
-      Promise.resolve(loadEmployee()).then(stampNow).catch(() => {});
+      if (document.hidden || !sel) return;
+      A.quiet(() => loadEmployee()).then(ok => { if (ok) stampNow(); }).catch(() => {});
     }, 25000);
   }
 });

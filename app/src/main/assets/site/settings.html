@@ -10,9 +10,9 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="logo-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20261222c">
-<script src="js/config.js?v=20261222c"></script>
-<script src="js/brand.js?v=20261222c"></script>
+<link rel="stylesheet" href="css/style.css?v=20261224a">
+<script src="js/config.js?v=20261224a"></script>
+<script src="js/brand.js?v=20261224a"></script>
 <script>
   (function(){try{var d=document.documentElement,l=localStorage.getItem('jmg_lang')||'ar';d.lang=l;d.dir=l==='ar'?'rtl':'ltr';d.setAttribute('data-theme','dark');}catch(e){}})();
 </script>
@@ -60,36 +60,7 @@
             <button class="btn btn-soft btn-block" id="testBtn" type="button" data-i18n="btn_test_mail">ابعتلي إيميل تجريبي</button>
           </form>
         </section>
-
-        <!-- Fingerprint bridge pairing (HR only) -->
-        <section class="card reveal" data-tilt="3" id="fpCard" hidden>
-          <div class="card-h"><div style="display:flex;align-items:center;gap:12px"><div class="ico-chip" id="icoFp"></div><h3 data-i18n="fp_title">ربط البصمة</h3></div></div>
-          <p class="note" style="margin:0" data-i18n="fp_desc">كود الربط بيوصّل برنامج البصمة بالموقع ده. انسخه أو نزّل الملف وافتحه في البرنامج.</p>
-          <div class="field"><label for="fpCode" data-i18n="fp_code">كود الربط</label>
-            <textarea class="input" id="fpCode" rows="4" readonly dir="ltr" style="font-family:ui-monospace,Consolas,monospace;font-size:12px;resize:vertical"></textarea></div>
-          <p class="note" id="fpMeta" style="margin:0"></p>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-gold" id="fpCopy" type="button" data-i18n="fp_copy">انسخ الكود</button>
-            <button class="btn btn-soft" id="fpFile" type="button" data-i18n="fp_file">نزّل ملف الربط</button>
-            <button class="btn btn-soft" id="fpNew" type="button" data-i18n="fp_new">كود جديد</button>
-          </div>
-        </section>
       </div>
-
-      <!-- Defaults for a new employee (HR only) -->
-      <section class="card reveal" data-tilt="3" id="defCard" hidden>
-        <div class="card-h"><div style="display:flex;align-items:center;gap:12px"><div class="ico-chip" id="icoDef"></div><h3 data-i18n="def_title">افتراضيات الموظف الجديد</h3></div></div>
-        <p class="note" style="margin:0" data-i18n="def_desc">بتتطبق على أي موظف جديد، سواء ضفته من هنا أو سجّل من البصمة. الموظفين الموجودين مش بيتغيروا.</p>
-        <form class="form" id="defForm" novalidate>
-          <div class="row2">
-            <div class="field"><label for="defBal" data-i18n="def_balance">رصيد الإجازات الافتراضي (يوم)</label><input class="input" id="defBal" type="number" min="0" max="365" step="0.5"></div>
-            <div class="field"><label for="defShift" data-i18n="def_shift">الشفت الافتراضي</label><select class="input" id="defShift"></select></div>
-          </div>
-          <div class="field"><label for="defPerm" data-i18n="def_perm">أذونات الشهر (ساعات)</label><input class="input" id="defPerm" type="number" min="0" max="200" step="0.5"><span class="hint" data-i18n="def_perm_note">الشهر لكل الموظفين على مستوى الشركة.</span></div>
-          <div class="err-line" id="defErr" role="alert"></div>
-          <button class="btn btn-gold btn-block" id="defBtn" type="submit" data-i18n="def_save">احفظ الافتراضيات</button>
-        </form>
-      </section>
 
       <!-- Letters: which language each one is issued in (HR only) -->
       <section class="card reveal" data-tilt="3" id="letCard" hidden>
@@ -112,7 +83,7 @@
   </main>
 </div>
 
-<script src="js/core.js?v=20261222c"></script>
-<script src="js/settings.js?v=20261222c"></script>
+<script src="js/core.js?v=20261224a"></script>
+<script src="js/settings.js?v=20261224a"></script>
 </body>
 </html>

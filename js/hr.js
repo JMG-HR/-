@@ -147,12 +147,26 @@ function deptListDialog() {
     body: `<div class="hint" style="margin-bottom:12px">${esc(t('dept_hint'))}</div><div class="chips" id="deptList"></div>`,
     actions: [
       { label: t('btn_add_dept'), cls: 'btn-gold', close: false, onClick: () => { deptDialog(null); } },
+      { label: t('dept_clean_btn'), cls: 'btn-soft', close: false, onClick: () => cleanOldDepts() },
       { label: t('btn_close'), cls: 'btn-soft' }
     ]
   });
   m.el.querySelector('.modal').classList.add('wide');
   bindDeptChips($('#deptList', m.el));
   renderDepts();
+}
+
+/* A department that was renamed or removed leaves its roles and rest days behind. Nothing is cleaned while a page
+   is open: HR runs it here, knowingly, and the backend archives the rows instead of deleting them. */
+async function cleanOldDepts() {
+  if (!(await A.confirmDialog(t('dept_clean_ask')))) return false;
+  try {
+    const d = await call('hrCleanDepts');
+    if (!d.roles && !d.rest) { toast(t('dept_clean_none')); return false; }
+    toast(t('dept_clean_done', { roles: d.roles, rest: d.rest }));
+    load();
+  } catch (ex) { toast(errMsg(ex), 'err'); }
+  return false;
 }
 
 function renderTitles() {
@@ -487,77 +501,6 @@ async function onUserClick(e) {
   }
 }
 
-/* Adding an employee is a dialog now, opened from the button at the top of the page. The form is the same
-   one that used to sit in a card: same fields, same rules, same server call. */
-function addUserDialog() {
-  const m = A.modal({
-    title: t('add_title'),
-    body: `<form class="form" id="addForm" novalidate>
-        <div class="field"><label for="aName">${esc(t('f_name'))}</label><input class="input" id="aName" maxlength="80" autocomplete="off"></div>
-        <div class="field"><label for="aTitle">${esc(t('f_jobtitle'))}</label><input class="input" id="aTitle" list="dlTitles" maxlength="40" autocomplete="off"><span class="hint">${esc(t('new_value_hint'))}</span></div>
-        <div class="row2">
-          <div class="field"><label for="aCode">${esc(t('f_code'))}</label><input class="input" id="aCode" maxlength="20" dir="ltr" autocomplete="off" placeholder="${esc(t('ph_code'))}"><span class="hint">${esc(t('code_auto_hint'))}</span></div>
-          <div class="field"><label for="aEmail">${esc(t('f_email'))}</label><input class="input" id="aEmail" type="email" dir="ltr" autocomplete="off"></div>
-        </div>
-        <label class="check"><input type="checkbox" id="aOptIn" checked><span class="box">${CHECK}</span><span>${esc(t('f_email_optin'))}</span></label>
-        <div class="row2">
-          <div class="field"><label for="aSalary">${esc(t('f_salary'))}</label><input class="input" id="aSalary" type="number" min="0" step="0.01" value="0"></div>
-          <div class="field"><label for="aBal">${esc(t('f_balance'))}</label><input class="input" id="aBal" type="number" min="0" max="365" step="0.5" value="${esc(data.defaults ? data.defaults.annualBalance : 21)}"></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label for="aDept">${esc(t('f_dept'))}</label><input class="input" id="aDept" list="dlDepts" maxlength="40" autocomplete="off"></div>
-        <div class="field"><label for="aLead">${esc(t('f_team_lead'))}</label><select class="input" id="aLead">${leadOpts('', '', '')}</select><span class="hint">${esc(t('team_lead_hint'))}</span></div>
-          <div class="field"><label for="aShift">${esc(t('f_shift'))}</label><select class="input" id="aShift"></select></div>
-        </div>
-        <div class="row2">
-          <div class="field"><label for="aMgr">${esc(t('f_manager'))}</label><select class="input" id="aMgr"></select></div>
-          <div class="field"><label for="aMgr2">${esc(t('f_manager2'))}</label><select class="input" id="aMgr2"></select></div>
-        </div>
-        <span class="hint" id="aMgrHint" hidden></span>
-        <label class="check" id="aDeptFinWrap" hidden><input type="checkbox" id="aDeptFin"><span class="box">${CHECK}</span><span>${esc(t('f_dept_finance'))}</span></label>
-        <div class="field"><label for="aRole">${esc(t('f_role'))}</label><select class="input" id="aRole">${ROLE_LIST.map(r => `<option value="${r}">${esc(t('role_' + r))}</option>`).join('')}</select></div>
-        <div class="field" id="aApprWrap" hidden><label>${esc(t('f_approval_depts'))}</label><div class="chk-grid" id="aAppr"></div><span class="hint">${esc(t('approval_hint'))}</span></div>
-        <div class="field"><label for="aPass">${esc(t('f_temp_pass'))}</label><input class="input" id="aPass" dir="ltr" autocomplete="new-password" placeholder="${esc(t('ph_temp'))}"></div>
-        <div class="err-line" id="aErr" role="alert"></div>
-      </form>`,
-    actions: [
-      { label: t('btn_no'), cls: 'btn-soft' },
-      { label: t('btn_save_emp'), cls: 'btn-gold', onClick: ov => saveUser(ov, m) }
-    ]
-  });
-  const ov = m.el;
-  $('#aShift', ov).innerHTML = shiftOpts(data.defaults ? data.defaults.shiftId : '');
-  fillManagers(ov, '#aMgr', '#aMgr2', '', '', $('#aTitle', ov).value.trim());
-  $('#aAppr', ov).innerHTML = apprChecks([]);
-  $('#aRole', ov).addEventListener('change', () => { const r = $('#aRole', ov).value; $('#aApprWrap', ov).hidden = r !== 'SubManager'; $('#aTeamWrap', ov).hidden = !A.isMgrRole(r); });
-  const onADept = () => {
-    const typed = $('#aDept', ov).value.trim();
-    $('#aDeptFinWrap', ov).hidden = !typed || data.departments.some(d => d.toLowerCase() === typed.toLowerCase());
-    const ok = fillManagers(ov, '#aMgr', '#aMgr2', typed, '', $('#aTitle', ov).value.trim());
-    $('#aMgrHint', ov).hidden = ok; $('#aMgrHint', ov).textContent = t('mgr_dept_none');
-    if ($('#aLead', ov)) { const cur = $('#aLead', ov).value; $('#aLead', ov).innerHTML = leadOpts(cur, typed, ''); }
-  };
-  $('#aDept', ov).addEventListener('input', onADept); $('#aDept', ov).addEventListener('change', onADept);
-  $('#aTitle', ov).addEventListener('input', onADept); $('#aTitle', ov).addEventListener('change', onADept);
-  $('#addForm', ov).addEventListener('submit', e => { e.preventDefault(); saveUser(ov, m); });
-}
-async function saveUser(ov, m) {
-  const err = $('#aErr', ov); err.textContent = '';
-  const p = {
-    name: $('#aName', ov).value.trim(), jobTitle: $('#aTitle', ov).value.trim(), code: $('#aCode', ov).value.trim(), teamLead: $('#aLead', ov) ? $('#aLead', ov).value : '', email: $('#aEmail', ov).value.trim(), emailOptIn: $('#aOptIn', ov).checked,
-    salary: Number($('#aSalary', ov).value) || 0, annualBalance: Number($('#aBal', ov).value), shiftId: $('#aShift', ov).value,
-    department: $('#aDept', ov).value.trim(), deptFinance: !$('#aDeptFinWrap', ov).hidden && $('#aDeptFin', ov).checked, manager: $('#aMgr', ov).value, manager2: $('#aMgr2', ov).value, role: $('#aRole', ov).value,
-    approvalDepts: $$('#aAppr input:checked', ov).map(i => i.value), password: $('#aPass', ov).value
-  };
-  if (!p.name) { err.textContent = t('err_MISSING'); return false; }
-  try {
-    const d = await call('hrAddUser', p);
-    m.close(); applyOv(d); showCreds(t('emp_created_title'), d.id, d.password);
-  } catch (ex) { err.textContent = errMsg(ex); return false; }
-}
-function initAddUser() {
-  $('#addEmpBtn').addEventListener('click', () => addUserDialog());
-}
 
 /* ---------- departments ---------- */
 function initDepts() {
@@ -897,7 +840,7 @@ A.boot({
   roles: ['HR'],
   onReady(u) {
     me = u;
-    initAddUser(); initDepts(); initTitles();
+    initDepts(); initTitles();   // adding an employee lives on the employee database page only
     const mr = $('#mlRetry'); if (mr) mr.addEventListener('click', retryFailedMail);
     $('#exportBtn').addEventListener('click', () => { if (data) openExport(); });
     $('#importBtn').addEventListener('click', () => { if (data) openImport(); });

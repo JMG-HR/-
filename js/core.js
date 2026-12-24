@@ -161,7 +161,7 @@ const I18N = {
     f_team: 'فريقه (المدير المباشر)', f_team_dept: 'القسم', team_all_depts: 'كل الأقسام', team_hint: 'علّم على اللي هيبقوا فريقه — هيتضافوا عليه كمدير مباشر على طول. شيل العلامة من أي حد عايز تشيله.', team_empty: 'مفيش موظفين في القسم ده', toast_team: 'الفريق اتحدّث: {add} اتضافوا و{del} اتشالوا',
     f_name_en: 'الاسم بالإنجليزي (اختياري — بيتطبع في الخطابات الإنجليزية)',
     letter_hr_note_lang: 'الجملة دي بتتطبع في الخطاب بلغته ({lang}). عدّلها أو سيبها زي ما هي.',
-    dept_title: 'الأقسام', dept_hint: 'أيام العمل بتتظبط من نافذة القسم، واللي مالوش إعداد بياخد الإعداد العام.', ph_dept_new: 'اسم القسم الجديد', btn_add_dept: 'ضيف قسم', btn_add_job: 'ضيف وظيفة',
+    dept_title: 'الأقسام', dept_clean_btn: 'تنظيف الأقسام القديمة', dept_clean_ask: 'هيتشال أي إعداد تابع لقسم مش موجود (مديرين وأيام راحة). الصفوف بتتأرشف مش بتتمسح، والأقسام اللي موجودة مش هتتأثر. تكمل؟', dept_clean_done: 'اتنضف: {roles} صف دور مؤرشف و{rest} إعداد أيام راحة.', dept_clean_none: 'مفيش أقسام قديمة، كل حاجة نضيفة.', dept_hint: 'أيام العمل بتتظبط من نافذة القسم، واللي مالوش إعداد بياخد الإعداد العام.', ph_dept_new: 'اسم القسم الجديد', btn_add_dept: 'ضيف قسم', btn_add_job: 'ضيف وظيفة',
     dept_add_title: 'ضيف قسم', dept_work_days: 'أيام العمل', dept_days_rest: 'أيام الراحة: {days}', dept_days_unset: 'مفيش إعداد محدد، القسم على الإعداد العام (راحة: {days})', dept_rest_chip: 'راحة: {days}', dept_rest_none: 'مفيش', dept_rest_hint_card: 'أيام العمل بتتحدد مع القسم في نافذة الإضافة أو التعديل، والراحة هي باقي الأيام. القسم اللي مالوش إعداد بياخد الإعداد العام.',
     rename_dept_title: 'غيّر اسم القسم', f_dept_name: 'اسم القسم', confirm_del_dept: 'هتمسح قسم {name}، والموظفين اللي فيه هيبقوا من غير قسم. متأكد؟',
     toast_dept_added: 'القسم اتضاف', toast_dept_renamed: 'اسم القسم اتعدّل', toast_dept_deleted: 'القسم اتمسح', toast_emp_saved: 'بيانات الموظف اتحفظت',
@@ -192,7 +192,8 @@ const I18N = {
     sum_salary: 'المرتب', sum_rate: 'قيمة اليوم', sum_present: 'أيام الحضور', sum_absent: 'أيام الغياب', sum_leave: 'أيام إجازة اتخصمت', sum_late: 'عدد مرات التأخير', sum_late_dur: 'إجمالي التأخير', sum_ded: 'إجمالي الخصومات', sum_net: 'صافي المرتب', cur: 'ج.م',
     no_data_note: 'مفيش بصمات مسجّلة للموظف ده في الفترة دي. الغياب والتأخير بيتحسبوا بعد رفع ملف البصمة بس. أما الإجازات المعتمدة فبتتخصم لو القواعد بتقول كده.',
     rules_title: 'قواعد التأخير والخصم', rules_hint: 'حدد بعد كام دقيقة تأخير يتخصم ربع يوم أو نص يوم أو يوم كامل. التأخير الأقل من أول مستوى مفيهوش خصم.',
-    tier_after: 'بعد', tier_min: 'دقيقة تأخير', tier_deduct: 'يتخصم', ded_025: 'ربع يوم', ded_05: 'نص يوم', ded_075: 'تلات أرباع يوم', ded_1: 'يوم', ded_15: 'يوم ونص', ded_2: 'يومين',
+    tier_after: 'بعد', tier_min: 'دقيقة تأخير', tier_deduct: 'يتخصم',
+    tier_after_l: 'التأخير بعد (دقيقة)', tier_deduct_l: 'الخصم', pen_after_l: 'عدد النسيان في الشهر', f_hol_year: 'السنة', ded_025: 'ربع يوم', ded_05: 'نص يوم', ded_075: 'تلات أرباع يوم', ded_1: 'يوم', ded_15: 'يوم ونص', ded_2: 'يومين',
     btn_add_tier: 'ضيف مستوى', f_day_basis: 'قيمة اليوم = المرتب ÷', basis_30: '30 يوم', basis_working: 'أيام العمل الفعلية في الشهر', f_deduct_leave: 'اخصم أيام الإجازة المعتمدة من المرتب',
     btn_save_rules: 'احفظ القواعد', toast_rules: 'القواعد اتحفظت',
     shifts_title: 'الشيفتات (مواعيد العمل)', shifts_hint: 'أول شيفت في القايمة هو الافتراضي لأي موظف ملوش شيفت. التأخير بيتحسب من بداية الشيفت.', f_shift_name: 'اسم الشيفت', f_shift_start: 'بداية الشغل', f_shift_end: 'نهاية الشغل',
@@ -203,7 +204,7 @@ const I18N = {
     up_done: 'اترفع {added} يوم جديد وتحدّث {updated} يوم', up_unknown: 'أكواد مش مسجّلة في الموقع ({n}): {list}', err_up_cols: 'اختار عمود الكود والتاريخ والوقت', err_up_file: 'مش قادر أقرا الملف ده', up_sheet: 'الشيت',
     pay_title: 'صدّر المرتبات', pay_from: 'من شهر', pay_to: 'إلى شهر', pay_sheet: 'المرتبات', pay_details: 'التفاصيل', pay_empty: 'مفيش بيانات في الاختيار ده',
     col_code: 'الكود', col_name: 'الاسم', col_dept: 'القسم', col_title: 'الوظيفة', col_salary: 'المرتب', col_rate: 'سعر اليوم', col_present: 'أيام الحضور', col_absent: 'أيام الغياب', col_leave: 'أيام الإجازة المخصومة',
-    col_late_n: 'مرات التأخير', col_late_days: 'خصم التأخير (أيام)', col_ded_days: 'إجمالي الخصم (أيام)', col_ded_amt: 'إجمالي الخصم (ج.م)', col_net: 'صافي المرتب', col_status: 'الحالة', col_first: 'أول بصمة', col_last: 'آخر بصمة',
+    col_late_n: 'مرات التأخير', col_late_amt: 'جزاء التأخير (ج.م)', col_adj: 'تسوية (ج.م)', col_late_days: 'خصم التأخير (أيام)', col_ded_days: 'إجمالي الخصم (أيام)', col_ded_amt: 'إجمالي الخصم (ج.م)', col_net: 'صافي المرتب', col_status: 'الحالة', col_first: 'أول بصمة', col_last: 'آخر بصمة',
     col_punches: 'كل البصمات', col_late_min: 'تأخير (دقيقة)', col_late_dur: 'تأخير (مدة)', totals: 'الإجمالي',
 
     f_col_name_req: 'عمود الاسم', f_name_ar: 'الاسم بالعربي', f_name_en: 'الاسم بالإنجليزي', name_auto_hint: 'الاسم العربي والإنجليزي بيتترجموا تلقائي من الاسم اللي بتكتبه. لو غيّرت الاسم بيترجم من جديد، وتقدر تعدّل الصيغة بنفسك.', f_frozen: 'الحساب مجمّد (مش هيقدر يدخل)', new_value_hint: 'لو كتبت اسم جديد هيتضاف تلقائي',
@@ -236,7 +237,7 @@ const I18N = {
     adv_two: 'السلفة بتتقبل لما مديرك والـ account manager يوافقوا الاتنين.',
     adv_wait_mgr: 'مستني موافقة مديرك', adv_wait_acc: 'مستني موافقة الـ account manager', adv_wait_hr: 'مستني موافقة الموارد البشرية',
     st_adv_payout: 'اتوافق عليها — مستنية الصرف من المحاسب', st_adv_paid: 'اتصرفت',
-    loading_data: 'بيتم تحميل البيانات…', db_count_all: '{n} موظف، منهم {done} بياناتهم كاملة.', db_stale: 'مش قادرين نحدّث الأرقام دلوقتي ({err})، واللي ظاهر هو آخر تحميل. جرّب تحديث الصفحة.', ml_retry: 'أعد إرسال الفاشلة', ml_retry_done: 'اتبعت {n} من {all} إيميل كانوا فاشلين.', adv_stage_mine: 'دورك في الموافقة', adv_stage_other: 'مستني موافقة حد تاني', adv_mgr_ok: 'المدير وافق',
+    loading_data: 'بيتم تحميل البيانات…', no_access_title: 'مش عندك صلاحية الصفحة دي', no_access_body: 'الصفحة دي متاحة للموارد البشرية، أو لأي قسم الـ HR إداله الصلاحية دي. لو محتاجها في شغلك، كلّم الموارد البشرية.', btn_back_home: 'رجوع للرئيسية', db_count_all: '{n} موظف، منهم {done} بياناتهم كاملة.', db_stale: 'مش قادرين نحدّث الأرقام دلوقتي ({err})، واللي ظاهر هو آخر تحميل. جرّب تحديث الصفحة.', ml_retry: 'أعد إرسال الفاشلة', ml_retry_done: 'اتبعت {n} من {all} إيميل كانوا فاشلين.', adv_stage_mine: 'دورك في الموافقة', adv_stage_other: 'مستني موافقة حد تاني', adv_mgr_ok: 'المدير وافق',
     payout_title: 'طلبات صرف مستنية', payout_empty: 'مفيش طلبات صرف مستنية', btn_payout_done: 'اتصرفت',
     pay_emp: 'الموظف', pay_amount: 'المبلغ', pay_inst: 'الأقساط',
     payout_confirm: 'تأكد إن سلفة {name} ({amount} ج.م) اتصرفت؟', toast_payout: 'اتسجل إن السلفة اتصرفت',
@@ -244,6 +245,29 @@ const I18N = {
     f_adv_maxmonths: 'أقصى عدد شهور لسلفة الأقساط', adv_flow_hint: 'السلفة بتمشي بالترتيب: المالية الأول، بعدها مديرك المباشر، وبعدهم المحاسبة، وبتتصرف بعد آخر موافقة.', geo_skipped: 'اتسجلت من غير موقع، لأن المتصفح مش سامح بالوصول لمكانك.', exp_amt: 'مصاريف انتقالات: {amount} ج.م', note_label: 'ملاحظات: {note}', view_location: 'شوف الموقع على الخريطة',
     sum_transport: 'بدل الانتقالات (بيتضاف)', sum_adv: 'قسط السلفة المخصوم', sum_adv_left: 'المتبقي من السلف', msn_title: 'المأموريات', col_notes: 'ملاحظات', col_area: 'المنطقة / المشروع', col_amount: 'المبلغ', col_link: 'رابط الموقع',
     col_adv: 'قسط السلفة (خصم)', col_adv_left: 'المتبقي من السلفة', col_transport: 'بدل الانتقالات (إضافة)',
+    slip_title: 'قصاصات المرتبات', btn_print_slips: 'قصاصات للطباعة', btn_print: 'اطبع',
+    slip_pay: 'مرتبات', slip_dept: 'قسم', slip_leave: 'أيام الإجازة', slip_adv: 'قسط السلفة', slip_adv_left: 'متبقي السلفة', slip_transport: 'بدل الانتقالات',
+    slip_sign: 'توقيع الاستلام:', slip_cur: 'ج.م', slip_count: 'قصاصة', slip_pages: 'صفحة',
+    slip_hint: 'مقاس A4 — ١٠ قصاصات في الصفحة، ٢ مم بين كل قصاصة',
+    slip_print_tip: 'في نافذة الطباعة: ورق A4 ومقياس ١٠٠٪، وشيل علامة «الرؤوس والتذييلات».',
+    lock_short_close: 'قفل', lock_short_open: 'فتح',
+    saved_block: 'اتحفظ: {b}',
+    rules_group_pay: 'شهر المرتبات وسعر اليوم', rules_save_note: 'الحفظ بيسري على كل البلوكات اللي فوق في مرة واحدة.',
+    abs_hint: 'الغياب من غير إذن بيتخصم من المرتب، والإجازة بتتخصم من الرصيد.',
+    clear_btn: 'شيل التأخير', clear_undo: 'رجّع التأخير', clear_badge: 'شال التأخير', clear_tag: 'HR شال التأخير',
+    clear_by: 'اتشال بواسطة {who} في {at}', clear_none: 'اليوم ده مفيش فيه تأخير ولا بصمة ناقصة',
+    clear_confirm: 'تشيل تأخير يوم {d}؟ الدقايق هتبقى صفر، واليوم مش هيتحسب متأخر، ولو فيه بصمة ناقصة مش هتتحسب غلطة.',
+    clear_undo_confirm: 'ترجّع تأخير يوم {d} زي ما القواعد كانت بتقول؟', clear_done: 'اتشال تأخير اليوم', clear_undone: 'رجّع تأخير اليوم',
+    fx_btn: 'إضافة مؤثرات', fx_title: 'إضافة مؤثرات', fx_emp: 'الموظف', fx_type: 'النوع',
+    fx_type_Leave: 'إجازة', fx_type_Permission: 'إذن', fx_type_Mission: 'مأمورية',
+    fx_from: 'من تاريخ', fx_to: 'إلى تاريخ', fx_time_from: 'من الساعة', fx_time_to: 'إلى الساعة',
+    fx_note: 'ملاحظة / السبب', fx_note_ph: 'مثال: نسي يقدّم الطلب', fx_mission_ph: 'المكان أو المشروع (بيظهر في خانة المأموريات)',
+    fx_hint: 'المؤثر بيتحسب زي الطلب المعتمد بالظبط: في الحضور والمرتب والتصدير والقصاصات، وبيتعلم عليه «HR» في جدول الأيام عشان محدش يلخبطه بطلب الموظف.',
+    fx_save: 'حفظ المؤثر', fx_saved: 'المؤثر اتسجل', fx_saved_edit: 'المؤثر اتعدل', fx_editing: 'بتعدّل مؤثر موجود', fx_cancel_edit: 'إلغاء التعديل',
+    fx_list: 'مؤثرات الشهر ده', fx_list_hint: 'اللي منها متشال مش بيتحسب', fx_none: 'مفيش مؤثرات من HR على الشهر ده.',
+    fx_edit: 'تعديل', fx_void: 'شيل', fx_restore: 'رجّع', fx_voided: 'متشال', fx_badge: 'HR',
+    fx_void_confirm: 'تشيل المؤثر ده؟ الأرقام هترجع زي ما كانت قبل ما يتضاف، والسطر بيفضل في السجل.',
+    fx_restore_confirm: 'ترجّع المؤثر ده وتحسبه تاني؟', fx_voided_toast: 'المؤثر اتشال', fx_restored: 'المؤثر رجع',
     adv_rules_title: 'قواعد السلف والمأموريات', adv_rules_hint: 'أقصى مبلغ للسلفة هو الأقل بين نسبة من المرتب ومبلغ ثابت تحدده. والقسط بيتخصم من المرتب تلقائي كل شهر.', f_adv_pct: 'أقصى نسبة من المرتب (%) — اكتب 0 لو مفيش حد', f_adv_max: 'أقصى مبلغ ثابت (ج.م) — اكتب 0 لو مفيش حد',
     f_adv_per_month: 'أقصى عدد طلبات سلفة في الشهر', f_adv_inst: 'عدد الأقساط الشهرية', f_req_location: 'اطلب تسجيل موقع الموظف وقت المأمورية',
 
@@ -271,7 +295,7 @@ const I18N = {
     dept_fin: 'المالية', dept_fin_hint: 'أي قسم عليه علامة "المالية" بتظهر لأعضائه صفحة المالية في القايمة.', f_dept_finance: 'ده قسم المالية (أعضاؤه يشوفوا صفحة المالية)', toast_dept_feat: 'إعدادات القسم اتحفظت', btn_dept_fin: 'فعّل صفحة المالية للقسم ده', btn_dept_db: 'فعّل صفحة الداتا بيس للقسم ده', dept_db: 'داتا بيس',
     fin_sub: 'مرتبات الشهر وخصوماتها والسلف والوقت الإضافي في مكان واحد.', fin_total_salaries: 'إجمالي المرتبات الأساسية', fin_penalties: 'إجمالي الخصومات', fin_absent: 'خصم الغياب', fin_late: 'خصم التأخير', fin_leave: 'خصم الإجازات',
     fin_adv: 'أقساط السلف المخصومة', fin_adv_out: 'إجمالي السلف المتبقية', fin_transport: 'بدل الانتقالات', fin_ot: 'الوقت الإضافي', fin_net: 'صافي المرتبات المستحقة', fin_emps: 'عدد الموظفين', fin_by_dept: 'حسب القسم',
-    fin_top: 'أكبر الخصومات', fin_adv_table: 'السلف المتبقية', fin_ot_table: 'الوقت الإضافي', fin_all: 'كشف المرتبات', fin_no_dept: 'بدون قسم', btn_export_fin: 'صدّر ملخص المالية (Excel)', fin_readonly: 'التصدير متاح للموارد البشرية ولأي قسم عنده صلاحية المالية.', fin_export_by: 'اتصدّر بواسطة', fin_export_at: 'وقت التصدير', nav_audit: 'سجل التعديلات', audit_sub: 'كل تعديل مهم على الموظفين والمرتبات والصلاحيات: مين عمله وامتى.', audit_filter: 'تصفية', audit_action: 'نوع العملية', audit_search: 'بحث', audit_title: 'آخر التعديلات', audit_when: 'التاريخ', audit_who: 'اللي عمله', audit_target: 'على مين', audit_detail: 'التفاصيل', audit_count: '{n} حركة', audit_all: 'كل العمليات', audit_none: 'مفيش تعديلات مسجلة لحد الآن', audit_rows: '{n} صف', f_audit_access: 'يشوف سجل التعديلات', audit_access_hint: 'لما تفعّلها، الموظف ده يقدر يفتح صفحة سجل التعديلات ويشوف كل الحركات.',
+    fin_top: 'أكبر الخصومات', fin_adv_table: 'السلف المتبقية', fin_ot_table: 'الوقت الإضافي', fin_all: 'كشف المرتبات', fin_no_dept: 'بدون قسم', fin_dept_total: 'إجمالي القسم:', btn_export_fin: 'صدّر ملخص المالية (Excel)', fin_readonly: 'التصدير متاح للموارد البشرية ولأي قسم عنده صلاحية المالية.', fin_export_by: 'اتصدّر بواسطة', fin_export_at: 'وقت التصدير', nav_audit: 'سجل التعديلات', audit_sub: 'كل تعديل مهم على الموظفين والمرتبات والصلاحيات: مين عمله وامتى.', audit_filter: 'تصفية', audit_action: 'نوع العملية', audit_search: 'بحث', audit_title: 'آخر التعديلات', audit_when: 'التاريخ', audit_who: 'اللي عمله', audit_target: 'على مين', audit_detail: 'التفاصيل', audit_count: '{n} حركة', audit_all: 'كل العمليات', audit_none: 'مفيش تعديلات مسجلة لحد الآن', audit_rows: '{n} صف', f_audit_access: 'يشوف سجل التعديلات', audit_access_hint: 'لما تفعّلها، الموظف ده يقدر يفتح صفحة سجل التعديلات ويشوف كل الحركات.',
     btn_letter: 'معاينة الخطاب', btn_open_letter: 'افتح الخطاب', letter_ready: 'الخطاب جاهز',
     btn_print: 'طباعة', btn_pdf: 'تنزيل PDF', btn_back: 'رجوع', pdf_hint: 'اختار "حفظ كـ PDF" من نافذة الطباعة',
     stamp_hint: 'نزّل الخطاب أو اطبعه، وروح للـ HR عشان يختموا الخطاب.',
@@ -429,7 +453,7 @@ const I18N = {
     f_team: 'His team (direct manager)', f_team_dept: 'Department', team_all_depts: 'All departments', team_hint: 'Tick the people who report to him: they get him as their direct manager right away. Untick anyone you want to take off his team.', team_empty: 'No employees in this department', toast_team: 'Team updated: {add} added, {del} removed',
     f_name_en: 'Name in English (optional, printed on English letters)',
     letter_hr_note_lang: 'This sentence prints in the letter, in its language ({lang}). Edit it or leave it as it is.',
-    dept_title: 'Departments', dept_hint: 'Working days are set in the department dialog; a department with no setting uses the general one.', ph_dept_new: 'New department name', btn_add_dept: 'Add department', btn_add_job: 'Add job title',
+    dept_title: 'Departments', dept_clean_btn: 'Clean old departments', dept_clean_ask: 'Settings belonging to a department that no longer exists (managers and rest days) will be cleared. Rows are archived, never deleted, and existing departments are untouched. Continue?', dept_clean_done: 'Cleaned: {roles} role rows archived and {rest} rest-day settings dropped.', dept_clean_none: 'No old departments, everything is clean.', dept_hint: 'Working days are set in the department dialog; a department with no setting uses the general one.', ph_dept_new: 'New department name', btn_add_dept: 'Add department', btn_add_job: 'Add job title',
     dept_add_title: 'Add department', dept_work_days: 'Working days', dept_days_rest: 'Weekly rest: {days}', dept_days_unset: 'No setting yet: the department follows the general one (rest: {days})', dept_rest_chip: 'Rest: {days}', dept_rest_none: 'none', dept_rest_hint_card: 'Working days are set with the department in the add or edit dialog and the rest days are whatever is left. A department with no setting keeps the general one.',
     rename_dept_title: 'Rename department', f_dept_name: 'Department name', confirm_del_dept: 'Delete the {name} department? Its employees will have no department. Continue?',
     toast_dept_added: 'Department added', toast_dept_renamed: 'Department renamed', toast_dept_deleted: 'Department deleted', toast_emp_saved: 'Employee saved',
@@ -460,7 +484,8 @@ const I18N = {
     sum_salary: 'Salary', sum_rate: 'Day rate', sum_present: 'Days present', sum_absent: 'Days absent', sum_leave: 'Leave days deducted', sum_late: 'Late arrivals', sum_late_dur: 'Total lateness', sum_ded: 'Total deduction', sum_net: 'Net salary', cur: 'EGP',
     no_data_note: 'No fingerprints recorded for this employee this month. Absence and lateness are calculated only after a fingerprint file is uploaded, but approved leave is still deducted.',
     rules_title: 'Lateness & deduction rules', rules_hint: 'Set after how many minutes late a quarter day, half day or full day is deducted. Below the first level there is no deduction.',
-    tier_after: 'After', tier_min: 'minutes late', tier_deduct: 'deduct', ded_025: 'quarter day', ded_05: 'half day', ded_075: 'three quarters', ded_1: 'one day', ded_15: 'a day and a half', ded_2: 'two days',
+    tier_after: 'After', tier_min: 'minutes late', tier_deduct: 'deduct',
+    tier_after_l: 'Late after (minutes)', tier_deduct_l: 'Deduction', pen_after_l: 'Forgets in the month', f_hol_year: 'Year', ded_025: 'quarter day', ded_05: 'half day', ded_075: 'three quarters', ded_1: 'one day', ded_15: 'a day and a half', ded_2: 'two days',
     btn_add_tier: 'Add level', f_day_basis: 'Day rate = salary ÷', basis_30: '30 days', basis_working: 'actual working days in the month', f_deduct_leave: 'Deduct approved leave days from salary',
     btn_save_rules: 'Save rules', toast_rules: 'Rules saved',
     shifts_title: 'Shifts (working hours)', shifts_hint: 'The first shift is the default for employees without one. Lateness is counted from the shift start.', f_shift_name: 'Shift name', f_shift_start: 'Start', f_shift_end: 'End',
@@ -471,7 +496,7 @@ const I18N = {
     up_done: 'Added {added} new days and updated {updated} days', up_unknown: 'Codes not registered on the site ({n}): {list}', err_up_cols: 'Choose the code, date and time columns', err_up_file: "Can't read this file", up_sheet: 'Sheet',
     pay_title: 'Export payroll', pay_from: 'From month', pay_to: 'To month', pay_sheet: 'Payroll', pay_details: 'Details', pay_empty: 'No data for this selection',
     col_code: 'Code', col_name: 'Name', col_dept: 'Department', col_title: 'Job title', col_salary: 'Salary', col_rate: 'Day rate', col_present: 'Days present', col_absent: 'Days absent', col_leave: 'Leave days deducted',
-    col_late_n: 'Late arrivals', col_late_days: 'Late deduction (days)', col_ded_days: 'Total deduction (days)', col_ded_amt: 'Total deduction (EGP)', col_net: 'Net salary', col_status: 'Status', col_first: 'First punch', col_last: 'Last punch',
+    col_late_n: 'Late arrivals', col_late_amt: 'Late penalty (EGP)', col_adj: 'Adjustment (EGP)', col_late_days: 'Late deduction (days)', col_ded_days: 'Total deduction (days)', col_ded_amt: 'Total deduction (EGP)', col_net: 'Net salary', col_status: 'Status', col_first: 'First punch', col_last: 'Last punch',
     col_punches: 'All punches', col_late_min: 'Late (min)', col_late_dur: 'Late (duration)', totals: 'Total',
 
     f_col_name_req: 'Name column', f_name_ar: 'Name in Arabic', f_name_en: 'Name in English', name_auto_hint: 'Translated automatically from the name. Renaming translates again, and you can type the spelling you prefer.', f_frozen: 'Account frozen (cannot sign in)', new_value_hint: 'A new name you type is added automatically',
@@ -504,7 +529,7 @@ const I18N = {
     adv_two: 'An advance is accepted when your manager and the account manager both approve it.',
     adv_wait_mgr: 'Waiting for your manager', adv_wait_acc: 'Waiting for the account manager', adv_wait_hr: 'Waiting for HR',
     st_adv_payout: 'Approved - waiting for the accountant to pay it', st_adv_paid: 'Paid',
-    loading_data: 'Loading…', db_count_all: '{n} employees, {done} of them with complete records.', db_stale: 'Could not refresh the numbers ({err}); what you see is the last load. Reload the page.', ml_retry: 'Retry failed', ml_retry_done: 'Sent {n} of {all} failed e-mail(s).', adv_stage_mine: 'Your approval', adv_stage_other: 'Waiting for someone else', adv_mgr_ok: 'Manager approved',
+    loading_data: 'Loading…', no_access_title: 'You do not have access to this page', no_access_body: 'This page is for HR, or for a department HR gave this permission to. If you need it for your work, ask HR.', btn_back_home: 'Back to the home page', db_count_all: '{n} employees, {done} of them with complete records.', db_stale: 'Could not refresh the numbers ({err}); what you see is the last load. Reload the page.', ml_retry: 'Retry failed', ml_retry_done: 'Sent {n} of {all} failed e-mail(s).', adv_stage_mine: 'Your approval', adv_stage_other: 'Waiting for someone else', adv_mgr_ok: 'Manager approved',
     payout_title: 'Payouts waiting', payout_empty: 'No payouts waiting', btn_payout_done: 'Paid out',
     pay_emp: 'Employee', pay_amount: 'Amount', pay_inst: 'Instalments',
     payout_confirm: 'Mark {name}\'s advance ({amount} EGP) as paid out?', toast_payout: 'Recorded as paid out',
@@ -512,6 +537,29 @@ const I18N = {
     f_adv_maxmonths: 'Max months for an instalment advance', adv_flow_hint: 'An advance goes finance first, then your line manager, then accounting, and is paid out after the last approval.', geo_skipped: 'Sent without a location because the browser did not allow it.', exp_amt: 'Transport: {amount} EGP', note_label: 'Notes: {note}', view_location: 'View location on the map',
     sum_transport: 'Transport allowance (+)', sum_adv: 'Advance installment deducted', sum_adv_left: 'Advance remaining', msn_title: 'Missions', col_notes: 'Notes', col_area: 'Area / project', col_amount: 'Amount', col_link: 'Location link',
     col_adv: 'Advance installment (-)', col_adv_left: 'Advance remaining', col_transport: 'Transport allowance (+)',
+    slip_title: 'Pay slips', btn_print_slips: 'Print slips', btn_print: 'Print',
+    slip_pay: 'Payroll', slip_dept: 'Dept.', slip_leave: 'Leave days', slip_adv: 'Advance', slip_adv_left: 'Advance left', slip_transport: 'Transport',
+    slip_sign: 'Received by:', slip_cur: 'EGP', slip_count: 'slips', slip_pages: 'pages',
+    slip_hint: 'A4 — 10 slips per page, 2 mm apart',
+    slip_print_tip: 'In the print dialog: A4 paper, 100% scale, and clear “Headers and footers”.',
+    lock_short_close: 'Lock', lock_short_open: 'Unlock',
+    saved_block: 'Saved: {b}',
+    rules_group_pay: 'Payroll month and day rate', rules_save_note: 'Saving applies to every block above in one go.',
+    abs_hint: 'Unexcused absence is deducted from the salary, and leave comes off the balance.',
+    clear_btn: 'Clear lateness', clear_undo: 'Restore lateness', clear_badge: 'lateness cleared', clear_tag: 'HR cleared lateness',
+    clear_by: 'cleared by {who} on {at}', clear_none: 'No lateness and no missing punch on this day',
+    clear_confirm: 'Clear the lateness on {d}? The minutes go to zero, the day is no longer late, and a missing punch on it stops counting as a mistake.',
+    clear_undo_confirm: 'Restore the lateness on {d} as the rules said?', clear_done: 'Lateness cleared for that day', clear_undone: 'Lateness restored',
+    fx_btn: 'Add effect', fx_title: 'HR effects', fx_emp: 'Employee', fx_type: 'Type',
+    fx_type_Leave: 'Leave', fx_type_Permission: 'Permission', fx_type_Mission: 'Mission',
+    fx_from: 'From date', fx_to: 'To date', fx_time_from: 'From time', fx_time_to: 'To time',
+    fx_note: 'Note / reason', fx_note_ph: 'e.g. he forgot to submit it', fx_mission_ph: 'Place or project (shows in the missions table)',
+    fx_hint: 'The effect counts exactly like an approved request: attendance, pay, the Excel export and the printed slips. Its days carry an HR badge so nobody mistakes it for something the employee submitted.',
+    fx_save: 'Save effect', fx_saved: 'Effect saved', fx_saved_edit: 'Effect updated', fx_editing: 'Editing an existing effect', fx_cancel_edit: 'Cancel edit',
+    fx_list: 'This month’s effects', fx_list_hint: 'a voided one is not counted', fx_none: 'No HR effects on this month.',
+    fx_edit: 'Edit', fx_void: 'Void', fx_restore: 'Restore', fx_voided: 'voided', fx_badge: 'HR',
+    fx_void_confirm: 'Void this effect? The figures go back to what they were before it was added, and the row stays in the record.',
+    fx_restore_confirm: 'Restore this effect and count it again?', fx_voided_toast: 'Effect voided', fx_restored: 'Effect restored',
     adv_rules_title: 'Advance & mission rules', adv_rules_hint: 'The advance cap is taken from the salary and from a fixed amount, whichever is lower. The installment is deducted from salary automatically.', f_adv_pct: 'Max share of salary (%) — 0 = none', f_adv_max: 'Max fixed amount (EGP) — 0 = none',
     f_adv_per_month: 'Max advance requests per month', f_adv_inst: 'Number of monthly installments', f_req_location: "Require the employee's location at the time of the mission (fixed pin)",
 
@@ -539,7 +587,7 @@ const I18N = {
     dept_fin: 'Finance', dept_fin_hint: 'A department marked "Finance" gets the Finance page in its menu.', f_dept_finance: 'This is the finance department (its members get the Finance page)', toast_dept_feat: 'Department settings saved', btn_dept_fin: 'Finance page for this department', btn_dept_db: 'Employee database for this department', dept_db: 'Database',
     fin_sub: "This period's salaries, deductions, advances and overtime in one place.", fin_total_salaries: 'Total base salaries', fin_penalties: 'Total deductions & penalties', fin_absent: 'Absence deductions', fin_late: 'Lateness deductions', fin_leave: 'Leave deductions',
     fin_adv: 'Advance installments deducted', fin_adv_out: 'Total advances outstanding', fin_transport: 'Transport allowances', fin_ot: 'Overtime', fin_net: 'Net payroll due', fin_emps: 'Employees', fin_by_dept: 'By department',
-    fin_top: 'Largest deductions', fin_adv_table: 'Outstanding advances', fin_ot_table: 'Overtime', fin_all: 'Payroll sheet', fin_no_dept: 'No department', btn_export_fin: 'Export finance summary (Excel)', fin_readonly: 'Export is available to HR and to any department with the finance permission.', fin_export_by: 'Exported by', fin_export_at: 'Exported at', nav_audit: 'Audit log', audit_sub: 'Every important change to people, salaries and permissions: who did it and when.', audit_filter: 'Filter', audit_action: 'Action type', audit_search: 'Search', audit_title: 'Recent changes', audit_when: 'When', audit_who: 'By', audit_target: 'On', audit_detail: 'Details', audit_count: '{n} entries', audit_all: 'All actions', audit_none: 'Nothing recorded yet', audit_rows: '{n} rows', f_audit_access: 'Can see the audit log', audit_access_hint: 'When checked, this employee can open the audit log page and see every recorded change.',
+    fin_top: 'Largest deductions', fin_adv_table: 'Outstanding advances', fin_ot_table: 'Overtime', fin_all: 'Payroll sheet', fin_no_dept: 'No department', fin_dept_total: 'Department total:', btn_export_fin: 'Export finance summary (Excel)', fin_readonly: 'Export is available to HR and to any department with the finance permission.', fin_export_by: 'Exported by', fin_export_at: 'Exported at', nav_audit: 'Audit log', audit_sub: 'Every important change to people, salaries and permissions: who did it and when.', audit_filter: 'Filter', audit_action: 'Action type', audit_search: 'Search', audit_title: 'Recent changes', audit_when: 'When', audit_who: 'By', audit_target: 'On', audit_detail: 'Details', audit_count: '{n} entries', audit_all: 'All actions', audit_none: 'Nothing recorded yet', audit_rows: '{n} rows', f_audit_access: 'Can see the audit log', audit_access_hint: 'When checked, this employee can open the audit log page and see every recorded change.',
     btn_letter: 'Preview letter', btn_open_letter: 'Open letter', letter_ready: 'Your letter is ready',
     btn_print: 'Print', btn_pdf: 'Save as PDF', btn_back: 'Back', pdf_hint: 'Choose "Save as PDF" in the print window',
     stamp_hint: 'Download or print the letter, then take it to HR to be stamped.',
@@ -636,6 +684,11 @@ Object.assign(I18N.ar, {
   db_tpl: 'تحميل القالب', db_import: 'رفع بيانات من إكسل',
   db_stat_all: 'الموظفين', db_stat_done: 'بياناتهم كاملة', db_stat_missing: 'ناقصة بيانات', db_stat_docs: 'ملفات مرفوعة',
   db_group: '{n} موظف', db_no_dept: 'من غير قسم', db_empty: 'مفيش نتايج مطابقة للبحث.',
+  db_report: 'تقرير إكسل', rep_who: 'مين في التقرير؟', rep_all: 'كل الموظفين', rep_shown: 'المعروض دلوقتي (بعد البحث والفلتر)', rep_pick: 'أختار بنفسي',
+  rep_search: 'دوّر بالاسم أو الكود', rep_cols: 'الخانات اللي تظهر في الملف', rep_cols_all: 'حدد الكل', rep_cols_none: 'شيل الكل',
+  rep_count: '{n} موظف × {cols} خانة', rep_download: 'نزّل التقرير', rep_need_cols: 'اختار خانة واحدة على الأقل', rep_need_people: 'مفيش حد متحدد في التقرير',
+  rep_sheet: 'الموظفين', rep_file: 'تقرير الموظفين', rep_yes: 'أيوه', db_col_name_en: 'الاسم بالإنجليزي', db_col_address2: 'عنوان تاني',
+  db_col_sim_note: 'ملاحظة الشريحة', db_col_laptop_note: 'ملاحظة اللابتوب', db_col_pc_note: 'ملاحظة الجهاز', db_col_equip_notes: 'ملاحظات العهدة',
   db_open: 'افتح الملف', db_col_name: 'الموظف', db_col_dept: 'القسم', db_col_title: 'المسمى الوظيفي', db_col_mobile: 'الموبايل', db_col_nid: 'الرقم القومي', db_col_docs: 'الملفات', db_col_state: 'البيانات',
   db_state_ok: 'كاملة', db_state_part: 'ناقصة', db_state_none: 'من غير بيانات', db_orphan: 'مش في الحسابات',
   db_sec_basic: 'البيانات الأساسية', db_sec_contact: 'بيانات الاتصال', db_sec_personal: 'البيانات الشخصية', db_sec_qual: 'المؤهل والخدمة العسكرية',
@@ -679,6 +732,11 @@ Object.assign(I18N.en, {
   db_tpl: 'Download the form', db_import: 'Import from Excel',
   db_stat_all: 'Employees', db_stat_done: 'Complete records', db_stat_missing: 'Missing data', db_stat_docs: 'Files uploaded',
   db_group: '{n} employees', db_no_dept: 'No department', db_empty: 'Nothing matches that search.',
+  db_report: 'Excel report', rep_who: 'Who goes in the report?', rep_all: 'Every employee', rep_shown: 'What is shown now (after search and filters)', rep_pick: 'Pick them myself',
+  rep_search: 'Search by name or code', rep_cols: 'Columns in the file', rep_cols_all: 'Select all', rep_cols_none: 'Clear all',
+  rep_count: '{n} employees x {cols} columns', rep_download: 'Download the report', rep_need_cols: 'Tick at least one column', rep_need_people: 'Nobody is selected for the report',
+  rep_sheet: 'Employees', rep_file: 'Employees report', rep_yes: 'Yes', db_col_name_en: 'Name in English', db_col_address2: 'Second address',
+  db_col_sim_note: 'SIM note', db_col_laptop_note: 'Laptop note', db_col_pc_note: 'Device note', db_col_equip_notes: 'Equipment notes',
   db_open: 'Open record', db_col_name: 'Employee', db_col_dept: 'Department', db_col_title: 'Job title', db_col_mobile: 'Mobile', db_col_nid: 'National ID', db_col_docs: 'Files', db_col_state: 'Record',
   db_state_ok: 'Complete', db_state_part: 'Incomplete', db_state_none: 'No record', db_orphan: 'Not in the accounts',
   db_sec_basic: 'Basic details', db_sec_contact: 'Contact', db_sec_personal: 'Personal details', db_sec_qual: 'Qualification and military service',
@@ -825,7 +883,12 @@ const homeFor = role => (role === 'HR' ? 'hr' : isMgrRole(role) ? 'manager' : 'e
 const makeErr = code => { const e = new Error(code); e.code = code; return e; };
 
 /* ------------------------------------------------ API */
+let callFailures = 0;                                   // every failed call counts, so a background sync can tell whether it landed
 async function call(action, payload) {
+  try { return await callRaw(action, payload); }
+  catch (e) { callFailures++; throw e; }
+}
+async function callRaw(action, payload) {
   if (!CFG.API_URL) throw makeErr('NO_API');
   let res, j;
   try {
@@ -867,6 +930,7 @@ function loadXLSX() {
 
 /* ------------------------------------------------ UI helpers */
 function toast(msg, kind = 'ok') {
+  if (kind === 'err' && inQuiet()) return;   // a background refresh that failed keeps quiet: the screen keeps the last good data
   let box = $('#toasts');
   if (!box) { box = document.createElement('div'); box.id = 'toasts'; box.setAttribute('role', 'status'); document.body.appendChild(box); }
   const el = document.createElement('div');
@@ -1153,10 +1217,14 @@ async function loadNotifs(force) {
   try {
     State.notifs = await call('notifications'); cache.set(ck, { ts: Date.now(), d: State.notifs }); renderBell(false);
     const perms = State.notifs.perms;                                   // the finance page appears / disappears when HR changes the department settings
-    if (perms && !!s.user.canFingerprint !== !!perms.canFingerprint) Session.patch({ canFingerprint: perms.canFingerprint });
-    if (perms && (!!s.user.canFinance !== !!perms.canFinance || !!s.user.canDb !== !!perms.canDb || !!s.user.canRequests !== !!perms.canRequests)) {
-      Session.patch({ canFinance: perms.canFinance, canDb: perms.canDb, canRequests: perms.canRequests, canArchive: perms.canArchive });
-      const nv = $('.side-nav'); if (nv) nv.innerHTML = navHTML(Session.get().user);
+    if (perms) {
+      const keys = ['canFinance', 'canFingerprint', 'canDb', 'canRequests', 'canAudit', 'canArchive'];
+      const moved = keys.filter(k => perms[k] !== undefined && !!s.user[k] !== !!perms[k]);
+      if (moved.length) {
+        const patch = {}; moved.forEach(k => { patch[k] = !!perms[k]; });
+        Session.patch(patch);
+        const nv = $('.side-nav'); if (nv) nv.innerHTML = navHTML(Session.get().user);   // the menu follows the department, no re-login
+      }
     }
   } catch (e) { /* silent */ }
 }
@@ -1206,19 +1274,81 @@ function bg(action, payload) {
       body: JSON.stringify({ action, payload: payload || {}, token: (Session.get() || {}).token || '' }) }).catch(() => {});
   } catch (e) { /* ignore */ }
 }
-// light polling: asks the server "did anything change?" every ~25s (only while the tab is visible) and reloads only if yes
+/* ------------------------------------------------ quiet background sync
+   The page asks the server every ~25s whether anything changed. When it did, the data is swapped in place:
+   nothing is reloaded, no card replays its entrance animation, and the scroll position, the focus, the text
+   selection and anything half-typed in a field survive. A refresh that fails says nothing at all and simply
+   tries again on the next tick, so a flaky network never costs the user the screen he is reading. */
+let quietDepth = 0;
+const inQuiet = () => quietDepth > 0;
+const FIELD_SEL = 'input, textarea, select';
+const fieldKey = el => (el.id ? 'i:' + el.id : (el.name ? 'n:' + el.name : null));
+function byKey(root, k) {
+  if (!k) return null;
+  if (k.slice(0, 2) === 'i:') return document.getElementById(k.slice(2));
+  const n = k.slice(2);
+  return root.querySelector('[name="' + (window.CSS && CSS.escape ? CSS.escape(n) : n.replace(/"/g, '\\"')) + '"]');
+}
+function snapshotView(root) {
+  const fields = {};
+  $$(FIELD_SEL, root).forEach(el => {
+    const k = fieldKey(el); if (!k) return;
+    fields[k] = (el.type === 'checkbox' || el.type === 'radio') ? el.checked : el.value;
+  });
+  const act = document.activeElement, mine = act && act !== document.body && root.contains(act);
+  const isField = !!(mine && act.matches && act.matches(FIELD_SEL));
+  return {
+    x: window.scrollX, y: window.scrollY, fields,
+    focus: mine ? fieldKey(act) : null, isField,
+    sel: isField && act.selectionStart != null ? [act.selectionStart, act.selectionEnd, act.selectionDirection] : null
+  };
+}
+function restoreView(root, st) {
+  Object.keys(st.fields).forEach(k => {
+    const el = byKey(root, k); if (!el) return;
+    if (el.type === 'checkbox' || el.type === 'radio') { if (el.checked !== st.fields[k]) el.checked = st.fields[k]; }
+    else if (el.value !== st.fields[k]) el.value = st.fields[k];
+  });
+  if (st.focus) {
+    const el = byKey(root, st.focus);
+    if (el && el !== document.activeElement) {
+      try { el.focus({ preventScroll: true }); } catch (e) { el.focus(); }
+      if (st.sel && el.setSelectionRange) { try { el.setSelectionRange(st.sel[0], st.sel[1], st.sel[2] || 'none'); } catch (e) { /* not a text field */ } }
+    }
+  }
+  if (Math.abs(window.scrollX - st.x) > 1 || Math.abs(window.scrollY - st.y) > 1) window.scrollTo(st.x, st.y);
+}
+async function quiet(fn) {
+  if (quietDepth) return false;
+  if (document.querySelector('.overlay')) return false;     // a dialog is open: the page under it is not ours to touch
+  const root = document.body, st = snapshotView(root), fails = callFailures;
+  let ok = true;
+  quietDepth++;
+  document.documentElement.classList.add('quiet-sync');
+  try { await fn(); }
+  catch (e) { ok = false; }                                  // keep the last good data, say nothing
+  if (callFailures !== fails) ok = false;                    // the fetch did not land: ask again on the next tick
+  quietDepth--;
+  restoreView(root, st);
+  requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.remove('quiet-sync')));
+  return ok;
+}
+
+// light polling: asks the server "did anything change?" every ~25s (only while the tab is visible) and refreshes in place only if yes
 function watch(onChange) {
   let last = null, lastB = null, busy = false;
   async function tick() {
     if (document.hidden || busy) return;
+    if (document.querySelector('.overlay')) return;          // never sync under an open dialog or a half-filled form
     busy = true;
     try {
       const d = await call('ping');
-      if (lastB !== null && d.b !== lastB) refreshBrand();
+      if (lastB !== null && d.b !== lastB) quiet(refreshBrand);
       lastB = d.b;
-      if (last !== null && d.v !== last) { onChange(); loadNotifs(true); }
-      last = d.v;
-    } catch (e) { /* ignore */ }
+      /* the mark only moves once the refresh actually landed, so a failed one is retried on the next tick */
+      if (last === null || d.v === last) last = d.v;
+      else if (await quiet(onChange)) { last = d.v; loadNotifs(true); }
+    } catch (e) { /* keep what is on screen, try again on the next tick */ }
     busy = false;
   }
   setInterval(tick, 25000);
@@ -1247,6 +1377,21 @@ async function refreshBrand() {                                    // pull the s
 }
 Brand.onChange(() => { if (document.body) paintBrand(); });
 
+/* Somebody opened a page his department was not given: say so in the page itself, keep the shell so he can move on,
+   and never leave him staring at a bounce. The server refuses the data on top of this. */
+function refusePage() {
+  const s = Session.get(), main = document.querySelector('.main');
+  if (!main) return false;
+  const hero = main.querySelector('.hero'); if (hero) hero.remove();
+  const content = main.querySelector('.content') || main;
+  const back = homeFor(s ? s.user.role : 'Employee');
+  content.innerHTML = `<section class="card reveal"><div class="empty" style="padding:40px 18px;display:grid;gap:10px;justify-items:center">
+      <b style="font-size:16px">${esc(t('no_access_title'))}</b>
+      <span class="hint" style="max-width:420px;text-align:center">${esc(t('no_access_body'))}</span>
+      <a class="btn btn-gold" href="${esc(back)}" style="margin-top:6px">${esc(t('btn_back_home'))}</a>
+    </div></section>`;
+  return false;
+}
 function boot(opts) {
   if (/\.html$/.test(location.pathname) && history.replaceState) {
     history.replaceState(null, '', location.pathname.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '') + location.search + location.hash);
@@ -1255,6 +1400,9 @@ function boot(opts) {
   document.documentElement.lang = State.lang;
   document.documentElement.dir = State.lang === 'ar' ? 'rtl' : 'ltr';
   document.body.dataset.page = opts.page;
+  /* rows and cards rise in on this first paint only; every later render swaps in place and plays nothing */
+  document.body.classList.add('boot');
+  setTimeout(() => document.body.classList.remove('boot'), 2200);
   const s = Session.get();
   paintBrand(); refreshBrand();
   if (opts.page === 'login') {
@@ -1266,7 +1414,7 @@ function boot(opts) {
     return;
   }
   if (!s) { location.replace('./'); return; }
-  if (opts.roles && !opts.roles.includes(s.user.role)) { location.replace(homeFor(s.user.role)); return; }
+  if (opts.roles && !opts.roles.includes(s.user.role) && !(opts.allow && opts.allow(s.user))) { location.replace(homeFor(s.user.role)); return; }   // a page can name a permission that also opens its door
   buildShell(s.user, opts.page);
   applyI18n(); initParticles(); stagger(); initTilt();
   const g = $('#greet'); if (g) { g.textContent = greet(s.user); langListeners.push(() => { g.textContent = greet(s.user); }); }
@@ -1300,8 +1448,8 @@ function showImportResult(r) {
 window.App = {
   CFG, $, $$, esc, icon, t, call, cache, Session, State, boot, toast, modal, confirmDialog, errMsg, applyI18n, setBusy,
   ALL_ROLES, MGR_ROLES, isMgrRole, normRole, labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, advState, advStateText, canDecideNow, countUp, stagger, initTilt, fmtNum, fmtDur, fmtTime, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
-  workingDays, restDays, dayName, hoursBetween, monthKey, monthsWord, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX,
-  bg, watch,
+  workingDays, restDays, dayName, hoursBetween, monthKey, monthsWord, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX, refusePage,
+  bg, watch, quiet, quieting: inQuiet,
   onLang: f => langListeners.push(f)
 };
 })();

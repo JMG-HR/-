@@ -189,7 +189,7 @@ A.boot({
   roles: ['Employee', 'TeamLead', 'SubManager', 'Manager', 'HR'],
   onReady(u) {
     me = u;
-    if (!u.canArchive) { location.replace('./'); return; }
+    if (!u.canArchive) { A.refusePage(); return; }
     if ($('#archExp')) {
       $('#archExp').innerHTML = icon('download', 16) + '<span>' + esc(t('btn_export')) + '</span>';
       $('#archExp').addEventListener('click', exportArchive);
