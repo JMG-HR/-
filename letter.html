@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>خطاب | JMG</title>
 <link rel="icon" href="logo-icon.png">
-<link rel="stylesheet" href="css/style.css?v=20261224a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css?v=20261224b">
 <style>
   /* The letter is paper: white, black, A4, and never the dark theme.
      Margins 22mm left and right, the same on every page, and the signature block sits on one fixed baseline at
@@ -20,8 +23,8 @@
   .sheet { position: relative; width: 210mm; height: 297mm; background: #fff; box-shadow: 0 18px 50px -22px rgba(0,0,0,.4); overflow: hidden; }
   .sheet .bg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
   .sheet .body { position: absolute; top: 27mm; bottom: 46.5mm; left: 22mm; right: 22mm; display: flex; flex-direction: column; color: #111; }
-  .sheet .body.ar { font-family: "Noto Naskh Arabic", serif; font-size: 14.6px; line-height: 1.92; text-align: right; direction: rtl; }
-  .sheet .body.en { font-family: "Noto Serif", "DejaVu Serif", serif; font-size: 13.2px; line-height: 1.78; text-align: left; direction: ltr; }
+  .sheet .body.ar { font-family: "Noto Naskh Arabic", "Traditional Arabic", "Times New Roman", serif; font-size: 14.6px; line-height: 1.92; text-align: right; direction: rtl; }
+  .sheet .body.en { font-family: "Source Serif 4", Georgia, "Liberation Serif", "Times New Roman", serif; font-size: 13.4px; line-height: 1.8; text-align: left; direction: ltr; }
   .sheet .h { text-align: center; font-weight: 700; margin: 0 0 8px; flex: 0 0 auto; }
   .sheet .body.ar .h { font-size: 21px; }
   .sheet .body.en .h { font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
@@ -45,6 +48,17 @@
   .sheet .sign .sub { color: #4a4a4a; font-size: 11.8px; line-height: 1.5; }
   .sheet .sign .space { height: 34px; }
   .sheet .sign .cap { font-size: 10.8px; color: #8a8a8a; letter-spacing: .3px; }
+  /* the line every letter carries at the bottom: not valid without the company stamp */
+  .sheet .stamp { flex: 0 0 auto; margin-top: 12px; padding-top: 9px; border-top: 1px solid #EFEADF;
+                  text-align: center; font-size: 9.8px; letter-spacing: .2px; color: #9C978C; }
+  .sheet .body.en .stamp { font-size: 9.6px; letter-spacing: .35px; }
+  /* on a phone the A4 sheet is wider than the screen: shrink the whole sheet instead of making him scroll sideways */
+  @media screen and (max-width: 860px) {
+    body.letter-page { padding: 12px 8px 40px; }
+    #sheetWrap { zoom: .45; }
+    .letter-tools { gap: 8px; }
+    .letter-tools .btn { flex: 1 1 auto; }
+  }
   @media print {
     html, body { background: #fff !important; }
     body.letter-page { padding: 0; }
@@ -64,9 +78,9 @@
     <button class="btn btn-soft" id="backBtn" type="button" data-i18n="btn_back">رجوع</button>
   </div>
   <div id="sheetWrap"></div>
-<script src="js/config.js?v=20261224a"></script>
-<script src="js/brand.js?v=20261224a"></script>
-<script src="js/core.js?v=20261224a"></script>
-<script src="js/letter.js?v=20261224a"></script>
+<script src="js/config.js?v=20261224b"></script>
+<script src="js/brand.js?v=20261224b"></script>
+<script src="js/core.js?v=20261224b"></script>
+<script src="js/letter.js?v=20261224b"></script>
 </body>
 </html>
