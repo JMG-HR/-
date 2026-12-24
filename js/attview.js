@@ -30,7 +30,7 @@ function summaryHTML(S) {
   if (S.showOvertime) cards.push(['sum_ot', `${fmtDur(S.overtimeMin)} - ${money(S.overtimeEff)} ${c}`, S.overtimeMin ? 'ok' : '']);
   if (S.adjCount) cards.push(['sum_adj', `${S.adjTotal < 0 ? '-' : '+'}${money(Math.abs(S.adjTotal))} ${c}`, S.adjTotal < 0 ? 'bad' : 'ok']);
   cards.push(['sum_net', `${money(S.net)} ${c}`, 'ok']);
-  return cards.map(([k, v, cl]) => `<div class="stat ${cl}"><span>${esc(t(k))}</span><b>${esc(v)}</b></div>`).join('');
+  return cards.map(([k, v, cl]) => `<div class="stat ${cl}" data-k="${esc(k)}"><span>${esc(t(k))}</span><b>${esc(v)}</b></div>`).join('');
 }
 function rowsHTML(rows, showOT, editable, lockedReason) {
   return rows.map((r, i) => {
@@ -46,7 +46,7 @@ function rowsHTML(rows, showOT, editable, lockedReason) {
       : (r.cleared
         ? `<button type="button" class="btn btn-soft btn-xs" data-clear="${esc(r.date)}" data-on="0">${A.icon('check', 13)}${esc(t('clear_undo'))}</button>`
         : `<button type="button" class="btn btn-soft btn-xs" data-clear="${esc(r.date)}" data-on="1"${canClear ? '' : ' disabled title="' + esc(t('clear_none')) + '"'}>${A.icon('clock', 13)}${esc(t('clear_btn'))}</button>`);
-    return `<tr class="${r.manual ? 'is-manual' : ''}${r.cleared ? ' is-cleared' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first ? A.fmtTime(r.first) : '-')}</td><td class="num">${esc(r.last ? A.fmtTime(r.last) : '-')}${r.autoOut ? ` <span class="badge" title="${esc(t('att_auto_out_tip') + (r.pen ? ' - ' + t('att_pen_badge', { n: fmtNum(r.pen) }) : ''))}">${esc(t('att_auto_out'))}</span>${r.pen ? `<span class="sm" style="color:var(--bad)">${esc(t('att_pen_badge', { n: fmtNum(r.pen) }))}</span>` : ''}` : ''}</td>
+    return `<tr data-date="${esc(r.date)}" class="${r.manual ? 'is-manual' : ''}${r.cleared ? ' is-cleared' : ''}" style="--i:${Math.min(i, 14)}"><td class="num">${esc(r.date)}</td><td>${esc(day)}</td><td class="num">${esc(r.first ? A.fmtTime(r.first) : '-')}</td><td class="num">${esc(r.last ? A.fmtTime(r.last) : '-')}${r.autoOut ? ` <span class="badge" title="${esc(t('att_auto_out_tip') + (r.pen ? ' - ' + t('att_pen_badge', { n: fmtNum(r.pen) }) : ''))}">${esc(t('att_auto_out'))}</span>${r.pen ? `<span class="sm" style="color:var(--bad)">${esc(t('att_pen_badge', { n: fmtNum(r.pen) }))}</span>` : ''}` : ''}</td>
       <td class="times">${esc(r.times.map(x => A.fmtTime(x)).join('  '))}</td><td class="num">${r.late ? fmtDur(r.late) : '-'}${r.permCover ? ` <span class="badge ok" title="${esc(t('att_perm_badge_tip'))}">${esc(t('att_perm_badge', { n: r.permCover }))}</span>` : ''}</td>
       <td><span class="badge d-${esc(r.status)}">${esc(t('d_' + r.status))}</span>${r.info && r.info !== 'beyond' ? `<span class="sm">${esc(r.info)}</span>` : ''}${tag}</td>
       ${showOT ? `<td class="num">${r.ot ? fmtDur(r.ot) : '-'}</td>` : ''}<td class="num">${r.ded ? fmtNum(r.ded) : '-'}</td><td class="num">${r.amount ? money(r.amount) : '-'}</td><td class="num cells-act">${clrBtn}${btn}</td></tr>`;
@@ -54,8 +54,8 @@ function rowsHTML(rows, showOT, editable, lockedReason) {
 }
 function missionsHTML(requests) {
   const ms = (requests || []).filter(r => r.type === 'Mission').sort((a, b) => (a.startDate < b.startDate ? -1 : 1));
-  if (!ms.length) return `<tr><td colspan="5"><div class="empty">-</div></td></tr>`;
-  return ms.map(r => `<tr><td class="num">${esc(r.startDate)}</td><td>${esc(r.mission)}</td><td>${r.amount > 0 ? esc(money(r.amount)) + ' ' + esc(t('cur')) : '-'}</td><td>${esc(r.notes || '-')}</td>
+  if (!ms.length) return `<tr data-k="none"><td colspan="5"><div class="empty">-</div></td></tr>`;
+  return ms.map(r => `<tr data-req="${esc(r.reqId || r.startDate)}"><td class="num">${esc(r.startDate)}</td><td>${esc(r.mission)}</td><td>${r.amount > 0 ? esc(money(r.amount)) + ' ' + esc(t('cur')) : '-'}</td><td>${esc(r.notes || '-')}</td>
     <td>${/^https:\/\/www\.google\.com\/maps/.test(r.mapUrl || '') ? `<a class="maplink" href="${esc(r.mapUrl)}" target="_blank" rel="noopener">${A.icon('pin', 13)}${esc(t('view_location'))}</a>` : '-'}</td></tr>`).join('');
 }
 const dayHeader = showOT => `<th>${esc(t('th_date'))}</th><th>${esc(t('th_day'))}</th><th>${esc(t('th_in'))}</th><th>${esc(t('th_out'))}</th><th>${esc(t('th_punches'))}</th><th>${esc(t('th_late'))}</th><th>${esc(t('th_status'))}</th>${showOT ? `<th>${esc(t('th_ot'))}</th>` : ''}<th>${esc(t('th_ded_days'))}</th><th>${esc(t('th_ded_amt'))}</th>`;

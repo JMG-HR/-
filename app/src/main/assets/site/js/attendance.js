@@ -62,11 +62,15 @@ function initSearch() {
 }
 
 /* ---------- selected employee ---------- */
-async function loadEmployee() {
+/* soft = an action re-read the same employee: the month stays on screen while the answer is on its way, and
+   only the row and the figures that changed are swapped in when it lands. A hard load (another employee,
+   another month, first paint) is the only one allowed to put the placeholder up. */
+async function loadEmployee(opts) {
   if (!sel || !meta) return;
+  const soft = !!(opts && opts.soft) && !!view && !!$('#dayBody').children.length && !$('#empView').hidden;
   const R = PR.periodRange(month, meta.payroll.cycleStartDay);
   $('#pick').hidden = true; $('#empView').hidden = false;
-  $('#dayBody').innerHTML = `<tr><td colspan="10"><div class="sk" style="height:44px"></div></td></tr>`;
+  if (!soft) $('#dayBody').innerHTML = `<tr><td colspan="10"><div class="sk" style="height:44px"></div></td></tr>`;
   let d;
   try { d = await call('hrAttendanceData', { from: R.from, to: R.to, codes: [sel.id] }); } catch (e) { toast(errMsg(e), 'err'); return; }
   const uu = d.users.find(u => u.id === sel.id) || sel;
@@ -75,18 +79,34 @@ async function loadEmployee() {
   view = PR.computeMonth({ user: uu, month, punches: punchMap(d.punches, sel.id), manual: V.manualMap(d.manual), adjustments: adj, permCover: (d.permCover || {})[PR.codeKey(sel.id)] || {}, locked: lockedNow(), requests: reqsOf(d.requests, sel.id), advances: reqsOf(d.advances || [], sel.id), shift: shiftFor(sel), payroll: meta.payroll,
     holidays: (d.holidays || []).map(h => ({ date: h.date, name: V.holName(h) })), weekend: A.restDays(d.deptRest, uu.department), today: today(), opts: { showOvertime: true } });
   missions = reqsOf(d.requests, sel.id);
-  renderEmployee();
+  renderEmployee(soft);
 }
-function renderEmployee() {
+const setHTML = (el, html) => { if (el && el.innerHTML !== html) el.innerHTML = html; };
+function renderEmployee(soft) {
   if (!view || !sel) return;
   const S = view.summary, sh = shiftFor(sel);
   $('#empName').textContent = `${nm(sel)} (${sel.id})`;
   $('#empMeta').textContent = [sel.jobTitle, sel.department, sh ? `${sh.name} ${A.fmtTime(sh.start)} - ${A.fmtTime(sh.end)}` : '', V.periodText(S.range)].filter(Boolean).join(' - ');
-  $('#sum').innerHTML = V.summaryHTML(S);
-  $('#noData').hidden = S.hasData;
   const lk = lockedNow();
-  $('#dayBody').innerHTML = V.rowsHTML(view.rows, true, !lk, lk ? t('att_locked_row') : '');   // no edit buttons on a closed month
-  $('#msnBody').innerHTML = V.missionsHTML(missions);
+  const sumHTML = V.summaryHTML(S);
+  let rowsHTML = V.rowsHTML(view.rows, true, !lk, lk ? t('att_locked_row') : '');   // no edit buttons on a closed month
+  const msnHTML = V.missionsHTML(missions);
+  if (soft) {                                    // only what changed: the edited day, the figures it moved
+    /* the effect badges are stamped on after the rows are built, so the rows are stamped the same way before
+       they are compared: otherwise every effect day would look changed on every refresh */
+    const tmp = document.createElement('tbody');
+    tmp.innerHTML = rowsHTML;
+    markFxDays(tmp);
+    rowsHTML = tmp.innerHTML;
+    A.patchHTML($('#sum'), sumHTML);
+    A.patchHTML($('#dayBody'), rowsHTML);
+    A.patchHTML($('#msnBody'), msnHTML);
+  } else {
+    $('#sum').innerHTML = sumHTML;
+    $('#dayBody').innerHTML = rowsHTML;
+    $('#msnBody').innerHTML = msnHTML;
+  }
+  $('#noData').hidden = S.hasData;
   markFxDays();
   renderLockBar(); renderAdj();
 }
@@ -98,9 +118,9 @@ function renderLockBar() {
   const bar = $('#lockBar'); if (!bar) return;
   const l = lockOf(), closed = lockedNow();
   bar.className = 'lock-bar' + (closed ? ' closed' : '');
-  bar.innerHTML = `<div class="lock-state">${A.icon(closed ? 'lock' : 'edit', 16)}<b>${esc(t(closed ? 'lock_closed' : 'lock_open', { m: month ? slipMonth(month) : '' }))}</b>
+  setHTML(bar, `<div class="lock-state">${A.icon(closed ? 'lock' : 'edit', 16)}<b>${esc(t(closed ? 'lock_closed' : 'lock_open', { m: month ? slipMonth(month) : '' }))}</b>
       ${l && l.at ? `<span class="sm">${esc(t('lock_by', { who: l.by || '-', at: String(l.at).slice(0, 16).replace('T', ' ') }))}</span>` : ''}</div>
-    <button type="button" class="btn btn-gold btn-xs" id="fxBtn">${A.icon('plus', 14)}${esc(t('fx_btn'))}</button>`;
+    <button type="button" class="btn btn-gold btn-xs" id="fxBtn">${A.icon('plus', 14)}${esc(t('fx_btn'))}</button>`);
   renderLockBtn();
 }
 /* The month lock is a real feature, it just moved: it is now the small button beside the month itself. */
@@ -108,7 +128,7 @@ function renderLockBtn() {
   const b = $('#lockMonth'); if (!b) return;
   const closed = lockedNow();
   b.className = 'btn btn-soft btn-xs';
-  b.innerHTML = A.icon(closed ? 'lock' : 'edit', 13) + esc(t(closed ? 'lock_short_open' : 'lock_short_close'));
+  setHTML(b, A.icon(closed ? 'lock' : 'edit', 13) + esc(t(closed ? 'lock_short_open' : 'lock_short_close')));
   b.title = t(closed ? 'lock_confirm_open' : 'lock_confirm_close', { m: month ? slipMonth(month) : '' });
   b.disabled = !month;
 }
@@ -119,18 +139,18 @@ async function setLock(state) {
   try { const d = await call('payLock', { period: month, state: state }); locks = d.locks || locks; toast(t(closed ? 'lock_done_closed' : 'lock_done_open')); }
   catch (ex) { toast(errMsg(ex), 'err'); return; }
   renderLockBar();
-  if (sel) loadEmployee();
+  if (sel) loadEmployee({ soft: true });
 }
 
 /* ---------- named adjustments: how a closed month still gets corrected ---------- */
 function renderAdj() {
   const box = $('#adjBox'); if (!box) return;
   const rows = (view && view.summary.adjList) || [];
-  const body = rows.length ? rows.map(a => `<div class="adj-row"><span class="badge adj-${esc(a.type)}">${esc(t('adj_' + a.type))}</span>
+  const body = rows.length ? rows.map(a => `<div class="adj-row" data-k="adj:${esc(a.id)}"><span class="badge adj-${esc(a.type)}">${esc(t('adj_' + a.type))}</span>
       <b class="num">${esc(money(a.amount))} ${esc(t('cur'))}</b><span class="adj-why">${esc(a.reason || '')}</span>
       <span class="sm">${esc(a.by || '')}</span><button type="button" class="btn-icon" data-adjdel="${esc(a.id)}" title="${esc(t('att_delete'))}">${A.icon('x', 13)}</button></div>`).join('')
     : `<div class="empty sm">${esc(t('adj_empty'))}</div>`;
-  box.innerHTML = `<div class="adj-head"><span class="hint">${esc(t('adj_hint'))}</span><button type="button" class="btn btn-soft btn-xs" id="adjAdd">${esc(t('adj_add'))}</button></div>${body}`;
+  setHTML(box, `<div class="adj-head" data-k="head"><span class="hint">${esc(t('adj_hint'))}</span><button type="button" class="btn btn-soft btn-xs" id="adjAdd">${esc(t('adj_add'))}</button></div>${body}`);
 }
 function adjAdd() {
   if (!sel) return;
@@ -151,7 +171,7 @@ function adjAdd() {
         const amount = $('#adjAmt', ov).value, reason = $('#adjReason', ov).value.trim();
         if (!amount || Number(amount) <= 0) { err.textContent = t('adj_need'); return false; }
         if (!reason) { err.textContent = t('adj_need_reason'); return false; }
-        try { await call('payAdjust', { code: sel.id, period: month, type: $('#adjType', ov).value, amount: Number(amount), reason: reason }); toast(t('adj_saved')); await loadEmployee(); return true; }
+        try { await call('payAdjust', { code: sel.id, period: month, type: $('#adjType', ov).value, amount: Number(amount), reason: reason }); toast(t('adj_saved')); await loadEmployee({ soft: true }); return true; }
         catch (ex) { err.textContent = errMsg(ex); return false; }
       } }
     ]
@@ -160,7 +180,7 @@ function adjAdd() {
 async function adjDel(id) {
   const ok = await A.confirmDialog(t('adj_delete_confirm'), { danger: true });
   if (!ok) return;
-  try { await call('payAdjustDelete', { id: id }); toast(t('adj_deleted')); await loadEmployee(); } catch (ex) { toast(errMsg(ex), 'err'); }
+  try { await call('payAdjustDelete', { id: id }); toast(t('adj_deleted')); await loadEmployee({ soft: true }); } catch (ex) { toast(errMsg(ex), 'err'); }
 }
 
 /* ---------- one day, corrected by hand ---------- */
@@ -188,7 +208,7 @@ function editDay(date) {
         const err = $('#edErr', ov);
         const body = { code: sel.id, date: date, in: $('#edIn', ov).value, out: $('#edOut', ov).value, status: $('#edStatus', ov).value, late: $('#edLate', ov).value, note: $('#edNote', ov).value };
         if (body.status === 'present' && !body.in && !body.out) { err.textContent = t('att_need_time'); return false; }
-        try { await call('attCorrect', body); toast(t('att_saved')); await loadEmployee(); return true; }
+        try { await call('attCorrect', body); toast(t('att_saved')); await loadEmployee({ soft: true }); return true; }
         catch (ex) { err.textContent = errMsg(ex); return false; }
       } }
     ].filter(Boolean)
@@ -196,7 +216,7 @@ function editDay(date) {
 }
 async function delDay(date) {
   if (!(await A.confirmDialog(t('att_delete_confirm'), { danger: true }))) return false;
-  try { await call('attCorrectDelete', { code: sel.id, date: date }); toast(t('att_deleted')); await loadEmployee(); return true; }
+  try { await call('attCorrectDelete', { code: sel.id, date: date }); toast(t('att_deleted')); await loadEmployee({ soft: true }); return true; }
   catch (ex) { toast(errMsg(ex), 'err'); return false; }
 }
 
@@ -295,7 +315,7 @@ async function openUpload() {
       actions: [{ label: t('btn_close'), cls: 'btn-gold' }]
     });
     if (reg && (reg.created.length || reg.warnings.length)) A.showImportResult(reg);
-    if (sel) loadEmployee();
+    if (sel) loadEmployee({ soft: true });
   }
 }
 
@@ -670,7 +690,7 @@ async function clearLate(date, on) {
   try { await call('attClearLate', { code: sel.id, date, on }); }
   catch (ex) { toast(errMsg(ex), 'err'); return; }
   toast(t(on ? 'clear_done' : 'clear_undone'));
-  loadEmployee();
+  loadEmployee({ soft: true });
 }
 
 /* ---------- HR effects ----------
@@ -692,10 +712,10 @@ function fxDates(r) {
   }
   return out;
 }
-function markFxDays() {
+function markFxDays(root) {
   const fx = (missions || []).filter(isFx);
   if (!fx.length) return;
-  $$('#dayBody tr').forEach(tr => {
+  $$('tr', root || $('#dayBody')).forEach(tr => {
     const cell0 = tr.children[0];
     const d = cell0 ? cell0.textContent.trim() : '';
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return;
@@ -811,7 +831,7 @@ async function fxSave(ov) {
   toast(t(editing ? 'fx_saved_edit' : 'fx_saved'));
   fxReset(ov);
   fxLoad(ov);
-  if (sel && PR.codeKey(sel.id) === PR.codeKey(userId)) loadEmployee();
+  if (sel && PR.codeKey(sel.id) === PR.codeKey(userId)) loadEmployee({ soft: true });
   return true;
 }
 async function fxVoid(ov, id, restore) {
@@ -821,7 +841,7 @@ async function fxVoid(ov, id, restore) {
   catch (e) { toast(errMsg(e), 'err'); return; }
   toast(t(restore ? 'fx_restored' : 'fx_voided_toast'));
   fxLoad(ov);
-  if (sel) loadEmployee();
+  if (sel) loadEmployee({ soft: true });
 }
 
 /* ---------- boot ---------- */
@@ -878,7 +898,7 @@ A.boot({
     };
     setInterval(() => {
       if (document.hidden || !sel) return;
-      A.quiet(() => loadEmployee()).then(ok => { if (ok) stampNow(); }).catch(() => {});
+      A.quiet(() => loadEmployee({ soft: true })).then(ok => { if (ok) stampNow(); }).catch(() => {});
     }, 25000);
   }
 });

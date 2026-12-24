@@ -107,6 +107,13 @@ const BLOCK_FIELDS = {
   ot: () => ({ overtime: { minMinutes: Number($('#otMin').value) || 0, multNormal: Number($('#otNormal').value), multOff: Number($('#otOff').value), multHoliday: Number($('#otHol').value), includeInPayroll: $('#otInclude').checked, offsetLate: $('#otOffset').checked } })
 };
 const BLOCK_TITLE = { ded: 'rules_title', auto: 'autoclose_title', leave: 'abs_title', adv: 'adv_rules_title', ot: 'ot_title' };
+/* Only the block that was saved is redrawn, and only its generated rows. The other blocks keep exactly what is
+   on screen, including anything half-typed in them: saving one block must never look like the page reloaded. */
+function applyBlock(key) {
+  const P = meta.payroll;
+  if (key === 'ded') { const html = P.lateTiers.map(tierRow).join(''); if ($('#tiers').innerHTML !== html) $('#tiers').innerHTML = html; }
+  if (key === 'auto') { const html = ((P.autoOut || {}).penalty || {}).tiers || []; const out = html.map(penRow).join(''); if ($('#aoPenTiers').innerHTML !== out) $('#aoPenTiers').innerHTML = out; }
+}
 async function saveBlock(key, btn) {
   const fields = BLOCK_FIELDS[key];
   if (!fields) return;
@@ -114,7 +121,7 @@ async function saveBlock(key, btn) {
   try {
     const d = await call('hrSaveSettings', { payroll: fields(), merge: true });
     const periodChanged = meta.payroll.cycleStartDay !== d.payroll.cycleStartDay;
-    meta.payroll = d.payroll; renderRules();
+    meta.payroll = d.payroll; applyBlock(key);
     toast(t('saved_block', { b: t(BLOCK_TITLE[key]) }));
     if (key === 'ded' && periodChanged) await loadMeta(true);
   } catch (ex) { toast(errMsg(ex), 'err'); }

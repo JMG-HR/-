@@ -88,9 +88,15 @@ function service() {
   let m = (b.getFullYear() - a.getFullYear()) * 12 + (b.getMonth() - a.getMonth());
   if (b.getDate() < a.getDate()) m -= 1;
   const y = Math.floor(m / 12), mo = m % 12;
+  /* Arabic counts properly: سنة / سنتين / ٣ سنوات / ١١ سنة, and شهر / شهرين / ٩ شهور / ١١ شهر */
+  const arY = n => (n === 1 ? 'سنة' : n === 2 ? 'سنتين' : n <= 10 ? n + ' سنوات' : n + ' سنة');
+  const arM = n => (n === 1 ? 'شهر' : n === 2 ? 'شهرين' : n <= 10 ? n + ' شهور' : n + ' شهر');
+  const arLen = !y && !mo ? 'أقل من شهر' : [y ? arY(y) : '', mo ? arM(mo) : ''].filter(Boolean).join(' و');
+  const enLen = !y && !mo ? 'less than a month'
+    : [y ? y + ' year' + (y > 1 ? 's' : '') : '', mo ? mo + ' month' + (mo > 1 ? 's' : '') : ''].filter(Boolean).join(' ');
   return lang === 'ar'
-    ? `من ${dt(from)} حتى ${dt(issuedLastDay() || D.today)} (${y ? y + ' سنة ' : ''}${mo ? mo + ' شهر' : ''}${!y && !mo ? 'أقل من شهر' : ''})`
-    : `from ${dt(from)} to ${dt(issuedLastDay() || D.today)} (${y ? y + ' year' + (y > 1 ? 's' : '') + ' ' : ''}${mo ? mo + ' month' + (mo > 1 ? 's' : '') : ''}${!y && !mo ? 'less than a month' : ''})`;
+    ? `من ${dt(from)} حتى ${dt(issuedLastDay() || D.today)} (${arLen})`
+    : `from ${dt(from)} to ${dt(issuedLastDay() || D.today)} (${enLen})`;
 }
 
 /* one tinted card, a fixed label column, one height per row, nothing wrapping onto a second line */
@@ -220,6 +226,7 @@ function build() {
       ${body}
       <p>${esc(L.close)}</p>
       ${sign}
+      <div class="stamp">${esc(ar ? 'هذه الورقة غير سارية بدون ختم الشركة' : 'This document is not valid without the company stamp')}</div>
     </div>
   </div>`;
 }

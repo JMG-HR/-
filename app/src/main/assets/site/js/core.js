@@ -1445,11 +1445,32 @@ function showImportResult(r) {
   modal({ title: t('imp_title'), body: lines.map(l => `<p>${esc(l)}</p>`).join(''), actions: acts });
 }
 
+/* ------------------------------------------------ updating a block in place
+   An action re-reads its data from the server, and the answer has to land without the screen being rebuilt:
+   no flash, no scroll jump, no lost focus. This swaps in only the nodes whose markup actually changed, matching
+   them by a stable key (data-k / data-date / data-req). When the shape itself changed (another employee, another
+   month, an empty table) it rebuilds the block once, because there is nothing to match. */
+function patchHTML(host, html) {
+  if (!host) return -1;
+  const keyOf = el => { const d = el.dataset || {}; return d.k || d.date || d.req || null; };
+  const tmp = document.createElement(host.tagName);
+  tmp.innerHTML = html;
+  const olds = Array.from(host.children), news = Array.from(tmp.children);
+  const same = olds.length === news.length && news.every((el, i) => keyOf(el) && keyOf(olds[i]) === keyOf(el));
+  if (!same) { if (host.innerHTML !== html) { host.innerHTML = html; return -2; } return 0; }
+  /* labelCards() stamps every cell with its column title after it is painted, so a node that is on screen
+     carries one attribute the freshly built markup cannot have. Ignore it, or every row would look changed. */
+  const norm = el => { const c = el.cloneNode(true); c.querySelectorAll('[data-label]').forEach(n => n.removeAttribute('data-label')); return c.outerHTML; };
+  let n = 0;
+  news.forEach((el, i) => { if (norm(olds[i]) !== norm(el)) { host.replaceChild(el, olds[i]); n++; } });
+  return n;
+}
+
 window.App = {
   CFG, $, $$, esc, icon, t, call, cache, Session, State, boot, toast, modal, confirmDialog, errMsg, applyI18n, setBusy,
   ALL_ROLES, MGR_ROLES, isMgrRole, normRole, labelCards, Brand, refreshBrand, paintBrand, badge, describe, typeCell, typeLabel, lockedCell, advState, advStateText, canDecideNow, countUp, stagger, initTilt, fmtNum, fmtDur, fmtTime, r2, homeFor, loadNotifs: () => loadNotifs(true), logoHTML, locale,
   workingDays, restDays, dayName, hoursBetween, monthKey, monthsWord, isoDate, parseD, nm, downloadCreds, showImportResult, loadXLSX, refusePage,
-  bg, watch, quiet, quieting: inQuiet,
+  bg, watch, quiet, quieting: inQuiet, patchHTML,
   onLang: f => langListeners.push(f)
 };
 })();
